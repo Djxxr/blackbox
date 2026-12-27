@@ -184,16 +184,15 @@
     <form method="dialog"><button type="button" class="main" id="copy">Copy</button><button>Close</button></form>
   </dialog>
 
-  <dialog id="release" tabindex="-1" autofocus aria-labelledby="release-title">
+  <dialog id="release" tabindex="-1" aria-labelledby="release-title">
     <h2 id="release-title"></h2>
-    <p class="dim" id="release-from"></p>
+    <div class="from"><p class="dim" id="release-from"></p><button type="button" id="release-code">See the code</button></div>
     <ul id="release-news"></ul>
     <p class="dim">Nothing gets downloaded until you click “Update now”. Recordings and settings stay.</p>
     <form method="dialog">
       <button class="main" value="update">Update now</button>
       <button value="later">Not now</button>
       <button value="skip">Skip this version</button>
-      <button type="button" id="release-code">See the code</button>
     </form>
   </dialog>
 

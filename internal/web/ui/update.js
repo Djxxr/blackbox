@@ -36,6 +36,7 @@ export async function openRelease() {
   element("release-code").hidden = !code;
   dialog.returnValue = "";
   dialog.showModal();
+  dialog.focus(); // not the button, so that a stray Enter agrees to nothing
   await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
   if (dialog.returnValue === "update") return runUpdate("update", fresh);
   await (dialog.returnValue === "skip" ? send("settings", { skipped: fresh }) : send("setup", "later"));
