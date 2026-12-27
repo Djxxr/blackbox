@@ -190,7 +190,7 @@ function goBack(issue, { device, version, undone, helped, note }) {
   if (undone) {
     const restart = undone.restart && helped === "" ? make("p", "Windows needs a restart to finish this.", "alarm") : "";
     const forget = button("Clear this note", async () => { await send("rollback", { issue: issue.id, forget: true }); showIssues(); });
-    return block("Previous driver", make("p", `${name}: ${asIs(undone.before)} → ${asIs(undone.after)}, ${when(Date.parse(undone.at), true)}.`), restart, make("p", note, helped ? "glance" : "unknown"), forget);
+    return block("Previous driver", make("p", `${name}: ${asIs(undone.before)} → ${asIs(undone.after)}`), make("p", when(Date.parse(undone.at), true), "dim"), restart, make("p", note, helped ? "glance" : "unknown"), forget);
   }
   const line = make("p");
   line.role = "status";
