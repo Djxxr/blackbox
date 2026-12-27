@@ -2275,6 +2275,7 @@
 "on time": "na czas",
 "once": "raz",
 "once a minute": "raz na minutę",
+"once an hour": "raz na godzinę",
 "once every {} h": "raz na {} godz.",
 "only Windows runs this command: {}": "tę komendę uruchamia tylko Windows: {}",
 "only an administrator can change this entry": "ten wpis może zmienić tylko administrator",

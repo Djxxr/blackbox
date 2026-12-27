@@ -150,7 +150,7 @@ function detail(session, sessions, again) {
   const box = make("div", "", "session");
   box.append(make("h3", `${program(game)[0]}, ${when(session.from, true)}`));
   const facts = make("dl", "", "vitals");
-  for (const [name, value] of [["Average", `${count(average)} FPS`], ["1% low", `${count(low1)} FPS`], ["0,1% low", `${count(low01)} FPS`], ["Stutters", many ? `${count(many)} (${count((many / played) * 600)} per 10 min)` : "none"]]) {
+  for (const [name, value] of [["Average", `${count(average)} FPS`], ["1% low", `${count(low1)} FPS`], ["0.1% low", `${count(low01)} FPS`], ["Stutters", many ? `${count(many)} (${count((many / played) * 600)} per 10 min)` : "none"]]) {
     const pair = make("div");
     pair.append(make("dt", name), make("dd", value));
     facts.append(pair);

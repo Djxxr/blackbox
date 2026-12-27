@@ -2275,6 +2275,7 @@
 "on time": "pünktlich",
 "once": "einmal",
 "once a minute": "einmal pro Minute",
+"once an hour": "einmal pro Stunde",
 "once every {} h": "einmal alle {} Std.",
 "only Windows runs this command: {}": "diesen Befehl führt nur Windows aus: {}",
 "only an administrator can change this entry": "diesen Eintrag kann nur ein Administrator ändern",

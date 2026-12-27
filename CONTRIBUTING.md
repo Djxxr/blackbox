@@ -8,6 +8,25 @@ You only need the Go version from `go.mod`. Before sending a change:
 
 Tests in `_windows_test.go` run only on Windows or Wine.
 
+## Where things are
+
+| Folder | Job |
+|---|---|
+| `internal/meter`, `internal/record` | measuring usage and a recording file that survives a power cut |
+| `internal/sensors`, `internal/probe`, `internal/pawn`, `internal/helper` | sensors, reading the processor and board chip, PawnIO, the Blackbox Sensors service |
+| `internal/graphics`, `internal/pdh` | graphics cards and Windows counters |
+| `internal/network` | router, internet, DNS and connections per program |
+| `internal/events`, `internal/eventlog`, `internal/deep` | entries that become issues, the whole Event Log, Deep scan |
+| `internal/diagnose`, `internal/slow` | facts, possible causes and steps; overload and freezes |
+| `internal/inventory` | system snapshots and comparing them |
+| `internal/optimize`, `internal/tune`, `internal/boost`, `internal/maintain`, `internal/process` | storage and startup, settings with undo, Game boost, system tools, processes |
+| `internal/apps`, `internal/fresh` | programs through package managers, profile and restoring after a format |
+| `internal/cooling`, `internal/disks`, `internal/stress` | fans and pump, SMART and speed, stability test |
+| `internal/trace`, `internal/frames`, `internal/etw` | recording a freeze and counting frames |
+| `internal/setup`, `internal/update` | installing, removing and signed updates |
+| `internal/language` | Polish and German dictionaries |
+| `internal/box`, `internal/web`, `internal/shell`, `internal/settings` | background recording, the local server and window (`ui`), desktop integration, settings |
+
 ## Rules
 
 - **No external libraries.** Anyone can check the whole code, and building needs no network.

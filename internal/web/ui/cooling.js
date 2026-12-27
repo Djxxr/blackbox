@@ -519,7 +519,7 @@ function preview() {
   }, PREVIEW_MS);
 }
 
-const often = (changes) => (changes < 0.1 ? "almost never" : changes >= 1 ? `${count(changes)} times an hour`.replace(/^1 razy/, "time") : `once every ${count(1 / changes)} h`);
+const often = (changes) => (changes < 0.1 ? "almost never" : changes < 1 ? `once every ${count(1 / changes)} h` : count(changes) === "1" ? "once an hour" : `${count(changes)} times an hour`);
 
 function results() {
   const { previews } = page;
