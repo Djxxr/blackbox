@@ -25,17 +25,28 @@ func TestWindowStaysAfterUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if code, _ := get(t, http.DefaultClient, address+"/enter?ticket="+pass, nil); code != http.StatusForbidden {
+		t.Error("the old version let the pass in")
+	}
+	if left := takeOver(server.desk.Directory); left.Pass != pass || left.Port != server.Port {
+		t.Errorf("%+v", left)
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Error("the pass stayed on the disk")
+	}
+	os.WriteFile(path, content, 0o600)
+	server.listener.Close()
+	http.DefaultClient.CloseIdleConnections()
+	fresh, err := Listen(server.box, server.desk) // the new version
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.listener.Close()
+	go fresh.Serve()
 	enter := func(pass string) int {
 		jar, _ := cookiejar.New(nil)
 		code, _ := get(t, &http.Client{Jar: jar}, address+"/enter?ticket="+pass, nil)
 		return code
-	}
-	if enter(pass) != http.StatusForbidden {
-		t.Error("the old version let the pass in")
-	}
-	server.takeOver() // the new version does this at its start
-	if _, err := os.Stat(path); err == nil {
-		t.Error("the pass stayed on the disk")
 	}
 	if enter(strings.Repeat("B", 26)) != http.StatusForbidden || enter(pass) != http.StatusOK || enter(pass) != http.StatusForbidden {
 		t.Error("the pass should work once")
@@ -43,8 +54,7 @@ func TestWindowStaysAfterUpdate(t *testing.T) {
 	os.WriteFile(path, content, 0o600)
 	long := time.Now().Add(-time.Hour)
 	os.Chtimes(path, long, long)
-	server.takeOver()
-	if enter(pass) != http.StatusForbidden {
+	if left := takeOver(server.desk.Directory); left.Pass != "" {
 		t.Error("an old pass worked")
 	}
 }

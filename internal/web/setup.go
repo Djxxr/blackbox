@@ -144,7 +144,7 @@ func (s *Server) stage(stage, step string) {
 // handOver starts the installed program. The open window gets into it with the pass it already has, so nobody has to open another one.
 // The pass waits in the folder of the account, next to the secret of the running program, and works once.
 func (s *Server) handOver(pass string) error {
-	content, err := json.Marshal(pass)
+	content, err := json.Marshal(handing{pass, s.Port})
 	if err == nil {
 		err = os.WriteFile(filepath.Join(s.desk.Directory, handover), content, 0o600)
 	}
@@ -155,19 +155,25 @@ func (s *Server) handOver(pass string) error {
 	return s.desk.StartInstalled()
 }
 
-// takeOver lets in the window of the previous version, but only right after it handed over.
-func (s *Server) takeOver() {
-	path := filepath.Join(s.desk.Directory, handover)
+// handing is what the previous version leaves: the pass of its window and the port the window knows.
+type handing struct {
+	Pass string `json:"pass"`
+	Port int    `json:"port"`
+}
+
+// takeOver reads what the previous version left, but only right after it handed over.
+func takeOver(directory string) (left handing) {
+	path := filepath.Join(directory, handover)
 	info, err := os.Stat(path)
 	if err != nil {
-		return
+		return left
 	}
 	content, err := os.ReadFile(path)
 	os.Remove(path)
-	var pass string
-	if err == nil && time.Since(info.ModTime()) < ticketLife && json.Unmarshal(content, &pass) == nil && len(pass) >= 26 {
-		s.tickets[pass] = time.Now()
+	if err != nil || time.Since(info.ModTime()) > ticketLife || json.Unmarshal(content, &left) != nil || len(left.Pass) < 26 {
+		return handing{}
 	}
+	return left
 }
 
 func (s *Server) checkUpdate() error {

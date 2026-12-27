@@ -109,7 +109,12 @@ type Server struct {
 
 func Listen(box *box.Box, desk Desk) (*Server, error) {
 	// A fixed port lets the window remember its settings, but when it is taken any other will do.
-	listener, err := net.Listen("tcp4", usualAddress)
+	left := takeOver(desk.Directory)
+	address := usualAddress
+	if left.Port > 0 { // the open window of the previous version knows only this one
+		address = net.JoinHostPort("127.0.0.1", strconv.Itoa(left.Port))
+	}
+	listener, err := net.Listen("tcp4", address)
 	if err != nil {
 		listener, err = net.Listen("tcp4", "127.0.0.1:0")
 	}
@@ -121,7 +126,9 @@ func Listen(box *box.Box, desk Desk) (*Server, error) {
 		box: box, desk: desk, session: rand.Text(), listener: listener, tickets: map[string]time.Time{},
 		watch: meter.NewWatch(),
 	}
-	server.takeOver()
+	if left.Pass != "" {
+		server.tickets[left.Pass] = time.Now()
+	}
 	server.prepareApps()
 	server.storage.Directory = desk.Directory
 	return server, nil
