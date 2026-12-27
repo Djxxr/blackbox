@@ -11,7 +11,10 @@ import { watchStability } from "./stability.js";
 import { resolve } from "./places.js";
 import { hideSystem, showSystem } from "./system.js";
 import { refreshTimeline, showTimeline } from "./timeline.js";
+import { arrive, offerRelease, openRelease } from "./update.js";
 import { ask, element } from "./words.js";
+
+arrive(); // first, so that the end of an update is seen before anything else
 
 const REFRESH_MS = 5000;
 const STARTING_MS = 500;
@@ -84,8 +87,8 @@ async function status() {
 
 /** A new version should be visible everywhere in the window, not only in Settings. */
 async function news() {
-  const { fresh } = await ask("setup");
-  element("news").hidden = !fresh;
+  const { fresh, skipped } = await ask("setup");
+  element("news").hidden = !fresh || skipped;
   element("news").textContent = fresh ? `Update to ${fresh}` : "";
 }
 
@@ -99,7 +102,7 @@ async function guarded(action) {
   }
 }
 
-element("news").addEventListener("click", () => (location.hash = "#settings/about"));
+element("news").addEventListener("click", () => guarded(openRelease));
 element("back").addEventListener("click", () => history.back());
 element("search").addEventListener("click", () => guarded(openPalette));
 addEventListener("keydown", (event) => {
@@ -161,4 +164,5 @@ guarded(async () => {
   }
   else if (!settings.offered) await offerDriver();
   else if (!settings.asked && !settings.updates) await askAboutUpdates();
+  else await offerRelease();
 });

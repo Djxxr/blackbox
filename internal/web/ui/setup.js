@@ -7,7 +7,7 @@ import { enter } from "./motion.js";
 import { asIs, ask, confirm, element, make, send, toggle } from "./words.js";
 
 const ALL = [tongue, hello, voice, reading, hardware, running, deeper];
-const UPDATES = "Once a day, Blackbox asks GitHub for the latest version number. It sends nothing about you or the computer, but GitHub sees the IP address. It installs only when you click.";
+const UPDATES = "When you open it and once a day, Blackbox asks GitHub for the latest version number. It sends nothing about you or the computer, but GitHub sees the IP address. It installs only when you click.";
 const TONGUES = [["en", "English", "Choose your language"], ["pl", "Polski", "Wybierz język"], ["de", "Deutsch", "Wähle deine Sprache"]];
 let steps = ALL;
 
@@ -30,7 +30,7 @@ export async function offerDriver() {
 export async function askAboutUpdates() {
   const { available, setup } = await ask("setup");
   if (!available || setup.managed) return;
-  const updates = await confirm("Check for new versions?", UPDATES, "Check daily");
+  const updates = await confirm("Check for new versions?", UPDATES, "Check");
   await send("settings", { updates, asked: true });
   if (updates) await send("setup", "check");
 }

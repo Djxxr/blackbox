@@ -4,6 +4,7 @@ import { driverCard } from "./driver.js";
 import { applyLook } from "./look.js";
 import { enter } from "./motion.js";
 import { openSetup } from "./setup.js";
+import { openRelease, runUpdate } from "./update.js";
 import { asIs, ask, button, bytes, choice, confirm, count, element, group, make, memory, plural, send, share, toggle, when } from "./words.js";
 
 const TABS = { general, recording, sensors, access, about };
@@ -216,7 +217,7 @@ let following = 0;
 /** Installing and new versions. Every step begins with a click. */
 async function installation(box) {
   clearTimeout(following);
-  const { setup, version, available, fresh, notes, at, step, percent, failure } = await ask("setup");
+  const { setup, version, available, fresh, at, step, percent, failure } = await ask("setup");
   if (!box.isConnected) return;
   dispatchEvent(new Event("news"));
   const again = () => box.isConnected && installation(box);
@@ -234,18 +235,18 @@ async function installation(box) {
     const text = make("span");
     text.append(make("b", setup.version ? `Version ${setup.version} is installed, but ${version} is running` : "This file runs from where it lies"),
       make("small", "Installing moves it to a place only an administrator can write to, so nobody can swap it. It also adds the program to the menu and to the list of programs. Recordings and settings stay."));
-    row.append(text, button(setup.version ? "Replace with this version" : "Install", act("install"), setup.version || fresh ? "" : "main"));
+    row.append(text, button(setup.version ? "Replace with this version" : "Install", () => runUpdate("install", version), setup.version || fresh ? "" : "main"));
     parts.push(row);
   }
   if (available && !setup.managed) {
-    parts.push(toggle("Check for new versions", "Asks the release server once a day. It doesn't send the version number or anything about the computer. It installs only after a click.", state.settings.updates, async (on) => {
+    parts.push(toggle("Check for new versions", "Asks the release server when you open Blackbox and once a day. It doesn't send the version number or anything about the computer. It installs only after a click.", state.settings.updates, async (on) => {
       await save({ updates: on, asked: true });
       if (on) await act("check")();
     }));
     const row = make("div", "", "toggle");
     const text = make("span");
-    text.append(make("b", fresh ? `Version ${fresh} is available` : "New version"), make("small", fresh ? notes.join(" ") : Date.parse(at) > 0 ? `Checked ${when(Date.parse(at), true)}. You have the latest.` : "Not checked yet."));
-    row.append(text, fresh ? button("Download and install", act("update"), "main") : button("Check now", act("check")));
+    text.append(make("b", fresh ? `Version ${fresh} is available` : "New version"), make("small", fresh ? `${version} is running now.` : Date.parse(at) > 0 ? `Checked ${when(Date.parse(at), true)}. You have the latest.` : "Not checked yet."));
+    row.append(text, fresh ? button("See what's new", openRelease, "main") : button("Check now", act("check")));
     parts.push(row);
   } else if (!setup.managed) parts.push(make("p", "This build has no release address, so it never checks by itself. Just run the newer file and click “Replace with this version” here.", "dim"));
   box.replaceChildren(...parts);

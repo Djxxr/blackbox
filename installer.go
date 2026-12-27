@@ -40,7 +40,7 @@ func installer(command string, arguments []string) error {
 		if quietly(arguments) {
 			return nil
 		}
-		return startInstalled()
+		return startInstalled("")
 	}
 
 	directory, err := shell.Directory()
@@ -73,14 +73,18 @@ func installer(command string, arguments []string) error {
 }
 
 // startInstalled runs the installed program on the standard account. It replaces the one that is running.
-func startInstalled() error {
+// With `continueCommand` it opens no window.
+func startInstalled(command string) error {
 	program, err := setup.Program()
 	if err != nil {
 		return err
 	}
-	command := exec.Command(program)
-	shell.Detach(command)
-	return command.Start()
+	process := exec.Command(program)
+	if command != "" {
+		process.Args = append(process.Args, command)
+	}
+	shell.Detach(process)
+	return process.Start()
 }
 
 // setupAsAdmin runs in the administrator process.

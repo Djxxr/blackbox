@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -26,6 +27,8 @@ import (
 var (
 	Address string // https, the file with the signed description of the release
 	Key     string // ed25519 public key, base64
+	Home    string // the project page, for reading the code
+	Commit  string // the commit this program was built from
 )
 
 const (
@@ -40,6 +43,7 @@ type Release struct {
 	Version string              `json:"version"`
 	News    map[string][]string `json:"news"`  // language → what changed
 	Files   map[string]File     `json:"files"` // the key is the system, e.g. windows
+	Commit  string              `json:"commit,omitempty"`
 }
 
 type File struct {
@@ -55,6 +59,21 @@ type Signed struct {
 }
 
 func Available() bool { return Address != "" && Key != "" }
+
+var commitShape = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
+
+// Code is the page with everything that changed in the code between this program and the release. Without commits it's the whole project.
+func Code(release Release) string {
+	switch {
+	case !strings.HasPrefix(Home, "https://"):
+		return ""
+	case commitShape.MatchString(Commit) && commitShape.MatchString(release.Commit):
+		return Home + "/compare/" + Commit + "..." + release.Commit
+	case commitShape.MatchString(release.Commit):
+		return Home + "/tree/" + release.Commit
+	}
+	return Home
+}
 
 // Sign signs the description of a release.
 func Sign(release Release, key ed25519.PrivateKey) ([]byte, error) {

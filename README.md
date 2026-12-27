@@ -76,7 +76,7 @@ Also inside:
 
 Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate. The window needs Chrome, Chromium, Edge or Brave.
 
-It runs without installing. If you want to keep it, install it in **Settings, About**. Updates show up as a button at the top of the window and install only when you click.
+It runs without installing. If you want to keep it, install it in **Settings, About**. When there is a new version, Blackbox asks: update, not now or skip it. You can read exactly what changed in the code first. Nothing gets downloaded without your click.
 
 ## Good to know
 

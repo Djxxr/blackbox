@@ -57,8 +57,9 @@ type Desk struct {
 	OpenPath        func(path string) error
 	StartupSettings func() error
 	OpenDriverSite  func() error
+	OpenWeb         func(address string) error // a page in the ordinary browser
 	OpenApps        func() error
-	StartInstalled  func() error // starts the installed program, which will replace this one
+	StartInstalled  func() error // starts the installed program in the background, which will replace this one
 	Sensors         *helper.Manager
 	Tuning          *tune.Manager
 	Boost           *boost.Boost
@@ -119,6 +120,7 @@ func Listen(box *box.Box, desk Desk) (*Server, error) {
 		box: box, desk: desk, session: rand.Text(), listener: listener, tickets: map[string]time.Time{},
 		watch: meter.NewWatch(),
 	}
+	server.takeOver()
 	server.prepareApps()
 	server.storage.Directory = desk.Directory
 	return server, nil

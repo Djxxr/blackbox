@@ -36,7 +36,8 @@ type Settings struct {
 	Motion   string `json:"motion"`
 	Style    string `json:"style"`   // plain language or raw entries
 	Mode     string `json:"mode"`    // simple shows the most important places, full shows all of them
-	Updates  bool   `json:"updates"` // ask about a new version once a day
+	Updates  bool   `json:"updates"` // ask about a new version when the window opens and once a day
+	Skipped  string `json:"skipped"` // the version someone doesn't want to hear about
 	Text     string `json:"text"`
 	Language string `json:"language"`
 	Card     string `json:"card"`  // name of the main graphics card, empty means automatic
@@ -80,7 +81,7 @@ func (s Settings) valid() error {
 	}{{s.Motion, Motions}, {s.Style, Styles}, {s.Text, Texts}, {s.Mode, Modes}, {s.Language, Languages}, {s.Start, Starts}, {s.Slow, Slows}, {s.Alert, Alerts}} {
 		known = known && slices.Contains(choice.allowed, choice.value)
 	}
-	if !known || len(s.Card) > 200 {
+	if !known || len(s.Card) > 200 || len(s.Skipped) > 40 {
 		return errors.New("unknown setting value")
 	}
 	return nil

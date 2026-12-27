@@ -33,6 +33,10 @@ Windows may warn about an unknown publisher, because the file isn't signed with 
 of GNOME with the AppIndicator extension.
 Once installed, the command is called `blackbox-pc`, because `blackbox` is also a window manager.
 
+**Updates.** If you agree to it in setup, Blackbox asks GitHub for the latest version number when you open it and once a day. When there is a new one, a window lists what changed. **Update now** downloads and
+installs it, **Not now** stays quiet until Blackbox starts again or for a day, **Skip this version** waits for the next one, and **See the code** opens the exact difference between your version and the new one on
+GitHub. During the update the window shows how far it is and then continues in the new version by itself. If you don't approve it in the system prompt, nothing changes.
+
 Crashes from the last 30 days show up right away, because they come from the Event Log. Measurements exist only for the time Blackbox was running,
 so it's worth turning on autostart.
 

@@ -20,7 +20,7 @@ import (
 	"blackbox/internal/slow"
 )
 
-const help = `Blackbox ` + version + `
+var help = `Blackbox ` + version + `
 
   blackbox                    opens the window and starts recording if needed
   blackbox issues [PERIOD]    crashes, errors and freezes with explanations

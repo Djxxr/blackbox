@@ -7,6 +7,8 @@
   <title>Blackbox</title>
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="expect" href="#confirm" blocking="render">
+  <script src="early.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -181,6 +183,43 @@
     <textarea id="report-text" spellcheck="false" aria-label="Report text"></textarea>
     <form method="dialog"><button type="button" class="main" id="copy">Copy</button><button>Close</button></form>
   </dialog>
+
+  <dialog id="release" tabindex="-1" autofocus aria-labelledby="release-title">
+    <h2 id="release-title"></h2>
+    <p class="dim" id="release-from"></p>
+    <ul id="release-news"></ul>
+    <p class="dim">Nothing gets downloaded until you click “Update now”. Recordings and settings stay.</p>
+    <form method="dialog">
+      <button class="main" value="update">Update now</button>
+      <button value="later">Not now</button>
+      <button value="skip">Skip this version</button>
+      <button type="button" id="release-code">See the code</button>
+    </form>
+  </dialog>
+
+  <dialog id="updating" aria-labelledby="updating-title">
+    <svg id="pulse" viewBox="0 0 720 200" aria-hidden="true">
+      <g class="rings"><rect x="290" y="50" width="140" height="100" rx="22"/><rect x="290" y="50" width="140" height="100" rx="22"/></g>
+      <path class="road" d="M0 105H276M444 105H720"/>
+      <path class="done" id="pulse-left" d="M0 105H276"/>
+      <path class="done" id="pulse-right" d="M444 105H619.2"/>
+      <circle id="pulse-glow" r="13" transform="translate(619.2 105)"/>
+      <circle id="pulse-head" r="4.5" transform="translate(619.2 105)"/>
+      <g id="pulse-logo">
+        <rect class="shell" x="290" y="50" width="140" height="100" rx="22"/>
+        <path class="trace" d="M310 105h25l12.5-27.5 20 50 15-32.500 7.500 10h20"/>
+        <clipPath id="pulse-fill"><rect x="290" y="50" width="140" height="100"/></clipPath>
+        <g clip-path="url(#pulse-fill)">
+          <rect class="lit" x="290" y="50" width="140" height="100" rx="22"/>
+          <path class="cut" d="M310 105h25l12.5-27.5 20 50 15-32.500 7.500 10h20"/>
+        </g>
+      </g>
+    </svg>
+    <h2 id="updating-title"></h2>
+    <p id="updating-step" class="dim" role="status"></p>
+    <form method="dialog" id="updating-way" hidden><button type="button" class="main" id="updating-again">Try again</button><button>Close</button></form>
+  </dialog>
+  <script src="early.js"></script>
 
   <dialog id="confirm" aria-labelledby="confirm-title">
     <h2 id="confirm-title"></h2>

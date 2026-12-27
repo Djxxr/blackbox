@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -81,5 +82,19 @@ func TestPlainBuildConnectsNowhere(t *testing.T) {
 	}
 	if _, _, err := Check(t.Context()); err == nil {
 		t.Error("it checked without an address")
+	}
+}
+
+func TestCodeLeadsOnlyToTheProject(t *testing.T) {
+	defer func(home, commit string) { Home, Commit = home, commit }(Home, Commit)
+	old, fresh := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	for _, one := range [][4]string{
+		{"", old, fresh, ""}, {"http://x", old, fresh, ""}, {"https://x/y", old, fresh, "https://x/y/compare/" + old + "..." + fresh},
+		{"https://x/y", "", fresh, "https://x/y/tree/" + fresh}, {"https://x/y", old, "../../evil", "https://x/y"}, {"https://x/y", old, "", "https://x/y"},
+	} {
+		Home, Commit = one[0], one[1]
+		if got := Code(Release{Commit: one[2]}); got != one[3] {
+			t.Errorf("%q: %q", one, got)
+		}
 	}
 }

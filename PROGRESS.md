@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.5.1.** When the window opens, Blackbox asks about a new version: update, not now, skip, or see the code. The update shows its progress and the same window continues in the new version.
 - **1.5.0.** Freezes get caught by themselves, going back to the previous driver and checking whether it helped, Android phones over a cable, a tray icon and sudden power-offs on Linux, fan control on Nuvoton chips after a separate approval. Fixed English texts: the decimal point in “0.1% low” and “once an hour” in Cooling. Large disks are shown in TB.
 - **1.4.0.** English is the original language, Polish and German are translations, and setup starts with the choice. Updates come from the `download` branch on GitHub. Autostart also works on a fresh Windows account.
 - **1.3.0.** Blackbox finds new versions and installs them on a click, also when it runs straight from a downloaded file.
@@ -49,4 +50,4 @@
 - Tuning that needs an administrator, Maintenance, the stability test, Game boost, cleaning on a real disk,
 - boards other than the Gigabyte B550 AORUS ELITE V2.
 
-Installing, updating and uninstalling Blackbox itself is tested on a real Windows by GitHub Actions with every change.
+Installing, updating (also the whole way from the click in the window to the new version) and uninstalling Blackbox itself is tested on a real Windows by GitHub Actions with every change.

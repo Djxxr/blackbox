@@ -97,6 +97,9 @@ func OpenPath(path string) error { return exec.Command("xdg-open", path).Start()
 
 var errWindowsOnly = errors.New("this only works on Windows")
 
+// OpenWeb opens a page in the ordinary browser.
+func OpenWeb(address string) error { return openAnywhere(address) }
+
 func OpenDriverSite() error { return errWindowsOnly }
 
 func OpenScreen(string) error { return errWindowsOnly }

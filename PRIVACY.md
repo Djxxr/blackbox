@@ -56,7 +56,7 @@ Recordings are never sent anywhere. Only four things reach the internet, all of 
 - **Network checks**, off by default. Every 5 seconds (15 in Eco mode) empty pings to the router, 1.1.1.1 (Cloudflare) and 8.8.8.8 (Google), and if they don't come back, a connection attempt to
   these addresses on port 443. Every 30 seconds a question to your DNS for `example.com`. They carry nothing about you, but as with any connection your IP address is visible.
 - **Apps**: the system's package manager (`winget`, `pacman`, `apt`, `dnf`, Flatpak) talks to its own servers. It gets package names and what you type in the search.
-- **New versions of Blackbox**, off until you agree. Once a day or on a click it downloads one file with the latest version number from GitHub. It doesn't send its own version or anything about the
+- **New versions of Blackbox**, off until you agree. When you open the window, once a day and on a click it downloads one file with the latest version number from GitHub. It doesn't send its own version or anything about the
   computer, but GitHub sees the IP address. The program itself is downloaded only after a click. A build without a release address connects nowhere.
 - **“Install driver”** and **“Install adb”**: the package manager downloads PawnIO or Google's adb.
 

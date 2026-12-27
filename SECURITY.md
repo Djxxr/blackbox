@@ -52,6 +52,9 @@ hold a configuration you don't want, so open only your own files.
 **A swapped update.** The release description has an ed25519 signature, and the public key is in the program. The administrator process itself checks the signature, the SHA-256 and that the version is newer, on the very content it is
 about to save. Swapping the file between the download and the approval therefore achieves nothing. Only the publisher has the private key, and it isn't in the repository.
 
+**The window after an update.** The old version leaves a one-time pass for the new one in the account's folder, next to its other secret, and the new version deletes it at once. It works once and for a minute, so the open
+window can continue. The link to the code comes from the signed description and can lead only to the project page.
+
 ## Known limits
 
 - `blackbox.exe` isn't signed with a certificate, so Windows shows “unknown publisher”.

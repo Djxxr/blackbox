@@ -10,8 +10,11 @@ out=dist/release
 rm -rf "$out"
 mkdir -p "$out/winget" "$out/aur"
 extra=""
+# The window links to the exact difference in the code, so a release has to come from a clean commit.
+[ -z "$(git status --porcelain)" ] || { echo "commit the changes first" >&2; exit 1; }
+commit=$(git rev-parse HEAD)
 if [ -n "$key" ]; then
-	extra="-X blackbox/internal/update.Address=$address -X blackbox/internal/update.Key=$(cat "$key.pub")"
+	extra="-X blackbox/internal/update.Address=$address -X blackbox/internal/update.Key=$(cat "$key.pub") -X blackbox/internal/update.Home=$home -X blackbox/internal/update.Commit=$commit"
 fi
 BLACKBOX_LDFLAGS="$extra" ./build.sh "$out"
 tar --exclude=./dist --exclude=./.git "--exclude=*.key" "--exclude=*.key.pub" --transform "s,^\.,blackbox-$version," -czf "$out/blackbox-$version-source.tar.gz" .
@@ -23,7 +26,7 @@ fill() {
 for file in packaging/winget/*.yaml; do fill "$file" "$out/winget/$(basename "$file")"; done
 fill packaging/aur/PKGBUILD "$out/aur/PKGBUILD"
 if [ -n "$key" ]; then
-	go run ./tools/release sign "$key" "$version" "$url" "$out/blackbox.exe" "$out/blackbox" packaging/news.json >"$out/release.json"
+	go run ./tools/release sign "$key" "$version" "$url" "$out/blackbox.exe" "$out/blackbox" packaging/news.json "$commit" >"$out/release.json"
 fi
 (cd "$out" && sha256sum blackbox blackbox.exe blackbox-*.tar.gz >SHA256SUMS)
 echo "done: $out"

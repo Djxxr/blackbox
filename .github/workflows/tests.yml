@@ -18,7 +18,7 @@ jobs:
       - run: go test ./...
       # Real installing, updating and removing on a machine that is about to disappear.
       - if: runner.os == 'Windows'
-        run: go test -run TestInstallUpdateRemove .
+        run: go test -v -run "TestInstallUpdateRemove|TestUpdateKeepsTheWindow" .
         env:
           BLACKBOX_TEST_SETUP: "1"
       # A real recording of the kernel and the real service that catches freezes.

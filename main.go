@@ -40,12 +40,15 @@ import (
 	"blackbox/internal/web"
 )
 
+var version = "1.5.1" // a variable, so that a test can build two versions
+
 const (
-	version      = "1.5.0"
 	instanceFile = "instance.json"
 	logFile      = "log.txt"
 	maxLog       = 1 << 20
-	startLimit   = 25 * time.Second // the start may wait until the previous version closes
+	// The installed program starts itself with this after an update: only recording, because the window is already open.
+	continueCommand = "continue"
+	startLimit      = 25 * time.Second // the start may wait until the previous version closes
 )
 
 //go:embed assets/icon.svg
@@ -88,6 +91,8 @@ func main() {
 		switch command {
 		case "":
 			err = open(directory)
+		case continueCommand:
+			_, err = background(directory)
 		case "run":
 			err = record(directory)
 		default:
@@ -145,43 +150,53 @@ func elevated(command string, arguments []string) (bool, error) {
 
 // open shows the window, and if Blackbox isn't running yet, starts it first.
 func open(directory string) error {
-	running, err := connect(directory)
-	outdated := err == nil && running.Build != build()
 	installed := setup.Now()
-	if installed.Here { // autostart may still have pointed to the file from before installing
-		shell.MoveAutostart()
-	} else if update.Newer(installed.Version, version) { // an old file can't push out a newer, installed version
-		return startInstalled()
+	if !installed.Here && update.Newer(installed.Version, version) { // an old file can't push out a newer, installed version
+		return startInstalled("")
 	}
-	if outdated { // another version of the program is running in the background, so this one replaces it
-		if err := running.stop(filepath.Join(directory, instanceFile)); err != nil {
-			return err
-		}
-	}
-	if err != nil || outdated {
-		program, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		background := exec.Command(program, "run")
-		shell.Detach(background)
-		if err := background.Start(); err != nil {
-			return err
-		}
-		for deadline := time.Now().Add(startLimit); ; time.Sleep(100 * time.Millisecond) {
-			if running, err = connect(directory); err == nil {
-				break
-			}
-			if time.Now().After(deadline) {
-				return fmt.Errorf("Blackbox didn't start, details are in %s", filepath.Join(directory, logFile))
-			}
-		}
+	running, err := background(directory)
+	if err != nil {
+		return err
 	}
 	var answer struct{ Ticket string }
 	if err := running.call("ticket", &answer); err != nil {
 		return err
 	}
 	return shell.OpenWindow(windowAddress(running.Port, answer.Ticket), directory)
+}
+
+// background makes sure that exactly this program is recording, and returns the way to reach it.
+func background(directory string) (instance, error) {
+	if setup.Now().Here { // autostart may still have pointed to the file from before installing
+		shell.MoveAutostart()
+	}
+	running, err := connect(directory)
+	outdated := err == nil && running.Build != build()
+	if err == nil && !outdated {
+		return running, nil
+	}
+	if outdated { // another version of the program is running in the background, so this one replaces it
+		if err := running.stop(filepath.Join(directory, instanceFile)); err != nil {
+			return running, err
+		}
+	}
+	program, err := os.Executable()
+	if err != nil {
+		return running, err
+	}
+	process := exec.Command(program, "run")
+	shell.Detach(process)
+	if err := process.Start(); err != nil {
+		return running, err
+	}
+	for deadline := time.Now().Add(startLimit); ; time.Sleep(100 * time.Millisecond) {
+		if running, err = connect(directory); err == nil {
+			return running, nil
+		}
+		if time.Now().After(deadline) {
+			return running, fmt.Errorf("Blackbox didn't start, details are in %s", filepath.Join(directory, logFile))
+		}
+	}
 }
 
 // record records in the background until the program ends.
@@ -251,10 +266,11 @@ func record(directory string) error {
 	server, err = web.Listen(opened, web.Desk{
 		Version: version, Directory: directory, Settings: choices, Stop: quit,
 		Autostart: shell.Autostart, SetAutostart: shell.SetAutostart, StartupSettings: shell.OpenStartupSettings,
-		Elevate: shell.Elevate, OpenPath: shell.OpenPath, OpenDriverSite: shell.OpenDriverSite, OpenApps: shell.OpenApps, StartInstalled: startInstalled,
-		Sensors: &helper.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined},
-		Cooling: &cooling.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined, DriverReady: helper.DriverReady, DriverInstall: helper.InstallDriver},
-		Tuning:  tuning, Boost: opened.Boost, Stress: opened.Stress, OpenScreen: shell.OpenScreen,
+		Elevate: shell.Elevate, OpenPath: shell.OpenPath, OpenDriverSite: shell.OpenDriverSite, OpenApps: shell.OpenApps, OpenWeb: shell.OpenWeb,
+		StartInstalled: func() error { return startInstalled(continueCommand) },
+		Sensors:        &helper.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined},
+		Cooling:        &cooling.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined, DriverReady: helper.DriverReady, DriverInstall: helper.InstallDriver},
+		Tuning:         tuning, Boost: opened.Boost, Stress: opened.Stress, OpenScreen: shell.OpenScreen,
 	})
 	if err != nil {
 		log.Print(err)

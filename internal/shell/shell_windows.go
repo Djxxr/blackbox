@@ -151,6 +151,9 @@ func OpenPath(path string) error {
 // OpenStartupSettings opens the system's startup list, because Blackbox doesn't change entries of all accounts.
 func OpenStartupSettings() error { return openAnywhere("ms-settings:startupapps") }
 
+// OpenWeb opens a page in the ordinary browser.
+func OpenWeb(address string) error { return openAnywhere(address) }
+
 // OpenDriverSite opens the page from which the driver can be installed by hand.
 func OpenDriverSite() error { return openAnywhere("https://pawnio.eu/") }
 
