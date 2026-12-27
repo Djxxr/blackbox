@@ -1,4 +1,4 @@
-// Stability: czy komputer wytrzymuje pełne obciążenie i czy się przy tym nie myli.
+// Stability: whether the computer can take a full load without making mistakes.
 
 import { enter } from "./motion.js";
 import { amount, label, warmest } from "./sensors.js";
@@ -19,14 +19,14 @@ const chosen = new Set(["cpu", "ram", "gpu"]);
 let minutes = 30;
 let polling = 0;
 let shown = null;
-let card = null; // wątek obciążający GPU, żyje niezależnie od widoku
+let card = null; // the thread that loads the GPU lives independently of the view
 
 export function hideStability() {
   clearTimeout(polling);
   shown = null;
 }
 
-/** GPU obciąża okno, więc pilnuje tego także wtedy, gdy ktoś przegląda inną zakładkę. */
+/** The window loads the GPU, so it looks after this also when someone is on another tab. */
 function drive(current) {
   const wanted = Boolean(current?.phases[current.phase]?.window);
   if (wanted && !card) {
@@ -41,7 +41,7 @@ function drive(current) {
   }
 }
 
-/** Wołane przy otwarciu okna i po starcie testu. Kończy się samo razem z testem. */
+/** Called when the window opens and after a test starts. It ends by itself together with the test. */
 export async function watchStability() {
   const { current } = await ask("stability");
   drive(current);

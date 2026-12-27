@@ -1,8 +1,8 @@
-/* Czerń, biel wydruku i jeden kolor: pomarańcz prawdziwych rejestratorów lotu, zarezerwowany dla issues. */
+/* Black, the white of a printout and one color: the orange of real flight recorders, reserved for issues. */
 @font-face { font-family: Archivo; src: url(fonts/latin-ext.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0100-02FF, U+1E00-1EFF, U+2020-2023, U+20A0-20CF; }
 @font-face { font-family: Archivo; src: url(fonts/latin.woff2) format("woff2"); font-weight: 100 900; }
 
-html[lang="en"]:not(.ready) body { visibility: hidden; } /* słownik wczytuje się przez chwilę */
+html[lang="en"]:not(.ready) body { visibility: hidden; } /* the dictionary takes a moment to load */
 
 :root {
   color-scheme: dark;
@@ -66,13 +66,13 @@ input:not([type="radio"], [type="checkbox"]) { padding: 9px 12px; border: 1px so
 input::placeholder { color: var(--faint); }
 .scroll { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; user-select: text; }
 
-/* Nagłówek */
+/* Header */
 header { display: flex; align-items: center; gap: 22px; height: 72px; color: var(--dim); }
 header a { color: var(--dim); text-decoration: none; transition: color 0.15s; }
 header a:hover, header a[aria-current] { color: var(--ink); }
 header nav { position: relative; display: flex; gap: 28px; font-size: 18px; }
 header nav a { padding-block: 8px; }
-#tab { position: absolute; bottom: 0; left: 0; width: 100px; /* skalowane, a przy 1 px zaokrąglenie psuło długość */ height: 2px; background: var(--ink); transform-origin: left; transition: transform 0.32s var(--ease), opacity 0.2s; }
+#tab { position: absolute; bottom: 0; left: 0; width: 100px; /* scaled, and with 1 px rounding spoiled the length */ height: 2px; background: var(--ink); transform-origin: left; transition: transform 0.32s var(--ease), opacity 0.2s; }
 #open-issues:not(:empty) { display: inline-block; min-width: 23px; margin-left: 3px; padding: 0 6px; border-radius: 12px; background: var(--alarm); color: #000; font-size: 15px; font-weight: 600; text-align: center; }
 #back { margin-left: -10px; padding: 6px; border-color: transparent; line-height: 0; }
 #back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -248,7 +248,7 @@ td.most { font-weight: 600; }
 .trouble .sign { color: var(--alarm); }
 .log .dim { display: block; }
 
-/* System, Optimize, Settings: ten sam układ, menu po lewej, treść po prawej */
+/* System, Optimize, Settings: the same layout, menu on the left, content on the right */
 #system, #optimize, #settings { grid-template-rows: auto minmax(0, 1fr); }
 .shelf { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); min-height: 0; }
 .side { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
@@ -521,7 +521,7 @@ figcaption { padding-top: 6px; color: var(--dim); }
 
 .large main, .large header, .large dialog { zoom: 1.14; }
 
-/* Okna dialogowe */
+/* Dialogs */
 dialog { width: min(720px, 92vw); max-height: 88dvh; margin: auto; padding: 28px 32px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 dialog, dialog::backdrop { opacity: 0; transition: opacity 0.2s, transform 0.26s var(--ease), overlay 0.26s allow-discrete, display 0.26s allow-discrete; }
@@ -726,7 +726,7 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 #bench .actions { padding-top: 14px; }
 #bench article > .row:first-child { padding-top: 0; }
 
-/* Freeze, początek kłopotu, minidumpy */
+/* Freeze, beginning of an issue, minidumps */
 .hunt .gauge { margin-block: 6px 16px; }
 .caught { padding-top: 26px; }
 .caught .known, .caught .unknown { margin-top: 12px; }
@@ -767,7 +767,7 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 .fps .marks { stroke: var(--dim); stroke-width: 1.5; }
 .all-places { align-self: start; margin: 14px 0 0 14px; padding: 6px 12px; border-color: var(--rule); color: var(--dim); }
 
-/* Storage: znaczek mówi, czyje to jest */
+/* Storage: the mark says whose this is */
 .mark { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #bench > .storage { max-width: none; }
 .storage > .parts { position: sticky; top: 0; z-index: 2; padding-bottom: 12px; background: var(--black); }

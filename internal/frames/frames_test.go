@@ -24,7 +24,7 @@ func TestNumbers(t *testing.T) {
 	if session.Frames != 9999 || math.Abs(session.Average-99.85) > 0.1 || math.Abs(session.Played-100.14) > 0.1 {
 		t.Errorf("%d %v %v: ładowanie policzone jako klatka", session.Frames, session.Average, session.Played)
 	}
-	// Najwolniejszy procent to 99 klatek: 60, 40, 80 i 96 zwykłych.
+	// The slowest percent is 99 frames: 60, 40, 80 and 96 ordinary ones.
 	if want := 99 / (0.060 + 0.040 + 0.080 + 0.96); math.Abs(session.Low1-want) > 0.1 {
 		t.Error(session.Low1, want)
 	}

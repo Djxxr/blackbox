@@ -1,4 +1,4 @@
-// Event Log: wszystkie ostrzeżenia i błędy systemu. Znane mają opis, nieznane zostają w oryginale.
+// Event Log: all warnings and errors of the system. Known ones have a description, unknown ones stay in the original.
 
 import { t } from "./language.js";
 import { technical } from "./look.js";
@@ -109,7 +109,7 @@ function entry(group) {
   const time = make("span", size > 1 ? `${plural(size, "time", "times")}, most recently ${when(last, true)}` : when(last), "dim");
   head.append(dot, text, time);
   box.append(head);
-  // Treść powstaje dopiero po otwarciu, bo wpisów bywa kilkaset.
+  // The content is made only after opening, because there may be a few hundred entries.
   box.addEventListener("toggle", () => {
     if (!box.open || box.childElementCount > 1) return;
     const body = make("div", "", "body");

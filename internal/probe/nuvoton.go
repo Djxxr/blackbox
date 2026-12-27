@@ -5,11 +5,11 @@ import "fmt"
 type nuvotonModel struct {
 	name  string
 	fans  int
-	locks bool // układ blokuje odczyt czujników, dopóki się go nie odblokuje
-	paged bool // rodzina NCT668x ma zupełnie inne rejestry
+	locks bool // the chip blocks reading sensors until it is unlocked
+	paged bool // the NCT668x family has completely different registers
 }
 
-// Identyfikator to dwa bajty: układ i wersja.
+// The identifier is two bytes: chip and version.
 var nuvotons = map[uint16]nuvotonModel{
 	0xc732: {name: "Nuvoton NCT6683D", paged: true},
 	0xd440: {name: "Nuvoton NCT6686D", paged: true},
@@ -31,10 +31,10 @@ var nuvotons = map[uint16]nuvotonModel{
 const (
 	indexPort = 5
 	dataPort  = 6
-	fanClock  = 1.35e6 // licznik zlicza impulsy tego zegara między obrotami
+	fanClock  = 1.35e6 // the counter counts pulses of this clock between rotations
 )
 
-// nuvoton to rodzina NCT677x i NCT679x: rejestry podzielone na banki.
+// nuvoton is the NCT677x and NCT679x family: registers divided into banks.
 type nuvoton struct {
 	hardware Hardware
 	base     uint16
@@ -57,7 +57,7 @@ func (n *nuvoton) read() (raw, bool) {
 	result := newRaw()
 	high, _ := n.get(0x804f)
 	low, _ := n.get(0x004f)
-	if high != 0x5c || low != 0xa3 { // znak producenta
+	if high != 0x5c || low != 0xa3 { // the manufacturer's mark
 		return result, false
 	}
 	for i := range 16 {
@@ -66,9 +66,9 @@ func (n *nuvoton) read() (raw, bool) {
 		}
 	}
 	if control, _ := n.get(0x5d); control&1 == 0 {
-		delete(result.volts, 8) // pomiar baterii CMOS jest wyłączony
+		delete(result.volts, 8) // measuring the CMOS battery is turned off
 	}
-	// Numery jak w tabeli płyt: 1 to CPUTIN, 2 to SYSTIN, a dalej AUXTIN.
+	// Numbers as in the board table: 1 is CPUTIN, 2 is SYSTIN, and then AUXTIN.
 	for index, address := range map[int]uint16{1: 0x491, 2: 0x490, 3: 0x492, 4: 0x493, 5: 0x494, 6: 0x495} {
 		if value, ok := n.get(address); ok && int8(value) > 0 && int8(value) < 125 {
 			result.degrees[index] = float64(int8(value))
@@ -92,7 +92,7 @@ func (n *nuvoton) usual() layout {
 	}
 }
 
-// pagedNuvoton to rodzina NCT668x, częsta na płytach MSI.
+// pagedNuvoton is the NCT668x family, common on MSI boards.
 type pagedNuvoton struct {
 	hardware Hardware
 	base     uint16
@@ -109,7 +109,7 @@ const (
 func (n *pagedNuvoton) name() string { return n.model.name }
 
 func (n *pagedNuvoton) get(address uint16) (byte, bool) {
-	// Tych samych portów używa wewnętrzny kontroler płyty, więc trzeba poczekać, aż je zwolni.
+	// The board's internal controller uses the same ports, so we have to wait until it frees them.
 	free := false
 	for range pageTries {
 		if page, err := n.hardware.In(n.base + pagePort); err != nil {

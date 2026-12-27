@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// Strażnik to drugi proces z własnym połączeniem ze sprzętem. Usługa odzywa się do niego co sekundę.
-// Gdy zamilknie albo zniknie, strażnik zabija ją, żeby nie zapisała już niczego więcej, i oddaje wentylatory BIOS-owi.
+// The guard is a second process with its own connection to the hardware. The service speaks to it every second.
+// When it goes silent or disappears, the guard kills it, so that it writes nothing more, and gives the fans back to the BIOS.
 
 const (
 	CommandGuard = "cooling-guard"
@@ -28,12 +28,12 @@ const (
 type guard struct {
 	command *exec.Cmd
 	input   io.WriteCloser
-	heard   atomic.Int64 // kiedy strażnik ostatnio potwierdził
+	heard   atomic.Int64 // when the guard last confirmed
 	gone    chan struct{}
 	send    chan string
 }
 
-// StartGuard uruchamia strażnika i czeka, aż potwierdzi, że umie przywrócić podany stan.
+// StartGuard starts the guard and waits until it confirms that it can restore the given state.
 func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 	input, err := command.StdinPipe()
 	if err != nil {
@@ -59,7 +59,7 @@ func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 		command.Wait()
 		close(g.gone)
 	}()
-	go func() { // zapis do rury mógłby się zawiesić razem ze strażnikiem, więc ma własny wątek
+	go func() { // a write to the pipe could hang together with the guard, so it has its own thread
 		for text := range g.send {
 			io.WriteString(input, text+"\n")
 		}
@@ -112,7 +112,7 @@ func (g *guard) Close() {
 	}
 }
 
-// Watch to praca strażnika. `prepare` otwiera sprzęt i zwraca czynność, która oddaje sterowanie, a `kill` kończy usługę.
+// Watch is the guard's work. `prepare` opens the hardware and returns the action that hands control back, and `kill` ends the service.
 func Watch(input io.Reader, output io.Writer, prepare func(memory []byte) (func() error, error), kill func()) error {
 	return watch(input, output, prepare, kill, Silence)
 }

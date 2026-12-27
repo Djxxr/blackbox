@@ -19,7 +19,7 @@ var trusted bool
 
 var errElevate = errors.New("this package has to be installed on a standard account")
 
-// managers wybiera menedżera dystrybucji i Flatpaka, jeśli też tu jest.
+// managers chooses the distribution's manager, and Flatpak if it is here too.
 func managers() []manager {
 	var found []manager
 	has := func(program string) bool { _, err := exec.LookPath(program); return err == nil }
@@ -67,13 +67,13 @@ type pacman struct{}
 
 func (pacman) name() string { return "pacman" }
 
-// whole: Arch nie wspiera aktualizowania pojedynczych pakietów, bo psuje to zależności.
+// whole: Arch doesn't support updating single packages, because it breaks dependencies.
 func (pacman) whole() bool { return true }
 
 func (pacman) installed(ctx context.Context) ([]App, error) {
-	output, err := text(ctx, "pacman", "-Qei") // tylko zainstalowane świadomie, bez zależności
+	output, err := text(ctx, "pacman", "-Qei") // only those installed on purpose, no dependencies
 	apps := parsePacman(output)
-	newer, _ := text(ctx, "pacman", "-Qu") // według ostatnio pobranej listy pakietów
+	newer, _ := text(ctx, "pacman", "-Qu") // by the last downloaded package list
 	updates := map[string]string{}
 	each(newer, func(line string) {
 		if fields := strings.Fields(line); len(fields) >= 4 && fields[2] == "->" {
@@ -123,7 +123,7 @@ func (pacman) search(ctx context.Context, query string) ([]App, error) {
 	each(output, func(line string) {
 		if strings.HasPrefix(line, " ") {
 			if len(apps) > 0 {
-				apps[len(apps)-1].Publisher = strings.TrimSpace(line) // opis pomaga wybrać właściwy pakiet
+				apps[len(apps)-1].Publisher = strings.TrimSpace(line) // the description helps to choose the right package
 			}
 			return
 		}
@@ -136,7 +136,7 @@ func (pacman) search(ctx context.Context, query string) ([]App, error) {
 		}
 	})
 	if len(apps) == 0 {
-		err = nil // pacman kończy się błędem, gdy nic nie znajdzie
+		err = nil // pacman ends with an error when it finds nothing
 	}
 	return apps, err
 }
@@ -171,7 +171,7 @@ func (apt) installed(ctx context.Context) ([]App, error) {
 		apps = append(apps, App{ID: fields[0], Name: fields[0], Version: fields[1], Size: size << 10, Source: "apt",
 			System: fields[3] == "required" || fields[3] == "important"})
 	})
-	newer, _ := text(ctx, "apt-get", "--just-print", "upgrade") // niczego nie instaluje, tylko mówi, co by zrobił
+	newer, _ := text(ctx, "apt-get", "--just-print", "upgrade") // installs nothing, only says what it would do
 	updates := parseApt(newer)
 	for i := range apps {
 		apps[i].Available = updates[apps[i].ID]
@@ -179,7 +179,7 @@ func (apt) installed(ctx context.Context) ([]App, error) {
 	return apps, err
 }
 
-// parseApt czyta linie w rodzaju: Inst curl [7.88.1-10] (7.88.1-11 Debian:12 [amd64])
+// parseApt reads lines like: Inst curl [7.88.1-10] (7.88.1-11 Debian:12 [amd64])
 func parseApt(output string) map[string]string {
 	updates := map[string]string{}
 	each(output, func(line string) {
@@ -237,7 +237,7 @@ func (dnf) installed(ctx context.Context) ([]App, error) {
 		size, _ := strconv.ParseInt(fields[2], 10, 64)
 		apps = append(apps, App{ID: fields[0], Name: fields[0], Version: fields[1], Size: size, Source: "dnf"})
 	})
-	newer, _ := text(ctx, "dnf", "-q", "check-update") // kończy się kodem 100, gdy coś jest
+	newer, _ := text(ctx, "dnf", "-q", "check-update") // ends with code 100 when there is something
 	updates := map[string]string{}
 	each(newer, func(line string) {
 		if fields := strings.Fields(line); len(fields) == 3 {
@@ -335,5 +335,5 @@ func homes() []home {
 	}
 }
 
-// rootOnly mówi, czy to źródło zawsze potrzebuje administratora. Flatpak sam pyta przez polkit.
+// rootOnly says whether this source always needs an administrator. Flatpak asks through polkit by itself.
 func rootOnly(source string) bool { return source != "flatpak" }

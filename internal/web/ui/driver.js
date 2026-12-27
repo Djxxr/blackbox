@@ -1,4 +1,4 @@
-// Sterownik czujników: jedna karta z jednym przyciskiem, ta sama w konfiguratorze, Settings i Sensors.
+// The sensor driver: one card with one button, the same in setup, Settings and Sensors.
 
 import { enter } from "./motion.js";
 import { ask, confirm, make, plural, send } from "./words.js";
@@ -6,7 +6,7 @@ import { ask, confirm, make, plural, send } from "./words.js";
 const POLL_MS = 600;
 const CALM_MS = 5000;
 
-/** Rysuje kartę i odświeża ją, dopóki jest w oknie. `changed` woła się, gdy zmieni się to, co działa. */
+/** Draws the card and refreshes it while it is in the window. `changed` is called when what is running changes. */
 export function driverCard(changed = () => {}) {
   const box = make("div", "", "driver");
   let polling = 0;
@@ -97,7 +97,7 @@ export function driverCard(changed = () => {}) {
     if (last && !box.isConnected) return;
     try {
       paint(await ask("driver"));
-    } catch { /* o zamkniętym Blackboxie mówi już nagłówek */ }
+    } catch { /* the header already says that Blackbox is closed */ }
   }
   refresh();
   return box;

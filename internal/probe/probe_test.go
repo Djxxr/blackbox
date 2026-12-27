@@ -9,7 +9,7 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// fake udaje układ na płycie i procesor. Zapisuje też każdy zapis do rejestrów czujników.
+// fake pretends to be the chip on the board and the processor. It also records every write to sensor registers.
 type fake struct {
 	family    string // "ite", "nuvoton" albo "paged"
 	id        uint16
@@ -26,9 +26,9 @@ type fake struct {
 	runtime, bank  byte
 	page           byte
 	allowed        bool
-	driven         bool // zapisy zostają, jak w prawdziwym układzie
+	driven         bool // writes stay, as in a real chip
 	written        []uint16
-	strange        []uint16 // porty, których nikt nie powinien dotykać
+	strange        []uint16 // ports nobody should touch
 }
 
 func (f *fake) Exclusive(_ Bus, do func()) bool { do(); return true }
@@ -74,7 +74,7 @@ func (f *fake) Out(port uint16, value byte) error {
 		default:
 			f.written = append(f.written, uint16(f.index))
 		}
-	case port == 0x4e || port == 0x4f || port == 0x2e || port == 0x2f: // drugie gniazdo jest puste
+	case port == 0x4e || port == 0x4f || port == 0x2e || port == 0x2f: // the second socket is empty
 	case f.allowed && port == f.base+pagePort && f.family == "paged":
 		f.page = value
 	case f.allowed && port == f.base+indexPort:
@@ -169,7 +169,7 @@ func expect(t *testing.T, got, want map[string]float64) {
 
 func TestGigabyteWithRyzen(t *testing.T) {
 	hardware := &fake{
-		family: "ite", id: 0x8688, base: 0x0a40, smn: 498 << 21, // 62,25 stopnia
+		family: "ite", id: 0x8688, base: 0x0a40, smn: 498 << 21, // 62.25 degrees
 		msr: map[uint32]uint64{amdUnit: 16 << 8, amdEnergy: 1000},
 		registers: map[uint16]byte{
 			0x58: 0x90, 0x00: 0x11, 0x0c: 1 << 4,
@@ -181,7 +181,7 @@ func TestGigabyteWithRyzen(t *testing.T) {
 	probe := New(hardware, Identity{Vendor: "AuthenticAMD", CPU: "AMD Ryzen 7 5800X 8-Core Processor", Maker: "Gigabyte Technology Co., Ltd.", Board: "B550 AORUS ELITE V2"})
 	start := time.Now()
 	probe.Read(start)
-	hardware.msr[amdEnergy] = 1000 + 65536*100 // sto dżuli w dwie sekundy
+	hardware.msr[amdEnergy] = 1000 + 65536*100 // a hundred joules in two seconds
 	got := probe.Read(start.Add(2 * time.Second))
 	expect(t, values(got), map[string]float64{
 		"cpu Tctl/Tdie": 62.25, "cpu Package": 50,
@@ -216,7 +216,7 @@ func TestNuvotonIsUnlockedOnlyForReading(t *testing.T) {
 	}
 	hardware.check(t)
 
-	delete(hardware.registers, 0x804f) // po uśpieniu układ przestał odpowiadać
+	delete(hardware.registers, 0x804f) // after sleep the chip stopped answering
 	hardware.lock = 0x10
 	probe.Read(time.Now())
 	hardware.registers[0x804f] = 0x5c

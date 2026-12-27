@@ -24,14 +24,14 @@ const (
 	agree        = "--accept-source-agreements"
 )
 
-// Wpisy bez źródła winget zna pod adresem w rejestrze albo pełną nazwą aplikacji ze sklepu.
+// Entries without a source are known to winget by a registry address or the full name of a store app.
 var localID = regexp.MustCompile(`^(ARP\\(Machine|User)\\(X64|X86|Arm64)|MSIX)\\[^"<>|*?\x00-\x1f]{1,250}$`)
 
 func removable(id string) bool { return localID.MatchString(id) }
 
 type windowsManager struct{ program string }
 
-// managers szuka winget. Zwykłe konto ma go w ścieżce, a proces administratora bierze go prosto z pakietu systemu.
+// managers finds winget. A standard account has it in the path, the administrator process takes it straight from the system package.
 func managers() []manager {
 	if path, err := exec.LookPath("winget.exe"); err == nil && !trusted {
 		return []manager{&windowsManager{path}}
@@ -42,7 +42,7 @@ func managers() []manager {
 	return nil
 }
 
-// trusted włącza proces administratora: skrót w folderze użytkownika mógłby wtedy prowadzić do cudzego programu.
+// trusted turns on the administrator process: an alias in the user's folder could then lead to someone else's program.
 var trusted bool
 
 func packaged() string {
@@ -101,7 +101,7 @@ func (w *windowsManager) installed(ctx context.Context) ([]App, error) {
 func (w *windowsManager) search(ctx context.Context, text string) ([]App, error) {
 	output, err := w.ask(ctx, "search", "--query", text, "--source", winget, agree)
 	apps := []App{}
-	for _, row := range parseTable(output) { // nazwa, identyfikator, wersja i czasem powód trafienia
+	for _, row := range parseTable(output) { // name, identifier, version and sometimes why it matched
 		if len(row) >= 3 && Proper(row[1]) {
 			apps = append(apps, App{ID: row[1], Name: row[0], Version: row[2], Source: winget})
 		}
@@ -112,7 +112,7 @@ func (w *windowsManager) search(ctx context.Context, text string) ([]App, error)
 	return apps, err
 }
 
-// fromTable: nazwa, identyfikator, wersja, nowsza wersja (kolumna bywa pominięta), źródło.
+// fromTable: name, identifier, version, newer version (this column may be missing), source.
 func fromTable(rows [][]string) []App {
 	var apps []App
 	for _, row := range rows {
@@ -127,7 +127,7 @@ func fromTable(rows [][]string) []App {
 			app.Source = row[3]
 		}
 		if !Proper(app.ID) && !removable(app.ID) {
-			continue // ucięty identyfikator do niczego się nie nadaje
+			continue // a cut identifier is of no use
 		}
 		app.System = strings.HasPrefix(app.ID, `MSIX\Microsoft.`) || strings.HasPrefix(app.ID, `MSIX\MicrosoftWindows.`)
 		apps = append(apps, app)
@@ -135,7 +135,7 @@ func fromTable(rows [][]string) []App {
 	return apps
 }
 
-// enrich dopisuje z rejestru to, czego winget nie podaje: producenta, rozmiar, datę i folder.
+// enrich adds what winget doesn't give, from the registry: publisher, size, date and folder.
 func enrich(apps []App) {
 	type entry struct {
 		publisher, date, location string
@@ -200,7 +200,7 @@ var (
 	errElevate = errors.New("this installer doesn't work as administrator")
 )
 
-// explain tłumaczy kody winget. Lista pochodzi z jego dokumentacji.
+// explain translates winget's codes. The list comes from its documentation.
 func explain(err error) error {
 	var failed *exec.ExitError
 	if !errors.As(err, &failed) {
@@ -232,7 +232,7 @@ func explain(err error) error {
 	case 0x8A150107:
 		return errors.New("there is no internet")
 	case 0x8A150109, 0x8A15010B:
-		return nil // zainstalowany, tylko czeka na restart
+		return nil // installed, only waiting for a restart
 	case 0x8A15010A:
 		return errors.New("restart the computer first")
 	case 0x8A15010C:
@@ -258,5 +258,5 @@ func homes() []home {
 	}
 }
 
-// rootOnly: na Windowsie o administratora prosi każdy instalator sam, więc jedna zgoda na całość to tylko wygoda.
+// rootOnly: on Windows each installer asks for the administrator itself, so one approval for everything is only a convenience.
 func rootOnly(string) bool { return false }

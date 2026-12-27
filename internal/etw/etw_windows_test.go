@@ -5,7 +5,7 @@ import (
 	"unsafe"
 )
 
-// Układ struktur musi się zgadzać co do bajtu, bo Windows pisze w nich sam.
+// The layout of the structures must match to the byte, because Windows writes into them itself.
 func TestLayouts(t *testing.T) {
 	var file logfile
 	var one record

@@ -1,4 +1,4 @@
-// Package trash przenosi pliki do kosza systemu, skąd da się je przywrócić.
+// Package trash moves files to the system's bin, from where they can be restored.
 package trash
 
 import (
@@ -29,10 +29,10 @@ const (
 	noConfirm    = 0x10
 	silent       = 0x04
 	noErrorUI    = 0x400
-	warnOnDelete = 0x4000 // pyta, gdy plik jest za duży na kosz i zniknąłby na zawsze
+	warnOnDelete = 0x4000 // asks when a file is too large for the bin and would disappear forever
 )
 
-// Put przenosi plik albo folder do kosza. Gdy potrzebny jest administrator, Windows sam zapyta.
+// Put moves a file or folder to the bin. When an administrator is needed, Windows asks by itself.
 func Put(path string) error {
 	if !filepath.IsAbs(path) {
 		return errors.New("a full path is needed")
@@ -44,7 +44,7 @@ func Put(path string) error {
 	if err != nil {
 		return err
 	}
-	wide = append(wide, 0) // lista ścieżek kończy się dwoma zerami
+	wide = append(wide, 0) // the list of paths ends with two zeros
 	request := operation{what: remove, from: &wide[0], flags: allowUndo | noConfirm | silent | noErrorUI | warnOnDelete}
 	code, _, _ := fileOperation.Call(uintptr(unsafe.Pointer(&request)))
 	if code != 0 {

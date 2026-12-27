@@ -8,7 +8,7 @@ import (
 	"blackbox/internal/run"
 )
 
-// catalog na Linuksie jest krótki, bo większość rozsądnych ustawień dystrybucje mają od razu.
+// catalog is short on Linux, because distributions have most sensible settings right away.
 var catalog = func() []tweak {
 	tweaks := []tweak{
 		service("fstrim.timer", "TRIM once a week", "Tells the SSD which areas are free. It keeps the disk from slowing down with age.", Real),
@@ -81,7 +81,7 @@ func command(name string, arguments ...string) error {
 	return err
 }
 
-// Zmiana profilu na czas gry działa na Linuksie przez power-profiles-daemon.
+// Changing the profile during a game works on Linux through power-profiles-daemon.
 func ActivePlan() string { text, _ := output("powerprofilesctl", "get"); return text }
 
 func SetPlan(plan string) error { return command("powerprofilesctl", "set", plan) }

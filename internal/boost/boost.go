@@ -1,7 +1,7 @@
-// Package boost odciąża komputer na czas gry i po niej przywraca wszystko, jak było.
+// Package boost relieves the computer while a game runs and restores everything afterwards.
 //
-// Samej gry nie dotyka w żaden sposób, więc nie ma tu niczego, co mogłoby zainteresować anti-cheat.
-// Stan sprzed gry leży w pliku, więc wraca także po awarii w trakcie grania.
+// It doesn't touch the game in any way, so there is nothing here that could interest an anti-cheat.
+// The state from before the game is in a file, so it comes back also after a crash in the middle of playing.
 package boost
 
 import (
@@ -21,23 +21,23 @@ import (
 
 const (
 	file      = "boost.json"
-	goneAfter = 3 // tyle pomiarów z rzędu bez gry znaczy, że ktoś ją zamknął
+	goneAfter = 3 // this many samples in a row without the game mean someone closed it
 	mostNames = 40
 )
 
-// Config wybiera użytkownik. Nic nie działa, dopóki sam nie włączy i nie wskaże gier.
+// Config is chosen by the user. Nothing works until they turn it on and point to games.
 type Config struct {
 	On    bool     `json:"on"`
 	Games []string `json:"games"`
-	Quiet []string `json:"quiet"` // programy, które na czas gry mają ustąpić
-	Plan  bool     `json:"plan"`  // szybki plan zasilania na czas gry
-	// Except to gry, dla których coś ma zostać po staremu.
+	Quiet []string `json:"quiet"` // programs that should give way during a game
+	Plan  bool     `json:"plan"`  // fast power plan during a game
+	// Except holds games for which something should stay as it was.
 	Except map[string]Except `json:"except,omitempty"`
 }
 
 type Except struct {
-	Plan  bool `json:"plan"`  // bez zmiany planu
-	Quiet bool `json:"quiet"` // programy w tle bez zmian
+	Plan  bool `json:"plan"`  // no change of plan
+	Quiet bool `json:"quiet"` // background programs unchanged
 }
 
 type quieted struct {
@@ -46,22 +46,22 @@ type quieted struct {
 	Priority uint32   `json:"priority"`
 }
 
-// Active opisuje trwającą grę i to, co trzeba po niej przywrócić.
+// Active describes the running game and what has to be restored after it.
 type Active struct {
 	Game  string    `json:"game"`
 	Since time.Time `json:"since"`
-	Plan  string    `json:"plan"` // plan sprzed gry, pusty gdy nic nie zmieniono
+	Plan  string    `json:"plan"` // the plan from before the game, empty when nothing was changed
 	Quiet []quieted `json:"quiet"`
 }
 
-// System to czynności, które Boost zleca systemowi.
+// System is what Boost asks the system to do.
 type System struct {
 	Plan      func() string
 	SetPlan   func(string) error
-	Fast      string // identyfikator szybkiego planu
+	Fast      string // identifier of the fast plan
 	Quiet     func(meter.ID) (uint32, error)
 	Normal    func(meter.ID, uint32) error
-	Protected func(name string) bool // programy, których nie wolno ruszać
+	Protected func(name string) bool // programs that must not be touched
 }
 
 type Boost struct {
@@ -72,7 +72,7 @@ type Boost struct {
 	config Config
 	active *Active
 	gone   int
-	failed map[meter.ID]bool // cudze procesy, na które system nie pozwolił
+	failed map[meter.ID]bool // other people's processes that the system didn't allow
 }
 
 type saved struct {
@@ -80,7 +80,7 @@ type saved struct {
 	Active *Active `json:"active"`
 }
 
-// Open czyta wybór użytkownika i cofa zmiany po grze, której koniec przegapiono.
+// Open reads the user's choice and undoes changes after a game whose end was missed.
 func Open(directory string, system System) (*Boost, error) {
 	boost := &Boost{system: system, path: filepath.Join(directory, file), failed: map[meter.ID]bool{}, config: Config{Plan: true}}
 	content, err := os.ReadFile(boost.path)
@@ -107,7 +107,7 @@ func (b *Boost) Config() Config {
 	return b.config
 }
 
-// Active zwraca trwającą grę albo nil.
+// Active returns the running game or nil.
 func (b *Boost) Active() *Active {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -148,14 +148,14 @@ func (b *Boost) Set(config Config) error {
 	}
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
-	if b.active != nil { // nowe zasady zaczną się od czystego stanu
+	if b.active != nil { // new rules start from a clean state
 		b.restore()
 	}
 	b.config = config
 	return b.save()
 }
 
-// Names to programy, o które warto pytać przy każdym pomiarze. Puste, gdy Boost jest wyłączony.
+// Names are the programs worth asking about at each sample. Empty when Boost is off.
 func (b *Boost) Names() map[string]bool {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -169,7 +169,7 @@ func (b *Boost) Names() map[string]bool {
 	return names
 }
 
-// Tick dostaje działające programy z listy Names po każdym pomiarze.
+// Tick gets the running programs from the Names list after each sample.
 func (b *Boost) Tick(running map[string][]meter.ID) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -198,7 +198,7 @@ func (b *Boost) Tick(running map[string][]meter.ID) {
 		changed = true
 		if now := b.system.Plan(); b.config.Plan && !b.config.Except[game].Plan && now != "" && now != b.system.Fast {
 			b.active.Plan = now
-			b.save() // najpierw zapis, potem zmiana, żeby awaria między nimi niczego nie zgubiła
+			b.save() // first the record, then the change, so that a crash between them loses nothing
 			if err := b.system.SetPlan(b.system.Fast); err != nil {
 				log.Printf("Game boost: %v", err)
 				b.active.Plan = ""
@@ -230,7 +230,7 @@ func (b *Boost) Tick(running map[string][]meter.ID) {
 	}
 }
 
-// Stop przywraca wszystko przed zamknięciem Blackboxa.
+// Stop restores everything before Blackbox closes.
 func (b *Boost) Stop() {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -240,14 +240,14 @@ func (b *Boost) Stop() {
 }
 
 func (b *Boost) restore() {
-	// Plan zmieniony ręcznie w trakcie gry to świadomy wybór, więc zostaje.
+	// A plan changed by hand during the game is a deliberate choice, so it stays.
 	if b.active.Plan != "" && b.system.Plan() == b.system.Fast {
 		if err := b.system.SetPlan(b.active.Plan); err != nil {
 			log.Printf("Game boost: %v", err)
 		}
 	}
 	for _, known := range b.active.Quiet {
-		b.system.Normal(known.ID, known.Priority) // zamkniętego programu nie ma już co przywracać
+		b.system.Normal(known.ID, known.Priority) // there is nothing left to restore for a closed program
 	}
 	b.active, b.gone = nil, 0
 	if err := b.save(); err != nil {

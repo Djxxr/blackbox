@@ -13,29 +13,29 @@ import (
 	"time"
 )
 
-// Command to komenda, z którą Blackbox uruchamia sam siebie, żeby obciążyć komputer.
+// Command is the command with which Blackbox starts itself to load the computer.
 const Command = "stress"
 
-// Rodzaje pracy osobnego procesu.
+// Kinds of work of the separate process.
 const (
-	workAll    = "all"   // wszystkie rdzenie naraz
-	workEach   = "each"  // rdzenie po kolei, bo pojedynczy rozpędza się najwyżej
-	workMemory = "ram"   // cały wolny RAM
+	workAll    = "all"   // all cores at once
+	workEach   = "each"  // cores one by one, because a single one clocks the highest
+	workMemory = "ram"   // all free RAM
 	workMixed  = "mixed" // CPU i RAM naraz
-	workAwake  = "awake" // tylko pilnuje, żeby komputer nie zasnął w trakcie testu GPU
+	workAwake  = "awake" // only makes sure that the computer doesn't fall asleep during the GPU test
 )
 
 const (
 	tellEvery  = time.Second
-	stepWords  = 1 << 17 // 1 MB, tyle najwyżej trwa praca między pytaniami, czy już koniec
+	stepWords  = 1 << 17 // 1 MB, the longest piece of work between asking whether it is over
 	mostFaults = 50
 )
 
-// report to jedna linia od procesu z obciążeniem.
+// report is one line from the process with the load.
 type report struct {
-	Checks int64  `json:"checks,omitempty"` // ile porównań się zgadzało
-	MB     int64  `json:"mb,omitempty"`     // ile RAM-u sprawdzono łącznie
-	Core   int    `json:"core"`             // nad którym rdzeniem trwa praca, -1 gdy nad wszystkimi
+	Checks int64  `json:"checks,omitempty"` // how many comparisons matched
+	MB     int64  `json:"mb,omitempty"`     // how much RAM was checked in total
+	Core   int    `json:"core"`             // which core is being worked on, -1 when all of them
 	Fault  string `json:"fault,omitempty"`
 }
 
@@ -49,7 +49,7 @@ type worker struct {
 	output *json.Encoder
 }
 
-// Work działa w osobnym procesie, aż rodzic zamknie wejście albo sam zniknie.
+// Work runs in a separate process until the parent closes the input or disappears itself.
 func Work(arguments []string, input io.Reader, output io.Writer) error {
 	if len(arguments) != 3 {
 		return fmt.Errorf("Blackbox runs this command by itself")
@@ -69,7 +69,7 @@ func Work(arguments []string, input io.Reader, output io.Writer) error {
 		io.Copy(io.Discard, input)
 		w.stop.Store(true)
 		time.Sleep(3 * time.Second)
-		os.Exit(0) // praca nie skończyła na czas
+		os.Exit(0) // the work didn't finish in time
 	}()
 	expected, scratch := make([]uint64, len(kernels)), make([]byte, hashSize)
 	for i, kernel := range kernels {
@@ -114,7 +114,7 @@ func Work(arguments []string, input io.Reader, output io.Writer) error {
 func (w *worker) tell(line report) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	if w.output.Encode(line) != nil { // rodzica już nie ma
+	if w.output.Encode(line) != nil { // the parent is gone
 		w.stop.Store(true)
 	}
 }
@@ -125,7 +125,7 @@ func (w *worker) fault(core int, text string) {
 	}
 }
 
-// compute liczy na jednym rdzeniu to samo w kółko i porównuje wyniki.
+// compute calculates the same thing over and over on one core and compares the results.
 func (w *worker) compute(core int, expected []uint64, goOn func() bool) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -148,7 +148,7 @@ func (w *worker) inTurn(each time.Duration, expected []uint64) {
 	}
 }
 
-// remember zapisuje RAM wzorem, czyta go, odwraca każdy bit i czyta jeszcze raz.
+// remember fills RAM with a pattern, reads it, flips every bit and reads it once more.
 func (w *worker) remember(core, words int) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -171,7 +171,7 @@ func (w *worker) remember(core, words int) {
 	}
 }
 
-// Każde miejsce dostaje inną liczbę, więc wychodzi też na jaw, gdy RAM pomyli adres.
+// Every place gets a different number, so it also comes to light when RAM mixes up an address.
 const spread = 0x9e3779b97f4a7c15
 
 func fill(part []uint64, from int, seed uint64) int {

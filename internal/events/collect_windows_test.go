@@ -28,7 +28,7 @@ func TestEventsAreDescribed(t *testing.T) {
 	}
 }
 
-// Wpis z prawdziwego komputera: Windows 11 sam podaje podejrzany sterownik.
+// An entry from a real computer: Windows 11 names the suspected driver itself.
 func TestSuspectedDriverIsRead(t *testing.T) {
 	found := parse([]byte(`<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-WER-SystemErrorReporting'/><EventID>1019</EventID><Level>2</Level><TimeCreated SystemTime='2026-12-25T18:55:42.3936147Z'/></System><EventData><Data Name='SuspectedDriver'>Ntfs.sys</Data></EventData></Event>`))
 	if len(found) != 1 || found[0].Type != Suspect || found[0].Module != "Ntfs.sys" {

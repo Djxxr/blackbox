@@ -1,7 +1,7 @@
-// Storage: co można zwolnić, co zajmuje dysk i duplikaty. To, co stąd znika, trafia do kosza, a systemu i zainstalowanych programów nie da się ruszyć.
+// Storage: what can be freed, what takes up the disk, and duplicates. What disappears from here goes to the bin, and the system and installed programs can't be touched.
 //
-// Każde miejsce ma adres, także folder, więc „Wstecz” wraca dokładnie tam, skąd się przyszło. Klik wchodzi dalej, a ⋯ i prawy przycisk
-// pokazują, co z czymś zrobić.
+// Every place has an address, folders too, so "Back" returns exactly where one came from. A click goes deeper, and ⋯ and the right button
+// show what can be done with something.
 
 import { bar, pickRow } from "./apps.js";
 import { enter } from "./motion.js";
@@ -11,14 +11,14 @@ const DAY = 86_400_000;
 const POLL_MS = 400;
 const TIGHT = 0.1;
 const GAP = 3;
-const NEST = 74; // mniejsze pole nie ma miejsca na swoją zawartość
+const NEST = 74; // a smaller field has no room for its content
 const FEW = 40;
 const PARTS = [["free", "Free up space"], ["disk", "What takes up the disk"], ["twins", "Duplicates"]];
 
 let polling = 0;
 let twinPolling = 0;
 let volume = "";
-let page = null; // zostaje w pamięci, żeby chodzenie po folderach nie czekało na nic
+let page = null; // stays in memory, so that walking through folders waits for nothing
 
 export function hideStorage() {
   clearTimeout(polling);
@@ -34,7 +34,7 @@ export async function storage(show, alive, place = "", moved = true) {
     const before = page.where;
     Object.assign(page, next, { open: "", from: before, alive });
     draw();
-    page.box.closest(".scroll").scrollTop = 0; // przy „Wstecz” dawne miejsce przywraca app.js
+    page.box.closest(".scroll").scrollTop = 0; // on "Back" app.js restores the former place
     enter(page.box.lastElementChild, before && page.where.length < before.length ? { x: -14, duration: 160 } : { x: 14, duration: 160 });
     return;
   }
@@ -62,7 +62,7 @@ function draw() {
   if (page.part === "free") drawFreeing(content); else drawDisk(content);
 }
 
-/** Trzy części Storage i skan, zawsze w tym samym miejscu. */
+/** The three parts of Storage and the scan, always in the same place. */
 function heading() {
   const { scan, volumes } = page.state;
   const row = make("div", "", "row parts");
@@ -87,7 +87,7 @@ async function scanNow(start) {
   outcome = "";
   page.state = await send("storage", { start, volume });
   page.open = page.from = "";
-  if (page.where) { // stary folder mógł być na innym dysku
+  if (page.where) { // the old folder may have been on another disk
     page.where = "";
     history.replaceState(history.state, "", address(page.part));
   }
@@ -113,12 +113,12 @@ function progress(content) {
   }, POLL_MS);
 }
 
-/* Co można zwolnić */
+/* What can be freed */
 
 const ticked = new Set();
 let outcome = "";
 
-/** Tylko rzeczy, które program odtworzy sam. Wszystko inne trzeba wskazać niżej ręcznie. */
+/** Only things a program will make again by itself. Everything else has to be pointed to by hand below. */
 function drawFreeing(box) {
   const { cleanups, state: { scan, busy } } = page;
   const spares = scan.spares ?? [];
@@ -210,10 +210,10 @@ function cleanupRow({ id, title, note, size, count: files }, box) {
   return row;
 }
 
-/* Co zajmuje dysk */
+/* What takes up the disk */
 
 const SVG = "http://www.w3.org/2000/svg";
-// Znaczek i słowo stoją zawsze razem, żeby nikt nie musiał zgadywać z samego koloru.
+// The mark and the word always stand together, so that nobody has to guess from the color alone.
 const KINDS = {
   system: ["System", "M5 9V6.5a3 3 0 0 1 6 0V9M3.5 9h9v5.500h-9z", "Part of the system. Without it the computer may not start, so it can't be deleted from here."],
   program: ["Program", "M2 3h12v10H2zM2 6h12", ""],
@@ -238,7 +238,7 @@ function mark(kind) {
 
 const tone = (kind) => `is-${kind || "other"}`;
 
-/** Cały dysk na jednym pasku. */
+/** The whole disk on one bar. */
 function shares({ kinds, size }) {
   const strip = make("div", "", "shares");
   const legend = make("div", "", "shares-key");
@@ -279,7 +279,7 @@ function drawDisk(box) {
   box.replaceChildren(...parts);
 }
 
-/** Droga od dysku do otwartego folderu. Gdy ktoś go właśnie usunął, kończy się na najbliższym, który jeszcze jest. */
+/** The way from the disk to the open folder. When someone has just deleted it, it ends at the nearest one that is still there. */
 function steps(root, where) {
   const trail = [root];
   for (let at = root; at.path !== where;) {
@@ -302,17 +302,17 @@ function crumbs(trail) {
   return line;
 }
 
-/** Wspólne foldery, takie jak AppData, same nic nie mówią, więc zamiast nich widać od razu to, co w nich leży. */
+/** Shared folders such as AppData say nothing by themselves, so what lies in them shows right away instead. */
 function flat(folder) {
   const list = [];
   const visit = (one) => { for (const child of one.children) if (child.kind === "hub") visit(child); else list.push(child); };
   visit(folder);
-  // Jeden folder w środku, w którym siedzi prawie wszystko, to tylko dodatkowe kliknięcie.
+  // A single folder inside that holds almost everything is just an extra click.
   while (list.length === 1 && list[0].kind !== "cache" && list[0].children.length && list[0].size > folder.size * 0.85) visit(list.pop());
   return list.sort((a, b) => b.size - a.size);
 }
 
-/** Paczki ze Store mają w nazwie wydawcę i losową końcówkę. */
+/** Packages from the Store have the publisher and a random ending in their name. */
 const nice = (name) => /^(?:[^._]+\.)?([^_]+)_[a-z0-9]{13}$/.exec(name)?.[1] ?? name;
 const home = (where) => where.replace(/^([A-Z]:\\Users\\[^\\]+|\/home\/[^/]+|\/root)[\\/]/, "");
 
@@ -335,7 +335,7 @@ function rows(scan, items, wide, open) {
     const next = heads[heads.indexOf(document.activeElement) + step];
     if (next) { event.preventDefault(); next.focus(); }
   });
-  // Po powrocie zaznaczone jest to, z czego się wyszło, więc strzałkami idzie się dalej od tego miejsca.
+  // After going back, the folder just left is selected, so the arrow keys continue from that place.
   const back = page.from ? items.findIndex(({ path }) => under(page.from, path)) : -1;
   if (back > -1 && back < FEW && page.from !== page.where) requestAnimationFrame(() => all[back].firstElementChild.focus({ preventScroll: true }));
   return list;
@@ -356,7 +356,7 @@ function row(scan, item, most, wide) {
   const used = make("i");
   used.style.transform = `scaleX(${item.size / most})`;
   gauge.append(used);
-  if (item.free && item.kind !== "cache") { // jasny kawałek to ta część, którą można oddać
+  if (item.free && item.kind !== "cache") { // the light piece is the part that can be given up
     const spare = make("i", "", "spare");
     spare.style.transform = `scaleX(${item.free / most})`;
     gauge.append(spare);
@@ -372,7 +372,7 @@ function row(scan, item, most, wide) {
   };
   if (inside) {
     head.href = address("disk", item.path);
-    head.addEventListener("click", (event) => { if (event.detail > 1) event.preventDefault(); }); // drugi klik z dwukliku trafiłby już w coś innego
+    head.addEventListener("click", (event) => { if (event.detail > 1) event.preventDefault(); }); // the second click of a double click would already hit something else
   } else {
     head.type = "button";
     head.addEventListener("click", toggle);
@@ -386,7 +386,7 @@ function row(scan, item, most, wide) {
   return box;
 }
 
-/** Szuka folderu w całym skanie, żeby nie trzeba było pamiętać, gdzie leży. */
+/** Searches for a folder in the whole scan, so that nobody has to remember where it is. */
 function finder(scan, box) {
   const field = make("input");
   Object.assign(field, { type: "search", placeholder: "Find a folder", ariaLabel: "Find a folder", autocomplete: "off", spellcheck: false });
@@ -414,7 +414,7 @@ function growth(scan) {
   return [list];
 }
 
-/** Wiersz ze ścieżką, który prowadzi do jej folderu. */
+/** A row with a path that leads to its folder. */
 function fileRow(path, folder, side, title) {
   const link = make("a", "", "file");
   link.href = address("disk", folder);
@@ -434,7 +434,7 @@ function biggest({ biggest: files }) {
   return box;
 }
 
-/** Co to jest i co można z tym zrobić. W otwartym folderze stoi na górze, a na liście rozwija się pod wierszem. */
+/** What this is and what can be done with it. In an open folder it stands at the top, and on the list it unfolds under the row. */
 function about(scan, one, whole = false) {
   const box = make("div", "", whole ? "about whole" : "about");
   const change = one.before === undefined ? 0 : one.size - one.before;
@@ -449,7 +449,7 @@ function about(scan, one, whole = false) {
   if (facts) text.append(make("p", facts));
   if (!whole) text.append(make("p", asIs(one.path), "dim path"));
   const actions = make("div", "", "buttons");
-  // W cache oddaje się cały jego program, a w zwykłym folderze tylko te, które w całości w nim leżą.
+  // In a cache its whole program is given up, and in an ordinary folder only those that lie in it completely.
   const spares = scan.spares.filter(({ paths }) => (one.kind === "cache" ? paths.some((where) => under(one.path, where)) : paths.every((where) => under(where, one.path))));
   const spare = spares.reduce((sum, { size }) => sum + size, 0);
   if (spares.length && (one.kind === "cache" || one.kind === "data")) actions.append(button(one.kind === "cache" ? `Free ${bytes(spare)}` : `Free only the cache, ${bytes(spare)}`, async () => {
@@ -472,7 +472,7 @@ function about(scan, one, whole = false) {
   return box;
 }
 
-/** Układa prostokąty tak, żeby były jak najbliższe kwadratów. */
+/** Arranges rectangles so that they are as close to squares as possible. */
 function squares(items, box) {
   const total = items.reduce((sum, { size }) => sum + size, 0);
   const placed = [];
@@ -601,7 +601,7 @@ function drawTwins(box, state, alive) {
       const set = make("div", "", "twin");
       set.append(make("p", `${bytes(size)}, ${plural(files.length, "copy", "copies")}`, "dim"));
       const boxes = files.map(({ path: file, time }) => pickRow(file, "", day(Date.parse(time)), chosen.has(file), (on) => {
-        if (on && files.filter((one) => chosen.has(one.path)).length === files.length - 1) { // ostatnia kopia zostaje
+        if (on && files.filter((one) => chosen.has(one.path)).length === files.length - 1) { // the last copy stays
           boxes.find((row) => row.querySelector("b").textContent === file).querySelector("input").checked = false;
           return;
         }

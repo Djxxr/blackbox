@@ -24,7 +24,7 @@ func documents() string {
 	return home
 }
 
-// otherDrives podaje to, co pulpit zamontował dla tego konta.
+// otherDrives gives what the desktop mounted for this account.
 func otherDrives() []string {
 	drives := []string{}
 	name := filepath.Base(os.Getenv("HOME"))

@@ -2,14 +2,14 @@ package record
 
 import "encoding/binary"
 
-// Net to jedna próba połączenia. Czasy są w dziesiątych milisekundy.
+// Net is one attempt to connect. Times are in tenths of a millisecond.
 type Net struct {
 	Time     int64
 	Link     Link
 	Router   uint16
-	Internet uint16 // szybsza odpowiedź z dwóch niezależnych adresów
+	Internet uint16 // the faster answer of two independent addresses
 	DNS      uint16
-	Late     bool // sam pomiar się spóźnił, więc mówi o komputerze, a nie o sieci
+	Late     bool // the measurement itself was late, so it tells about the computer, not the network
 }
 
 const (
@@ -18,14 +18,14 @@ const (
 	Slowest  = 0xfffd
 )
 
-// Link mówi, czym komputer jest połączony.
+// Link says what the computer is connected with.
 type Link uint8
 
 const (
 	NoLink Link = iota
 	Cable
 	WiFi
-	Tunnel // VPN: router domowy jest za nim, więc nie da się go zapytać osobno
+	Tunnel // VPN: the home router is behind it, so it can't be asked separately
 )
 
 const netSize = 8 + 1 + 3*2 + 1

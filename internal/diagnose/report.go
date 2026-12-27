@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// Strengths to siła poszlaki słowami.
+// Strengths is the strength of a lead in words.
 var Strengths = map[Strength]string{Strong: "strong lead", Possible: "possible", Weak: "weak lead"}
 
-// Report to opis kłopotu do wklejenia komuś, kto pomaga. Nazwa użytkownika i komputera są zasłonięte.
+// Report is a description of an issue to paste for someone who helps. The user and computer names are hidden.
 func Report(issue Issue, from time.Time, system, home, computer string) string {
 	var text strings.Builder
 	line := func(format string, values ...any) { fmt.Fprintf(&text, format+"\n", values...) }
@@ -39,14 +39,14 @@ func Report(issue Issue, from time.Time, system, home, computer string) string {
 
 func userOf(home string) string { return filepath.Base(strings.ReplaceAll(home, `\`, "/")) }
 
-// hide podmienia całe słowo bez względu na wielkość liter. Krótkie nazwy zostają,
-// bo ich podmiana zniszczyłaby zwykły tekst, a niczego by nie ukryła.
+// hide replaces a whole word regardless of letter case. Short names stay,
+// because replacing them would ruin ordinary text and hide nothing.
 func hide(text, word, cover string) string {
 	if len(word) < 3 || word == "root" {
 		return text
 	}
 	whole := regexp.MustCompile(`(?i)(^|[^\pL\pN])` + regexp.QuoteMeta(word) + `($|[^\pL\pN])`)
-	for range 2 { // dwa słowa obok siebie dzielą znak pomiędzy nimi, więc drugie wymaga powtórki
+	for range 2 { // two words next to each other share the character between them, so the second one needs another pass
 		text = whole.ReplaceAllString(text, "${1}"+cover+"${2}")
 	}
 	return text

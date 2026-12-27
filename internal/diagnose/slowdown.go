@@ -9,17 +9,17 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// Load to uśrednione pomiary z ostatnich chwil.
+// Load is averaged samples from the last moments.
 type Load struct {
 	Samples             int
-	CPU, Mem, Disk, GPU int // promile, a -1 to brak pomiaru
-	Lag                 int // największe spóźnienie pomiaru, ms
-	Late                int // ile pomiarów się spóźniło
+	CPU, Mem, Disk, GPU int // per mille, and -1 means no sample
+	Lag                 int // the longest delay of a sample, ms
+	Late                int // how many samples were late
 	Front               string
 	Procs               []record.Proc
 }
 
-// Usual to zwykłe zużycie z ostatniego tygodnia. Bez niego nie wiadomo, czy coś jest nietypowe.
+// Usual is ordinary use from the last week. Without it we don't know whether something is unusual.
 type Usual struct {
 	Known          bool
 	CPU, Mem, Disk int
@@ -31,18 +31,18 @@ type State string
 const (
 	Unmeasured State = "unknown"
 	Fine       State = "fine"
-	Busy       State = "busy" // coś pracuje na pełnych obrotach, ale komputer nadąża
+	Busy       State = "busy" // something works at full speed, but the computer keeps up
 	Slow       State = "slow"
 )
 
-// Check to jeden sprawdzony podzespół.
+// Check is one examined component.
 type Check struct {
 	Part  Part   `json:"part"`
 	Title string `json:"title"`
 	Value string `json:"value"`
 	Usual string `json:"usual"`
-	Level int    `json:"level"` // promile na pasku, a -1 gdy pasek nie ma sensu
-	Full  bool   `json:"full"`  // tu jest kłopot
+	Level int    `json:"level"` // per mille on the bar, and -1 when a bar makes no sense
+	Full  bool   `json:"full"`  // the trouble is here
 	Note  string `json:"note"`
 }
 
@@ -53,7 +53,7 @@ type Culprit struct {
 	Front bool   `json:"front"`
 }
 
-// Slowdown odpowiada na pytanie, czemu komputer muli w tej chwili.
+// Slowdown answers why the computer is slow at this moment.
 type Slowdown struct {
 	State    State     `json:"state"`
 	Title    string    `json:"title"`
@@ -67,16 +67,16 @@ type Slowdown struct {
 
 const (
 	fewSamples   = 5
-	fullRAM      = 900 // promile
+	fullRAM      = 900 // per mille
 	fullDisk     = 850
 	fullCPU      = 850
 	fullGPU      = 950
 	tightSpace   = 0.1
 	mostCulprits = 4
-	unusual      = 3 // tyle razy więcej niż zwykle to już nietypowe
+	unusual      = 3 // this many times more than usual is already unusual
 )
 
-// Explain szuka wąskiego gardła. `free` to część wolnego miejsca na dysku systemowym, a `threads` to liczba wątków CPU.
+// Explain looks for the bottleneck. `free` is the share of free space on the system disk, and `threads` the number of CPU threads.
 func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, threads int) Slowdown {
 	result := Slowdown{Checks: []Check{}, Culprits: []Culprit{}, Causes: []Cause{}, Steps: []string{}}
 	if load.Samples < fewSamples {
@@ -172,7 +172,7 @@ func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, 
 	return result
 }
 
-// single rozpoznaje program, który używa jednego wątku do pełna. Cały CPU wygląda wtedy na wolny, a program i tak muli.
+// single recognizes a program that uses one thread to the full. The whole CPU looks free then, and the program is slow anyway.
 func (load Load) single(result *Slowdown, threads int) {
 	for _, proc := range load.Procs {
 		if one := 1000 / max(threads, 1); proc.Name == load.Front && threads >= 4 && int(proc.CPU) >= one*85/100 && int(proc.CPU) <= one*130/100 {

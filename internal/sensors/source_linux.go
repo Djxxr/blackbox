@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/graphics"
 )
 
-// HasBoard mówi, czy system sam podaje czujniki płyty i procesora.
+// HasBoard says whether the system itself gives the sensors of the board and processor.
 const HasBoard = true
 
 type native struct {
@@ -29,7 +29,7 @@ func (n *native) read() []Reading {
 	var readings []Reading
 	for _, chip := range chips {
 		if chipPart(text(chip+"/name")) == GPU && !graphics.Own(chip) {
-			continue // wbudowana karta obok osobnej tylko by myliła
+			continue // an integrated card next to a dedicated one would only confuse
 		}
 		readings = append(readings, readChip(chip)...)
 	}
@@ -51,12 +51,12 @@ var (
 	}{
 		"temp": {Temperature, 1e3}, "in": {Voltage, 1e3}, "fan": {Fan, 1}, "power": {Power, 1e6}, "freq": {Clock, 1e6},
 	}
-	// Układy Nuvoton nie mają opisów w jądrze. Te pochodzą z domyślnej konfiguracji lm-sensors.
+	// Nuvoton chips have no descriptions in the kernel. These come from the default configuration of lm-sensors.
 	nuvoton = map[string]string{"in0": "Vcore", "in2": "AVCC", "in3": "+3.3V", "in7": "3VSB", "in8": "VBAT"}
 )
 
-// chipPart rozpoznaje układ po nazwie sterownika. Pusta część znaczy, że odczyt nic by nie wniósł:
-// bateria ma własne źródło, a acpitz bardzo często pokazuje liczbę wpisaną na stałe w BIOS-ie.
+// chipPart recognizes a chip by the name of its driver. An empty part means that the reading would add nothing:
+// the battery has its own source, and acpitz very often shows a number fixed in the BIOS.
 func chipPart(name string) Part {
 	switch {
 	case name == "k10temp" || name == "coretemp" || name == "zenpower" || name == "cpu_thermal" || name == "fam15h_power":
@@ -76,11 +76,11 @@ func chipPart(name string) Part {
 func readChip(chip string) []Reading {
 	name := text(chip + "/name")
 	part := chipPart(name)
-	// Zapytanie uśpionej karty laptopa budziłoby ją i zjadało baterię.
+	// Asking a sleeping laptop card would wake it up and eat the battery.
 	if part == "" || text(chip+"/device/power/runtime_status") == "suspended" {
 		return nil
 	}
-	device := text(chip + "/device/model") // dyski mają tu nazwę modelu
+	device := text(chip + "/device/model") // disks have the model name here
 	if device == "" {
 		device = name
 	}
@@ -94,7 +94,7 @@ func readChip(chip string) []Reading {
 		label := text(chip + "/" + match[1] + match[2] + "_label")
 		if label == "" && match[1] == "in" {
 			if label = nuvoton[match[1]+match[2]]; label == "" || !strings.HasPrefix(name, "nct6") {
-				continue // napięcie bez opisu bywa nieprzeskalowane, więc wprowadzałoby w błąd
+				continue // a voltage without a description may be unscaled, so it would mislead
 			}
 		}
 		if label == "" {
@@ -108,7 +108,7 @@ func readChip(chip string) []Reading {
 			continue
 		}
 		if part == Board && match[1] == "fan" && value == 0 {
-			continue // puste złącze wentylatora
+			continue // an empty fan header
 		}
 		unit := kinds[match[1]]
 		readings = append(readings, Reading{unit.kind, part, device, label, value / unit.scale})

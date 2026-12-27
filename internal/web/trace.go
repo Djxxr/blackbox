@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/trace"
 )
 
-// Nagranie freeze'a. Na Windowsie robi je proces administratora, bo zdarzeń jądra zwykłe konto nie zobaczy.
+// Recording a freeze. On Windows the administrator process does it, because a standard account can't see kernel events.
 
 func (s *Server) freeze(w http.ResponseWriter, _ *http.Request) {
 	s.hunt.mutex.Lock()
@@ -68,7 +68,7 @@ func (s *Server) startFreeze(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, nil)
 }
 
-// huntPulse przyjmuje znak życia. Fałsz każe nagraniu się skończyć.
+// huntPulse takes a sign of life. False tells the recording to end.
 func (s *Server) huntPulse(token string, percent int) bool {
 	s.hunt.mutex.Lock()
 	defer s.hunt.mutex.Unlock()
@@ -108,7 +108,7 @@ func (s *Server) receiveTrace(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, err)
 }
 
-// RunTrace działa w procesie administratora.
+// RunTrace runs in the administrator process.
 func RunTrace(port int, token string, minutes int) error {
 	if !slices.Contains(trace.Minutes, minutes) {
 		return http.ErrNotSupported

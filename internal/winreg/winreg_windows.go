@@ -1,5 +1,5 @@
-// Package winreg czyta rejestr Windowsa. Zapisuje tylko w gałęzi zalogowanego użytkownika
-// i tylko w sprawie autostartu: własny wpis oraz włączanie i wyłączanie pozostałych.
+// Package winreg reads the Windows registry. It writes only in the branch of the signed-in user
+// and only for autostart: its own entry, and turning the others on and off.
 package winreg
 
 import (
@@ -15,7 +15,7 @@ const (
 	Machine = syscall.Handle(syscall.HKEY_LOCAL_MACHINE)
 	User    = syscall.Handle(syscall.HKEY_CURRENT_USER)
 
-	// Dwa widoki rejestru: programy 64- i 32-bitowe mają osobne wpisy.
+	// Two views of the registry: 64-bit and 32-bit programs have separate entries.
 	View64 = 0x0100
 	View32 = 0x0200
 
@@ -47,7 +47,7 @@ func open(root syscall.Handle, path string, access uint32) (Key, error) {
 
 func (k Key) Close() { syscall.RegCloseKey(k.handle) }
 
-// Keys zwraca nazwy podkluczy.
+// Keys returns the names of subkeys.
 func (k Key) Keys() []string {
 	var names []string
 	for i := uint32(0); ; i++ {
@@ -60,7 +60,7 @@ func (k Key) Keys() []string {
 	}
 }
 
-// Each otwiera po kolei każdy podklucz, do którego jest dostęp.
+// Each opens one by one every subkey that can be accessed.
 func (k Key) Each(view uint32, visit func(name string, sub Key)) {
 	for _, name := range k.Keys() {
 		if sub, err := Open(k.handle, name, view); err == nil {
@@ -70,7 +70,7 @@ func (k Key) Each(view uint32, visit func(name string, sub Key)) {
 	}
 }
 
-// Values zwraca wszystkie wartości tekstowe klucza.
+// Values returns all text values of a key.
 func (k Key) Values() map[string]string {
 	values := map[string]string{}
 	for i := 0; ; i++ {
@@ -102,7 +102,7 @@ func (k Key) raw(name string) ([]byte, uint32) {
 	return data[:min(int(size), len(data))], kind
 }
 
-// Text zwraca wartość tekstową. Listy łączy średnikami.
+// Text returns a text value. It joins lists with semicolons.
 func (k Key) Text(name string) string {
 	data, kind := k.raw(name)
 	if kind != syscall.REG_SZ && kind != syscall.REG_EXPAND_SZ && kind != syscall.REG_MULTI_SZ {
@@ -133,7 +133,7 @@ func (k Key) Bytes(name string) []byte {
 	return data
 }
 
-// Written mówi, kiedy ostatnio zmieniono klucz.
+// Written says when a key was last changed.
 func (k Key) Written() time.Time {
 	var written syscall.Filetime
 	if syscall.RegQueryInfoKey(k.handle, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &written) != nil {
@@ -142,7 +142,7 @@ func (k Key) Written() time.Time {
 	return time.Unix(0, written.Nanoseconds())
 }
 
-// SetUserBytes zapisuje wartość binarną w gałęzi zalogowanego użytkownika i w razie potrzeby tworzy klucz.
+// SetUserBytes writes a binary value in the branch of the signed-in user and creates the key if needed.
 func SetUserBytes(path, name string, value []byte) error {
 	text, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
@@ -165,8 +165,8 @@ func SetUserBytes(path, name string, value []byte) error {
 	return nil
 }
 
-// SetUserText zapisuje wartość tekstową w gałęzi zalogowanego użytkownika, a pusta ją usuwa. Na świeżym koncie klucza może
-// jeszcze nie być: wtedy powstaje, a usuwać nie ma czego.
+// SetUserText writes a text value in the branch of the signed-in user, and an empty one removes it. On a fresh account the key may
+// not exist yet: then it is created, and there is nothing to remove.
 func SetUserText(path, name, text string) error {
 	if text != "" {
 		return SetText(User, path, name, text)
@@ -189,12 +189,12 @@ func SetUserText(path, name, text string) error {
 	return nil
 }
 
-// SetNumber zapisuje liczbę i w razie potrzeby tworzy klucz.
+// SetNumber writes a number and creates the key if needed.
 func SetNumber(root syscall.Handle, path, name string, value uint32) error {
 	return write(root, path, name, syscall.REG_DWORD, []byte{byte(value), byte(value >> 8), byte(value >> 16), byte(value >> 24)})
 }
 
-// SetText zapisuje tekst i w razie potrzeby tworzy klucz.
+// SetText writes text and creates the key if needed.
 func SetText(root syscall.Handle, path, name, text string) error {
 	wide, err := syscall.UTF16FromString(text)
 	if err != nil {
@@ -224,7 +224,7 @@ func write(root syscall.Handle, path, name string, kind uintptr, data []byte) er
 	return nil
 }
 
-// DeleteValue usuwa jedną wartość. Brak wartości albo klucza to też dobry wynik.
+// DeleteValue removes one value. No value or no key is a good result too.
 func DeleteValue(root syscall.Handle, path, name string) error {
 	key, err := open(root, path, syscall.KEY_SET_VALUE|View64)
 	if err != nil {

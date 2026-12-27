@@ -15,7 +15,7 @@ import (
 	"blackbox/internal/update"
 )
 
-// Instalacja i aktualizacje. O nową wersję Blackbox pyta tylko po włączeniu albo po kliknięciu, a instaluje ją zawsze po zgodzie.
+// Installing and updates. Blackbox asks about a new version only when turned on or after a click, and always installs it after an approval.
 
 const updateEvery = 24 * time.Hour
 
@@ -27,7 +27,7 @@ type updates struct {
 	step    string
 	percent int
 	failure string
-	told    string // wersja, o której już było powiadomienie
+	told    string // the version there has already been a notification about
 }
 
 func (s *Server) setup(w http.ResponseWriter, _ *http.Request) {
@@ -127,7 +127,7 @@ func (s *Server) applyUpdate() error {
 	return s.desk.StartInstalled()
 }
 
-// tellFresh mówi o nowej wersji raz, a nie co dobę.
+// tellFresh tells about a new version once, not every day.
 func (s *Server) tellFresh() {
 	s.updates.mutex.Lock()
 	fresh := s.updates.release.Version
@@ -141,7 +141,7 @@ func (s *Server) tellFresh() {
 	}
 }
 
-// FollowUpdates raz na dobę pyta o nową wersję, jeśli ktoś to włączył. Mówi o niej w oknie, niczego nie pobiera.
+// FollowUpdates asks about a new version once a day, if someone turned it on. It tells about it in the window and downloads nothing.
 func (s *Server) FollowUpdates(stop <-chan struct{}) {
 	if !update.Available() {
 		return

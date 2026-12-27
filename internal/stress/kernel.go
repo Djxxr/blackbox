@@ -1,7 +1,7 @@
-// Package stress mocno obciąża komputer i sprawdza, czy ten się nie myli.
+// Package stress loads the computer heavily and checks that it makes no mistakes.
 //
-// Sprawny komputer na to samo pytanie zawsze daje tę samą odpowiedź. Każda różnica to błąd CPU albo RAM-u,
-// nawet gdy nic się przy tym nie zawiesza. Obciążenie działa w osobnym procesie, więc zawsze da się je przerwać.
+// A healthy computer always gives the same answer to the same question. Any difference is an error of the CPU or RAM,
+// even when nothing hangs at the time. The load runs in a separate process, so it can always be stopped.
 package stress
 
 import (
@@ -14,7 +14,7 @@ import (
 
 const (
 	lanes  = 48
-	offset = -1.9 // przy tej wartości x*x+c skacze chaotycznie po przedziale od -2 do 2
+	offset = -1.9 // with this value x*x+c jumps chaotically over the range from -2 to 2
 
 	squareRounds = 12_000_000
 	mixRounds    = 9_000_000
@@ -22,7 +22,7 @@ const (
 	hashRounds   = 24
 )
 
-// kernels to różne rodzaje pracy, bo niestabilny CPU często myli się tylko w jednym z nich.
+// kernels are different kinds of work, because an unstable CPU often makes mistakes in only one of them.
 var kernels = []struct {
 	name string
 	run  func(scratch []byte) uint64
@@ -80,7 +80,7 @@ func mix([]byte) uint64 {
 	return a ^ b ^ c ^ d
 }
 
-// hash potrzebuje bufora wielkości hashSize. Mieści się on w L2 i L3, więc te też są w użyciu.
+// hash needs a buffer of hashSize. It fits in L2 and L3, so those are in use too.
 func hash(data []byte) uint64 {
 	for i := range data {
 		data[i] = byte(i * 7)
@@ -96,7 +96,7 @@ func hash(data []byte) uint64 {
 	return binary.LittleEndian.Uint64(sum[:])
 }
 
-// Check szybko sprawdza, czy obliczenia działają na tym procesorze i dwa razy dają to samo.
+// Check quickly makes sure that the calculations work on this processor and give the same result twice.
 func Check() error {
 	scratch := make([]byte, hashSize)
 	for _, kernel := range kernels {

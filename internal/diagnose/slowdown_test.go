@@ -53,7 +53,7 @@ func TestUnusualUseIsAStrongHint(t *testing.T) {
 	if len(got.Culprits) == 0 || got.Culprits[0].Name != "chrome.exe" || got.Causes[0].Strength != Strong || !strings.Contains(got.Causes[0].Why, "8.8 GB") {
 		t.Errorf("%+v", got)
 	}
-	load.Procs = load.Procs[:1] // gra zajmuje tyle co zawsze
+	load.Procs = load.Procs[:1] // the game takes as much as always
 	if got = load.Explain(week, nil, 0.5, 16); got.Causes[0].Strength != Possible {
 		t.Errorf("%+v", got.Causes)
 	}
@@ -61,7 +61,7 @@ func TestUnusualUseIsAStrongHint(t *testing.T) {
 
 func TestOneBusyThreadIsVisible(t *testing.T) {
 	load := calm()
-	got := load.Explain(week, nil, 0.05, 16) // 6% z 16 wątków to jeden wątek
+	got := load.Explain(week, nil, 0.05, 16) // 6% of 16 threads is one thread
 	if got.State != Fine || len(got.Causes) != 2 || !strings.Contains(got.Causes[0].Text, "one CPU thread") || !strings.Contains(got.Causes[1].Text, "Low space") {
 		t.Errorf("%+v", got.Causes)
 	}

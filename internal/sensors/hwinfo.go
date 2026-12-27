@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// Pamięć współdzielona HWiNFO: nagłówek, tabela urządzeń i tabela odczytów, wszystko bez wyrównania pól.
+// HWiNFO's shared memory: a header, a table of devices and a table of readings, all without aligning fields.
 const (
 	hwinfoHeader  = 44
 	hwinfoMost    = 16 << 20
-	hwinfoStale   = time.Minute // program zamknięty albo wstrzymany zostawia stare liczby
-	deviceName    = 8           // numer i wystąpienie przed nazwą
+	hwinfoStale   = time.Minute // a closed or paused program leaves old numbers
+	deviceName    = 8           // number and instance before the name
 	readingName   = 12
 	hwinfoText    = 128
 	readingUnit   = readingName + 2*hwinfoText
@@ -58,7 +58,7 @@ func parseHwinfo(data []byte, now time.Time) []Reading {
 	return result
 }
 
-// table tnie obszar na wiersze i pilnuje, żeby żaden nie wyszedł poza dane.
+// table cuts the area into rows and makes sure that none goes beyond the data.
 func table(data []byte, start, size, count, least int) ([][]byte, bool) {
 	if size < least || size > 1<<16 || count < 0 || count > mostHwinfoRow || start < hwinfoHeader || start > len(data) || size*count > len(data)-start {
 		return nil, false
@@ -83,7 +83,7 @@ func latin(text []byte) string {
 
 var label = regexp.MustCompile(`^(CPU|GPU|S\.M\.A\.R\.T\.|Drive|Battery|Memory|DIMM|DDR\d)[^:]*:\s*`)
 
-// tidy skraca „CPU [#0]: AMD Ryzen 7 5800X: Enhanced” do samej nazwy sprzętu.
+// tidy shortens "CPU [#0]: AMD Ryzen 7 5800X: Enhanced" to the name of the hardware alone.
 func tidy(device string) string {
 	name, _, _ := strings.Cut(label.ReplaceAllString(device, ""), ": ")
 	if name == "" {

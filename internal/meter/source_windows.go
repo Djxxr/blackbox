@@ -43,7 +43,7 @@ const (
 	diskSearchEvery    = 5 * time.Minute
 )
 
-// Volumes zwraca dyski wbudowane, od systemowego. Pendrive'y i dyski sieciowe są pominięte.
+// Volumes returns built-in disks, from the system one. USB sticks and network drives are skipped.
 func Volumes() []Volume {
 	var volumes []Volume
 	system := filepath.VolumeName(system32()) + `\`
@@ -75,10 +75,10 @@ type source struct {
 	buffer   []byte
 	disks    map[string]syscall.Handle
 	searched time.Time
-	card     *graphics.Reader // nil, gdy potrzebne są same programy
+	card     *graphics.Reader // nil when only programs are needed
 }
 
-// programsOnly to źródło dla listy programów: bez dysków, sieci i karty graficznej.
+// programsOnly is a source for the list of programs: without disks, network and the graphics card.
 func programsOnly() *source { return &source{buffer: make([]byte, 1<<19)} }
 
 func newSource() *source { return &source{card: graphics.NewReader(), buffer: make([]byte, 1<<19)} }
@@ -89,7 +89,7 @@ func (s *source) read() (reading, error) {
 	if ok, _, err := getSystemTimes.Call(uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&kernel)), uintptr(unsafe.Pointer(&user))); ok == 0 {
 		return result, fmt.Errorf("processor time: %w", err)
 	}
-	result.total = ticks(kernel) + ticks(user) // czas jądra zawiera bezczynność
+	result.total = ticks(kernel) + ticks(user) // kernel time includes idling
 	result.busy = result.total - ticks(idle)
 
 	if s.card == nil {
@@ -123,8 +123,8 @@ type memoryStatus struct {
 	totalVirtual, freeVirtual, freeExtendedVirtual   uint64
 }
 
-// processEntry to SYSTEM_PROCESS_INFORMATION. Jedno wywołanie podaje liczniki wszystkich procesów,
-// także cudzych, bez otwierania każdego z osobna. Dlatego pomiar prawie nic nie kosztuje.
+// processEntry is SYSTEM_PROCESS_INFORMATION. One call gives the counters of all processes,
+// other people's too, without opening each one. That is why measuring costs almost nothing.
 type processEntry struct {
 	next, threads                            uint32
 	privateWorkingSet                        int64
@@ -161,7 +161,7 @@ func (s *source) readProcesses(result *reading) error {
 	result.processes = make(map[processID]process, 300)
 	for offset := uintptr(0); ; {
 		entry := (*processEntry)(unsafe.Pointer(&s.buffer[offset]))
-		if entry.pid != 0 { // zero to bezczynność
+		if entry.pid != 0 { // zero is idling
 			name := "System"
 			if entry.name != nil {
 				name = syscall.UTF16ToString(unsafe.Slice(entry.name, entry.nameLength/2))
@@ -198,7 +198,7 @@ func (s *source) readDisks(result *reading) {
 		for i := range maxDisks {
 			name := fmt.Sprintf(`\\.\PhysicalDrive%d`, i)
 			path, _ := syscall.UTF16PtrFromString(name)
-			// Prawa zerowe: wolno pytać o liczniki, a czytać dysku nie. Nie trzeba administratora.
+			// Zero rights: asking for counters is allowed, reading the disk isn't. No administrator needed.
 			handle, err := syscall.CreateFile(path, 0, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
 			if err == nil {
 				s.disks[name] = handle

@@ -1,10 +1,10 @@
-// Package setup instaluje Blackboxa w systemie i usuwa go bez śladu.
+// Package setup installs Blackbox in the system and removes it without a trace.
 //
-// Zainstalowany program leży tam, gdzie zapisuje tylko administrator, więc nic z konta użytkownika nie podmieni pliku,
-// o którego uruchomienie z prawami administratora pyta potem Windows.
+// The installed program is where only the administrator can write, so nothing on the user's account can swap the file
+// that Windows later asks about running with administrator rights.
 package setup
 
-// Komendy dla procesu administratora.
+// Commands for the administrator process.
 const (
 	CommandInstall = "setup-install"
 	CommandUpdate  = "setup-update"
@@ -15,12 +15,12 @@ func Known(command string) bool {
 	return command == CommandInstall || command == CommandUpdate || command == CommandRemove
 }
 
-// State mówi, co jest w systemie.
+// State says what is in the system.
 type State struct {
-	Here    bool   `json:"here"`    // ten program działa z miejsca instalacji
-	Version string `json:"version"` // zainstalowana wersja, pusta gdy żadnej
-	Managed bool   `json:"managed"` // zainstalował go menedżer pakietów i on go aktualizuje
+	Here    bool   `json:"here"`    // this program runs from the place of installation
+	Version string `json:"version"` // the installed version, empty when none
+	Managed bool   `json:"managed"` // a package manager installed it, and that manager updates it
 }
 
-// Icon ustawia program główny, bo to on ma ją w sobie. Potrzebuje jej menu na Linuksie.
+// Icon is set by the main program, because that is what contains it. The menu on Linux needs it.
 var Icon []byte

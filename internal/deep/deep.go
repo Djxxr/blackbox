@@ -1,7 +1,7 @@
-// Package deep czyta to, czego zwykłe konto nie widzi: stan dysków, minidumpy i przebieg startu systemu.
+// Package deep reads what a standard account can't see: the state of disks, minidumps and how the system booted.
 //
-// Działa w osobnym, krótkim procesie z uprawnieniami administratora, o które za każdym razem pyta system.
-// Proces tylko czyta, oddaje wynik Blackboxowi i się kończy. Nic nie zostaje w tle z większymi prawami.
+// It runs in a separate, short process with administrator rights, which the system asks for every time.
+// The process only reads, hands the result to Blackbox and ends. Nothing with higher rights stays in the background.
 package deep
 
 import (
@@ -22,38 +22,38 @@ var Sources = []Source{Smart, Dumps, Boot}
 
 type Report struct {
 	Time     time.Time         `json:"time"`
-	Read     []Source          `json:"read"`     // co udało się odczytać
-	Problems map[Source]string `json:"problems"` // czego nie i dlaczego
+	Read     []Source          `json:"read"`     // what was read
+	Problems map[Source]string `json:"problems"` // what wasn't and why
 	Disks    []Disk            `json:"disks"`
-	Health   []disks.Health    `json:"health"` // to samo dokładniej, prosto z dysków
+	Health   []disks.Health    `json:"health"` // the same in more detail, straight from the disks
 	Dumps    []Dump            `json:"dumps"`
-	Boots    []BootRun         `json:"boots"` // od najnowszego
+	Boots    []BootRun         `json:"boots"` // from the newest
 }
 
-// Disk to dane SMART. Wskaźnik nil znaczy, że dysk tej wartości nie podaje, a to nie to samo co zero.
+// Disk is SMART data. A nil pointer means that the disk doesn't give this value, which isn't the same as zero.
 type Disk struct {
 	Name        string `json:"name"`
 	Media       string `json:"media"`
 	Healthy     bool   `json:"healthy"`
 	Status      string `json:"status"`
-	Wear        *int64 `json:"wear"` // procent zużycia, 0 to nowy
+	Wear        *int64 `json:"wear"` // percent of wear, 0 is new
 	Temperature *int64 `json:"temperature"`
 	Hours       *int64 `json:"hours"`
-	Errors      *int64 `json:"errors"` // błędy, których dysk nie naprawił
+	Errors      *int64 `json:"errors"` // errors the disk didn't repair
 }
 
-const wornOut = 90 // procent, od którego producenci każą myśleć o wymianie
+const wornOut = 90 // the percentage from which manufacturers tell you to think about replacing
 
-// Worrying mówi, że dysk sam zgłasza kłopot.
+// Worrying says that the disk itself reports trouble.
 func (d Disk) Worrying() bool {
 	return !d.Healthy || d.Wear != nil && *d.Wear >= wornOut || d.Errors != nil && *d.Errors > 0
 }
 
-// BootRun to jeden start systemu.
+// BootRun is one start of the system.
 type BootRun struct {
 	Time  time.Time `json:"time"`
-	Total int64     `json:"total"` // milisekundy do gotowego pulpitu
-	Slow  []Slow    `json:"slow"`  // co ten start wydłużyło
+	Total int64     `json:"total"` // milliseconds to a ready desktop
+	Slow  []Slow    `json:"slow"`  // what made this start longer
 }
 
 type Slow struct {
@@ -62,7 +62,7 @@ type Slow struct {
 	Took int64  `json:"took"`
 }
 
-// Collect czyta wybrane źródła. Kłopot z jednym nie zatrzymuje pozostałych.
+// Collect reads the chosen sources. Trouble with one doesn't stop the others.
 func Collect(sources []Source) Report {
 	report := Report{Time: time.Now(), Read: []Source{}, Problems: map[Source]string{}, Disks: []Disk{}, Dumps: []Dump{}, Boots: []BootRun{}}
 	readers := map[Source]func(*Report) error{Smart: readDisks, Dumps: readDumps, Boot: readBoots}
@@ -79,7 +79,7 @@ func Collect(sources []Source) Report {
 	return report
 }
 
-// Keep przenosi z poprzedniego odczytu źródła, o które tym razem nikt nie pytał.
+// Keep carries over from the previous reading the sources nobody asked for this time.
 func (r *Report) Keep(before Report) {
 	asked := func(source Source) bool {
 		_, failed := r.Problems[source]

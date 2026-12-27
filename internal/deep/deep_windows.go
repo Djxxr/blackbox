@@ -18,7 +18,7 @@ import (
 
 const (
 	mostDumps   = 10
-	largestDump = 16 << 20 // minidump ma zwykle poniżej 5 MB, większy to pełny zrzut pamięci
+	largestDump = 16 << 20 // a minidump is usually under 5 MB, a larger one is a full memory dump
 	diskScript  = `$env:PSModulePath = "$PSHOME\Modules"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Get-PhysicalDisk | ForEach-Object {
@@ -31,9 +31,9 @@ Get-PhysicalDisk | ForEach-Object {
 
 var getWindowsDirectory = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemWindowsDirectoryW")
 
-// windowsPath pyta o katalog system, a nie zmienne środowiskowe. Te może ustawić każdy program użytkownika,
-// a proces z prawami administratora nie może im ufać. Z tego samego powodu skrypt poniżej sam ustawia
-// miejsce, z którego PowerShell bierze moduły.
+// windowsPath asks the system for the folder, not the environment variables. Any program of the user can set those,
+// and a process with administrator rights can't trust them. For the same reason the script below sets
+// the place PowerShell takes modules from by itself.
 func windowsPath(parts ...string) string {
 	var buffer [syscall.MAX_PATH]uint16
 	size, _, _ := getWindowsDirectory.Call(uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
@@ -42,7 +42,7 @@ func windowsPath(parts ...string) string {
 
 func readDisks(report *Report) error {
 	report.Health, _ = disks.ReadAsAdmin()
-	// Pełna ścieżka, bo proces ma prawa administratora i nie może uruchomić podstawionego programu.
+	// A full path, because the process has administrator rights and can't run a planted program.
 	output, err := run.Output(windowsPath("System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
 		"-NoProfile", "-NonInteractive", "-Command", diskScript)
 	if err != nil {
@@ -58,7 +58,7 @@ func parseDisks(output []byte) ([]Disk, error) {
 	if len(output) == 0 {
 		return nil, errors.New("no disk returned SMART data")
 	}
-	if output[0] == '{' { // jeden dysk PowerShell oddaje bez listy
+	if output[0] == '{' { // PowerShell returns a single disk without a list
 		output = append(append([]byte{'['}, output...), ']')
 	}
 	var rows []struct {
@@ -72,7 +72,7 @@ func parseDisks(output []byte) ([]Disk, error) {
 	var disks []Disk
 	for _, row := range rows {
 		disk := Disk{Name: strings.TrimSpace(row.Name), Media: row.Media, Status: row.Status, Healthy: row.Status == "Healthy", Wear: row.Wear, Hours: row.Hours}
-		if row.Temperature != nil && *row.Temperature > 0 { // zero oznacza tu brak czujnika
+		if row.Temperature != nil && *row.Temperature > 0 { // zero means no sensor here
 			disk.Temperature = row.Temperature
 		}
 		if row.Read != nil || row.Write != nil {
@@ -93,7 +93,7 @@ func readDumps(report *Report) error {
 	directory := windowsPath("Minidump")
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil // Windows nie zapisał jeszcze żadnego
+		return nil // Windows hasn't written any yet
 	}
 	if err != nil {
 		return err

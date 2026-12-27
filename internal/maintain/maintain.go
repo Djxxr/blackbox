@@ -1,6 +1,6 @@
-// Package maintain uruchamia narzędzia naprawcze i porządkowe samego systemu.
+// Package maintain runs the repair and clean-up tools of the system itself.
 //
-// Lista jest zamknięta: proces z prawami administratora przyjmuje tylko nazwę zadania, nigdy polecenia.
+// The list is closed: the process with administrator rights accepts only the name of a task, never commands.
 package maintain
 
 import (
@@ -17,14 +17,14 @@ import (
 
 const (
 	Command = "maintain"
-	Limit   = 90 * time.Minute // sprawdzanie dużego HDD naprawdę tyle trwa
+	Limit   = 90 * time.Minute // checking a large HDD really takes this long
 	Pulse   = 3 * time.Second
 
 	mostLines = 14
 	mostText  = 1200
 )
 
-// Kind mówi, czy zadanie tylko sprawdza, czy też coś zmienia.
+// Kind says whether a task only checks or also changes something.
 type Kind string
 
 const (
@@ -38,15 +38,15 @@ type Job struct {
 	Kind  Kind   `json:"kind"`
 	Title string `json:"title"`
 	Note  string `json:"note"`
-	Took  string `json:"took"` // ile zwykle trwa
-	Tool  string `json:"tool"` // co naprawdę zostanie uruchomione
+	Took  string `json:"took"` // how long it usually takes
+	Tool  string `json:"tool"` // what will really be run
 
 	program   string
 	arguments []string
-	verdict   func(code int, text string) string // zdanie o wyniku, puste gdy kod nic pewnego nie mówi
+	verdict   func(code int, text string) string // a sentence about the result, empty when the code says nothing certain
 }
 
-// Result to wynik jednego zadania.
+// Result is the result of one task.
 type Result struct {
 	ID      string    `json:"id"`
 	At      time.Time `json:"at"`
@@ -69,7 +69,7 @@ func Find(id string) (Job, bool) {
 
 var percent = regexp.MustCompile(`(\d{1,3})(?:[.,]\d+)?\s?%`)
 
-// Run wykonuje zadanie i co chwilę podaje postęp w procentach albo -1, gdy narzędzie go nie pokazuje.
+// Run does the task and keeps giving the progress in percent, or -1 when the tool doesn't show it.
 func (j Job) Run(progress func(int)) Result {
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), Limit)
@@ -142,7 +142,7 @@ func lastPercent(text []byte) int {
 	return min(value, 100)
 }
 
-// tail zostawia końcówkę wyniku bez linii z postępem, bo to ona mówi, jak się skończyło.
+// tail keeps the end of the output without progress lines, because that part says how it ended.
 func tail(text string) string {
 	var lines []string
 	for line := range strings.FieldsFuncSeq(text, func(r rune) bool { return r == '\n' || r == '\r' }) {

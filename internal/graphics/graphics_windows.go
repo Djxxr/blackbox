@@ -30,11 +30,11 @@ const (
 	askType     = 15     // KMTQAITYPE_ADAPTERTYPE
 	askPerf     = 62     // KMTQAITYPE_ADAPTERPERFDATA
 	software    = 1 << 2 // bity z D3DKMT_ADAPTERTYPE
-	hybridOwn   = 1 << 4 // osobna w laptopie z dwiema kartami
-	hybridIn    = 1 << 5 // wbudowana w takim laptopie
-	pretend     = 1 << 6 // sam wirtualny ekran, bez karty
+	hybridOwn   = 1 << 4 // the dedicated one in a laptop with two cards
+	hybridIn    = 1 << 5 // the integrated one in such a laptop
+	pretend     = 1 << 6 // only a virtual screen, no card
 
-	thermal = 0x20 | 0x40 // powody zwalniania zegarów w NVML: temperatura
+	thermal = 0x20 | 0x40 // reasons for slowing clocks in NVML: temperature
 )
 
 func system32() string {
@@ -43,7 +43,7 @@ func system32() string {
 	return syscall.UTF16ToString(path[:])
 }
 
-// Battery mówi, czy Windows widzi baterię. UPS podłączony przez USB też nią jest.
+// Battery says whether Windows sees a battery. A UPS connected over USB is one too.
 var Battery = sync.OnceValue(func() bool {
 	power := struct {
 		line, battery, percent, saver uint8
@@ -53,7 +53,7 @@ var Battery = sync.OnceValue(func() bool {
 	return power.battery != noBattery
 })
 
-// Portable mówi, czy to laptop, w którym karta może spać. Komputera stacjonarnego z UPS-em to nie dotyczy.
+// Portable says whether this is a laptop where the card may sleep. It doesn't apply to a desktop with a UPS.
 var Portable = sync.OnceValue(func() bool {
 	const desktop, workstation = 1, 3
 	role := syscall.NewLazyDLL(filepath.Join(system32(), "powrprof.dll")).NewProc("PowerDeterminePlatformRole")
@@ -82,7 +82,7 @@ func ask(handle, kind uint32, answer unsafe.Pointer, size uintptr) bool {
 	return status == 0
 }
 
-// listed zwraca karty od najmocniejszej. Lista nie zmienia się w trakcie pracy, więc czytana jest raz.
+// listed returns the cards from the strongest. The list doesn't change while running, so it is read once.
 var listed = sync.OnceValue(func() []Card {
 	if enumAdapters.Find() != nil || queryAdapter.Find() != nil {
 		return nil
@@ -121,8 +121,8 @@ var listed = sync.OnceValue(func() []Card {
 	return strongest(cards)
 })
 
-// Reader mierzy główną kartę. Dla NVIDIA w komputerze stacjonarnym pyta sterownik, a w pozostałych
-// przypadkach korzysta z liczników Windowsa, które nie budzą uśpionej karty w laptopie.
+// Reader measures the main card. For NVIDIA in a desktop it asks the driver, and in other
+// cases it uses Windows counters, which don't wake a sleeping card in a laptop.
 type Reader struct {
 	device uintptr
 	load   *pdh.Counter
@@ -172,13 +172,13 @@ func openDevice() uintptr {
 	return first
 }
 
-// Main mówi, czy główną kartę mierzy sterownik NVIDIA. Zna on tylko własne karty.
+// Main says whether the main card is measured by the NVIDIA driver. It knows only its own cards.
 func (r *Reader) Main() bool {
 	cards := Cards()
 	return r.device != 0 && (len(cards) == 0 || nvidia(cards[0].Name))
 }
 
-// Driven zwraca stan karty, której wentylatorami da się sterować, nawet gdy główna jest inna.
+// Driven returns the state of the card whose fans can be controlled, even when the main one is another.
 func (r *Reader) Driven() (State, bool) {
 	if r.device == 0 {
 		return State{}, false
@@ -186,7 +186,7 @@ func (r *Reader) Driven() (State, bool) {
 	return r.readDevice(true)
 }
 
-// Read zwraca stan głównej karty. Pełny odczyt pyta też o rzeczy, które nie są potrzebne co dwie sekundy.
+// Read returns the state of the main card. A full reading also asks for things that aren't needed every two seconds.
 func (r *Reader) Read(full bool) (State, bool) {
 	if r.Main() {
 		return r.readDevice(full)
@@ -201,7 +201,7 @@ func (r *Reader) Read(full bool) (State, bool) {
 	}
 	state := State{Load: loads(counters)[cards[0].id]}
 	if state.Load == 0 && Portable() {
-		return state, true // karta pewnie śpi, a pytanie o temperaturę mogłoby ją obudzić
+		return state, true // the card is probably asleep, and asking for the temperature could wake it up
 	}
 	var perf struct {
 		index                                                  uint32

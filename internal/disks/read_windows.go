@@ -37,9 +37,9 @@ func ask(handle syscall.Handle, code uint32, question, answer []byte) (int, erro
 	return int(size), err
 }
 
-const adminAccess = syscall.GENERIC_READ | syscall.GENERIC_WRITE // tyle wymaga Windows, żeby zapytać dysk SATA o SMART
+const adminAccess = syscall.GENERIC_READ | syscall.GENERIC_WRITE // Windows requires this much to ask a SATA disk about SMART
 
-// Read czyta to, na co pozwala konto. Zwykłe dostaje uchwyt bez praw do danych, a z nim tylko dyski NVMe.
+// Read reads what the account may see. A standard one gets a handle without rights to data, and with it only NVMe disks.
 func Read() ([]Health, error) {
 	if elevated() {
 		return read(adminAccess)
@@ -59,7 +59,7 @@ func elevated() bool {
 	return err == nil && on != 0
 }
 
-// ReadAsAdmin czyta też dyski SATA. Działa tylko w Deep scan i w usłudze Sensors. Wysyła wyłącznie polecenia odczytu SMART.
+// ReadAsAdmin reads SATA disks too. It runs only in Deep scan and in the Sensors service. It sends only SMART read commands.
 func ReadAsAdmin() ([]Health, error) { return read(adminAccess) }
 
 func read(access uint32) ([]Health, error) {
@@ -68,7 +68,7 @@ func read(access uint32) ([]Health, error) {
 	for number := range mostDrives {
 		path, _ := syscall.UTF16PtrFromString(fmt.Sprintf(`\\.\PhysicalDrive%d`, number))
 		handle, err := syscall.CreateFile(path, access, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
-		if err != nil && access != 0 { // inny program może trzymać dysk na wyłączność, ale nazwę i tak widać
+		if err != nil && access != 0 { // another program may hold the disk exclusively, but the name is visible anyway
 			handle, err = syscall.CreateFile(path, 0, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
 		}
 		if err != nil {
@@ -103,7 +103,7 @@ func reason(err error) string {
 	return err.Error()
 }
 
-// Names łączy numer dysku w Windowsie z jego nazwą.
+// Names joins the disk number in Windows with its name.
 func Names() map[uint32]string {
 	names := map[uint32]string{}
 	for number := range mostDrives {
@@ -153,7 +153,7 @@ func describe(handle syscall.Handle) (Health, uint32) {
 	return disk, bus
 }
 
-// nvme pyta na kilka sposobów, bo sterowniki dysków różnie rozumieją to samo pytanie.
+// nvme asks in several ways, because disk drivers understand the same question differently.
 func nvme(handle syscall.Handle, disk *Health) (err error) {
 	for _, property := range []uint32{propertyNVMe, propertyAdapter} {
 		for _, space := range []uint32{0, 0xffffffff} {
@@ -197,11 +197,11 @@ const (
 	smartLimits  = 0xd1
 	smartCommand = 0xb0
 	smartPage    = 512
-	smartTable   = 362     // tyle z tej strony zajmują atrybuty
+	smartTable   = 362     // the attributes take this much of the page
 	passThrough  = 0x4d02c // IOCTL_ATA_PASS_THROUGH
 )
 
-// sata pyta dwiema drogami. Pierwszą zna sterownik Windowsa, a drugą także część sterowników Intela i AMD.
+// sata asks in two ways. The Windows driver knows the first, and some Intel and AMD drivers the second as well.
 func sata(handle syscall.Handle, disk *Health) error {
 	var failures error
 	for _, way := range []func(syscall.Handle, byte) ([]byte, error){smartReceive, smartThrough} {
@@ -241,7 +241,7 @@ func smartReceive(handle syscall.Handle, feature byte) ([]byte, error) {
 	return answer[smartAnswer:], err
 }
 
-// smartThrough wysyła to samo polecenie odczytu przez ATA PASS THROUGH (struktura ATA_PASS_THROUGH_EX dla 64 bitów).
+// smartThrough sends the same read command through ATA PASS THROUGH (the ATA_PASS_THROUGH_EX structure for 64 bits).
 func smartThrough(handle syscall.Handle, feature byte) ([]byte, error) {
 	const header, ready, dataIn, seconds, failed = 48, 1, 2, 5, 1
 	buffer := make([]byte, header+smartPage)

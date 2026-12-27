@@ -12,7 +12,7 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// incident to materiał do jednego wyjaśnienia: najnowsze wystąpienie i to, co wiadomo o wcześniejszych.
+// incident is the material for one explanation: the newest occurrence and what is known about earlier ones.
 type incident struct {
 	Evidence
 	last  events.Event
@@ -30,7 +30,7 @@ type rule struct {
 
 var rules map[events.Type]rule
 
-func init() { // osobno, bo reguły korzystają z tej samej mapy
+func init() { // separately, because the rules use the same map
 	rules = map[events.Type]rule{
 		events.PowerLoss:     {Shutdowns, Power, Notable, powerLoss},
 		events.BlueScreen:    {Shutdowns, System, Serious, blueScreen},
@@ -49,13 +49,13 @@ func init() { // osobno, bo reguły korzystają z tej samej mapy
 }
 
 const (
-	often        = 3                  // tyle powtórek zmienia przypadek w prawidłowość
-	busy         = 800                // promile
-	fullMemory   = 940                // promile
-	hot          = 85                 // stopnie karty graficznej
-	choking      = 500                // milisekundy spóźnienia pomiaru
-	freshReading = 5 * time.Minute    // starszy pomiar nie opisuje już chwili awarii
-	recently     = 3 * 24 * time.Hour // zmiana starsza niż to raczej nie jest iskrą
+	often        = 3                  // this many repeats turn a coincidence into a pattern
+	busy         = 800                // per mille
+	fullMemory   = 940                // per mille
+	hot          = 85                 // degrees of the graphics card
+	choking      = 500                // milliseconds of sample delay
+	freshReading = 5 * time.Minute    // an older sample no longer describes the moment of the crash
+	recently     = 3 * 24 * time.Hour // a change older than this is rather not the spark
 	copyFirst    = "First copy important files to another disk or the cloud. Only then check and repair."
 	coincidence  = "A match in time is a lead, not proof."
 )
@@ -68,8 +68,8 @@ func (i incident) counted(issue *Issue) {
 	}
 }
 
-// window mówi, które pomiary mogą opisywać zdarzenie. Nagłe wyłączenie system zapisuje dopiero
-// po ponownym włączeniu, więc liczy się czas między dwoma ostatnimi startami.
+// window says which samples can describe the event. The system records a sudden power-off only
+// after being turned on again, so the time between the last two boots counts.
 func (i incident) window() (earliest, at time.Time) {
 	at = i.last.Time
 	if i.last.Type != events.PowerLoss && i.last.Type != events.BlueScreen {
@@ -80,7 +80,7 @@ func (i incident) window() (earliest, at time.Time) {
 			continue
 		}
 		if at.Equal(i.last.Time) && i.last.Time.Sub(event.Time) < sameCrash {
-			at = event.Time // start po wyłączeniu, wszystko późniejsze to już nowa praca
+			at = event.Time // the boot after the power-off, everything later is new work
 			continue
 		}
 		return event.Time, at
@@ -88,7 +88,7 @@ func (i incident) window() (earliest, at time.Time) {
 	return at.Add(-24 * time.Hour), at
 }
 
-// beside szuka innego wpisu z tej samej chwili. Dwa ślady jednego zdarzenia znaczą więcej niż każdy osobno.
+// beside looks for another entry from the same moment. Two traces of one event mean more than each alone.
 func (i incident) beside(kinds ...events.Type) (events.Event, bool) {
 	for _, event := range slices.Backward(i.Events) {
 		if slices.Contains(kinds, event.Type) && event.Time.Sub(i.last.Time).Abs() < sameCrash {
@@ -98,7 +98,7 @@ func (i incident) beside(kinds ...events.Type) (events.Event, bool) {
 	return events.Event{}, false
 }
 
-// blamesHardware dopisuje błąd sprzętu zapisany razem z wyłączeniem.
+// blamesHardware adds a hardware error recorded together with the power-off.
 func (i incident) blamesHardware(issue *Issue) bool {
 	found, known := i.beside(events.HardwareError)
 	if known {
@@ -109,7 +109,7 @@ func (i incident) blamesHardware(issue *Issue) bool {
 	return known
 }
 
-// measured dopisuje, co Blackbox zmierzył tuż przed zdarzeniem.
+// measured adds what Blackbox measured just before the event.
 func (i incident) measured(issue *Issue) (Reading, bool) {
 	if i.Before == nil {
 		return Reading{}, false
@@ -136,7 +136,7 @@ func (i incident) measured(issue *Issue) (Reading, bool) {
 	return reading, true
 }
 
-// sensed dopisuje czujniki z ostatniej minuty. Napięcie poza normą to poszlaka, bo czujniki płyt bywają źle wyskalowane.
+// sensed adds the sensors from the last minute. A voltage out of range is a lead, because board sensors can be badly scaled.
 func (i incident) sensed(issue *Issue, readings []sensors.Reading) {
 	var parts []string
 	if hottest, known := sensors.Hottest(readings, sensors.CPU); known {
@@ -161,7 +161,7 @@ func (i incident) sensed(issue *Issue, readings []sensors.Reading) {
 	}
 }
 
-// changed szuka zmian z ostatnich dni przed pierwszym wystąpieniem. Późniejsza zmiana nie mogła być przyczyną.
+// changed looks for changes in the last days before the first occurrence. A later change couldn't have been the cause.
 func (i incident) changed(issue *Issue, related func(Change) bool, what string) {
 	var found []string
 	for _, change := range i.Changes {
@@ -182,7 +182,7 @@ func (i incident) changed(issue *Issue, related func(Change) bool, what string) 
 	})
 }
 
-// Sterowniki, jądro i duże aktualizacje systemu. Codzienne definicje Defendera celowo tu nie pasują.
+// Drivers, the kernel and large system updates. Daily Defender definitions don't match here on purpose.
 var driverWords = regexp.MustCompile(`(?i)\b(nvidia|geforce|radeon|amd|intel|realtek|mesa|linux|driver)\b|sterownik|jądr|zbiorcza|cumulative`)
 
 func aboutDrivers(change Change) bool {
@@ -196,7 +196,7 @@ func aboutProgram(program string) func(Change) bool {
 	}
 }
 
-// memoryTest i kolejne kroki zależą od systemu, bo narzędzia są inne.
+// memoryTest and further steps depend on the system, because the tools differ.
 func (i incident) memoryTest() string {
 	if i.Windows {
 		return "Run a RAM test: type “Windows Memory Diagnostic” in the Start menu. The computer will restart, and the test doesn't touch your files."
@@ -324,11 +324,11 @@ func blueScreen(issue *Issue, i incident) {
 	issue.Unknown = "The code says what the system stopped on, not who is to blame. A minidump can point to the driver. Blackbox reads it during Deep scan, and Microsoft's WinDbg does it in more detail."
 }
 
-// minidump dokłada to, co z pliku zrzutu odczytał Deep scan.
-// Składniki Windowsa, które wywracają się na złych danych od kogoś innego. Same rzadko są winne.
+// minidump adds what Deep scan read from the dump file.
+// Parts of Windows that fall over on bad data from someone else. They are rarely to blame themselves.
 var windowsOwn = regexp.MustCompile(`(?i)^(ntoskrnl|ntkrnl.*|hal|win32k.*|ntfs|fltmgr|tcpip|ndis|dxgkrnl|dxgmms\d*|storport|stornvme|storahci|volsnap|disk|classpnp|wdf01000|ci|cng|clfs)\.(sys|exe|dll)$`)
 
-// suspect dopisuje sterownik, który Windows sam powiązał z tym Blue Screen.
+// suspect adds the driver that Windows itself linked with this Blue Screen.
 func (i incident) suspect(issue *Issue) {
 	found, known := i.beside(events.Suspect)
 	if !known {
@@ -488,7 +488,7 @@ func serviceCrash(issue *Issue, i incident) {
 func graphicsReset(issue *Issue, i incident) {
 	issue.Title = "GPU driver reset"
 	issue.Meaning = "The GPU didn't respond in time and the system restarted its driver (TDR). You usually see a black screen for a second, or the game crashes."
-	if strings.Contains(i.last.Detail, "Xid") { // sterownik NVIDIA na Linuksie zapisuje tak różne błędy, także niegroźne
+	if strings.Contains(i.last.Detail, "Xid") { // the NVIDIA driver on Linux records very different errors this way, harmless ones too
 		issue.Title = "NVIDIA driver error (Xid)"
 		issue.Meaning = "The driver recorded a GPU error. The number after the word Xid says which one, and NVIDIA's documentation describes it."
 	}
@@ -607,7 +607,7 @@ func (issue *Issue) device(i incident) {
 	}
 }
 
-// diskHealth zgłasza dyski, które same mówią, że coś jest nie tak.
+// diskHealth reports disks that say themselves that something is wrong.
 func diskHealth(report *deep.Report) []Issue {
 	if report == nil {
 		return nil

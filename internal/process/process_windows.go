@@ -50,7 +50,7 @@ func names(list ...string) map[string]bool {
 	return set
 }
 
-// open otwiera proces i sprawdza, czy to na pewno ten sam, a nie nowy z tym samym numerem.
+// open opens a process and checks that it is really the same one, not a new one with the same number.
 func open(id meter.ID, access uint32) (syscall.Handle, error) {
 	if id.PID <= 4 {
 		return 0, ErrProtected
@@ -74,14 +74,14 @@ func open(id meter.ID, access uint32) (syscall.Handle, error) {
 func alive(id meter.ID) bool {
 	handle, err := open(id, 0)
 	if err != nil {
-		return err == syscall.ERROR_ACCESS_DENIED // cudzy proces istnieje, tylko nie wolno na niego patrzeć
+		return err == syscall.ERROR_ACCESS_DENIED // someone else's process exists, we just may not look at it
 	}
 	defer syscall.CloseHandle(handle)
 	var code uint32
 	return syscall.GetExitCodeProcess(handle, &code) == nil && code == stillActive
 }
 
-var wanted []uint32 // czyta je onWindow, a End pilnuje, żeby działało jedno zamykanie naraz
+var wanted []uint32 // onWindow reads them, and End makes sure that there is one closing at a time
 
 var onWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	var pid uint32
@@ -92,7 +92,7 @@ var onWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	return 1
 })
 
-// ask wysyła do okien programu to samo, co krzyżyk na pasku tytułu.
+// ask sends the program's windows the same thing as the cross on the title bar.
 func ask(ids []meter.ID) {
 	wanted = nil
 	for _, id := range ids {
@@ -113,7 +113,7 @@ func kill(id meter.ID) error {
 	if isCritical.Find() == nil {
 		isCritical.Call(uintptr(handle), uintptr(unsafe.Pointer(&critical)))
 	}
-	if critical != 0 { // zakończenie takiego procesu daje Blue Screen
+	if critical != 0 { // ending such a process causes a Blue Screen
 		return ErrProtected
 	}
 	return syscall.TerminateProcess(handle, 1)
@@ -140,8 +140,8 @@ func throttled(handle syscall.Handle) bool {
 	return power.state&executionSpeed != 0
 }
 
-// Quiet włącza to samo, co Efficiency mode w Menedżerze zadań: najniższe pierwszeństwo i oszczędne rdzenie.
-// Zwraca poprzednie pierwszeństwo, żeby dało się je przywrócić.
+// Quiet turns on the same thing as Efficiency mode in Task Manager: the lowest priority and efficient cores.
+// It returns the previous priority, so that it can be restored.
 func Quiet(id meter.ID) (uint32, error) {
 	handle, err := open(id, change)
 	if err != nil {
@@ -156,7 +156,7 @@ func Quiet(id meter.ID) (uint32, error) {
 	return uint32(was), nil
 }
 
-// Normal przywraca pierwszeństwo. Zero znaczy zwykłe.
+// Normal restores the priority. Zero means normal.
 func Normal(id meter.ID, priority uint32) error {
 	handle, err := open(id, change)
 	if err != nil {
@@ -166,14 +166,14 @@ func Normal(id meter.ID, priority uint32) error {
 	if priority == 0 {
 		priority = normalPriority
 	}
-	power(handle, 0, 0) // zero oddaje decyzję systemowi
+	power(handle, 0, 0) // zero gives the decision to the system
 	if ok, _, err := setPriority.Call(uintptr(handle), uintptr(priority)); ok == 0 {
 		return err
 	}
 	return nil
 }
 
-// power nie zgłasza błędu, bo Windows 10 sprzed 2017 roku nie zna tego ustawienia, a pierwszeństwo i tak działa.
+// power doesn't report an error, because Windows 10 from before 2017 doesn't know this setting, and the priority works anyway.
 func power(handle syscall.Handle, control, state uint32) {
 	if setInformation.Find() == nil {
 		settings := throttling{1, control, state}

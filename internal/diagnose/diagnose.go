@@ -1,7 +1,7 @@
-// Package diagnose zamienia wpisy z dziennika i pomiary na kłopoty opisane zwykłym językiem.
+// Package diagnose turns log entries and samples into issues described in plain language.
 //
-// Obowiązuje jedna zasada: Facts to wyłącznie to, co zapisał system albo zmierzył Blackbox.
-// Każde wyjaśnienie, nawet bardzo prawdopodobne, trafia do Causes razem z siłą poszlaki i powodem.
+// One rule applies: Facts hold only what the system recorded or Blackbox measured.
+// Every explanation, even a very likely one, goes to Causes with the strength of the lead and a reason.
 package diagnose
 
 import (
@@ -19,9 +19,9 @@ import (
 type Weight string
 
 const (
-	Serious Weight = "serious" // grozi utratą danych albo wraca i przerywa pracę
-	Notable Weight = "notable" // warto się przyjrzeć
-	Minor   Weight = "minor"   // dobrze wiedzieć
+	Serious Weight = "serious" // threatens data loss, or keeps coming back and interrupts work
+	Notable Weight = "notable" // worth a look
+	Minor   Weight = "minor"   // good to know
 )
 
 type Area string
@@ -34,7 +34,7 @@ const (
 	Updates   Area = "updates"
 )
 
-// Areas w kolejności, w jakiej pokazuje je okno.
+// Areas in the order in which the window shows them.
 var Areas = []struct {
 	ID    Area   `json:"id"`
 	Title string `json:"title"`
@@ -46,7 +46,7 @@ var Areas = []struct {
 	{Updates, "Updates"},
 }
 
-// Part to miejsce na schemacie komputera, przy którym okno pokazuje kłopot.
+// Part is a place on the diagram of the computer where the window shows an issue.
 type Part string
 
 const (
@@ -55,11 +55,11 @@ const (
 	GPU    Part = "gpu"
 	Disk   Part = "disk"
 	Power  Part = "power"
-	Board  Part = "board" // sprzęt, ale nie wiadomo który
+	Board  Part = "board" // hardware, but it isn't known which
 	System Part = "system"
 )
 
-// Strength mówi, jak mocna jest poszlaka. Pewności nie ma na tej liście celowo.
+// Strength says how strong a lead is. Certainty isn't on this list on purpose.
 type Strength string
 
 const (
@@ -74,14 +74,14 @@ type Cause struct {
 	Why      string   `json:"why"`
 }
 
-// Record to jeden surowy wpis, dla kogoś, kto chce zajrzeć głębiej.
+// Record is one raw entry, for someone who wants to look deeper.
 type Record struct {
 	Time   time.Time      `json:"time"`
 	Source string         `json:"source"`
 	Fields []events.Field `json:"fields"`
 }
 
-// Issue to jeden kłopot, choćby zdarzył się wiele razy.
+// Issue is one issue, even if it happened many times.
 type Issue struct {
 	ID      string   `json:"id"`
 	Area    Area     `json:"area"`
@@ -90,70 +90,70 @@ type Issue struct {
 	Title   string   `json:"title"`
 	Meaning string   `json:"meaning"`
 	Count   int      `json:"count"`
-	Times   []int64  `json:"times"` // od najnowszego, najwyżej kilkaset
-	Until   int64    `json:"until"` // koniec najnowszego, dla zacięć
+	Times   []int64  `json:"times"` // from the newest, a few hundred at most
+	Until   int64    `json:"until"` // end of the newest one, for freezes
 	Facts   []string `json:"facts"`
 	Causes  []Cause  `json:"causes"`
 	Steps   []string `json:"steps"`
-	Unknown string   `json:"unknown"` // czego z tych danych nie da się ustalić
+	Unknown string   `json:"unknown"` // what can't be established from this data
 	Records []Record `json:"records"`
-	Onset   *Onset   `json:"onset,omitempty"` // nil, gdy nie widać wyraźnego początku
+	Onset   *Onset   `json:"onset,omitempty"` // nil when there is no clear beginning
 }
 
-// Change to coś, co zmieniło się w systemie i mogło mieć związek z kłopotem.
+// Change is something that changed in the system and may be related to the issue.
 type Change struct {
 	Time   time.Time
 	Title  string
 	Detail string
 }
 
-// Reading to pomiary z ostatniej minuty przed zdarzeniem.
+// Reading is the samples from the last minute before the event.
 type Reading struct {
-	Last                time.Time // ostatni pomiar przed zdarzeniem
-	CPU, Mem, Disk, GPU int       // promile, a -1 to brak pomiaru
+	Last                time.Time // the last sample before the event
+	CPU, Mem, Disk, GPU int       // per mille, and -1 means no sample
 	GPUTemp             int
-	Lag                 int // największe spóźnienie pomiaru w milisekundach
+	Lag                 int // the longest delay of a sample in milliseconds
 	Front               string
 	Sensors             []sensors.Reading
 }
 
-// Test to celowe obciążenie komputera testem stabilności.
+// Test is loading the computer on purpose with a stability test.
 type Test struct {
 	From, To time.Time
-	Where    string // etap, na którym się skończył
+	Where    string // the stage at which it ended
 	Bad      bool
 	Title    string
 }
 
-// Evidence to wszystko, na czym wolno oprzeć wyjaśnienie.
+// Evidence is everything an explanation may be based on.
 type Evidence struct {
 	Windows  bool
 	Events   []events.Event
 	Episodes []slow.Episode
 	Heat     []sensors.Hot
 	Changes  []Change
-	Deep     *deep.Report // nil, gdy nikt nie robił Deep scan
+	Deep     *deep.Report // nil when nobody ran a Deep scan
 	Tests    []Test
-	// Known to początek dziennika, a Recorded początek nagrań. Wcześniej brak kłopotu niczego nie dowodzi.
+	// Known is the start of the log, and Recorded the start of recordings. Before them, no issue proves nothing.
 	Known, Recorded time.Time
 	Now             time.Time
-	Earlier         []events.Event                               // starsze niż badany okres, do szukania początku
-	Before          func(earliest, at time.Time) (Reading, bool) // ostatnia minuta pomiarów z tego przedziału
+	Earlier         []events.Event                               // older than the examined period, for finding the beginning
+	Before          func(earliest, at time.Time) (Reading, bool) // the last minute of samples from this range
 }
 
 const (
-	sameCrash  = 15 * time.Minute // tak daleko od siebie system potrafi zapisać dwa wpisy o jednej awarii
+	sameCrash  = 15 * time.Minute // the system may write two entries about one crash this far apart
 	mostRecord = 20
 	mostTimes  = 200
 )
 
-// group zbiera wystąpienia jednego kłopotu, od najstarszego.
+// group gathers the occurrences of one issue, from the oldest.
 type group struct {
 	events   []events.Event
 	episodes []slow.Episode
 }
 
-// Issues zwraca kłopoty od najważniejszego, a równie ważne od najnowszego.
+// Issues returns issues from the most important, and equally important ones from the newest.
 func Issues(evidence Evidence) []Issue {
 	groups := map[string]*group{}
 	at := func(key string) *group {
@@ -204,7 +204,7 @@ func Issues(evidence Evidence) []Issue {
 	return issues
 }
 
-// echo rozpoznaje wpis o nagłym wyłączeniu, który tylko powtarza niebieski ekran sprzed chwili.
+// echo recognizes an entry about a sudden power-off that only repeats a Blue Screen from a moment before.
 func (e Evidence) echo(event events.Event) bool {
 	return event.Type == events.PowerLoss && slices.ContainsFunc(e.Events, func(other events.Event) bool {
 		return other.Type == events.BlueScreen && other.Time.Sub(event.Time).Abs() < sameCrash
@@ -219,7 +219,7 @@ func ascending(times []int64) []time.Time {
 	return result
 }
 
-// keyOf decyduje, które zdarzenia to ten sam kłopot. Klucz jest też stałym adresem kłopotu w oknie.
+// keyOf decides which events are the same issue. The key is also the permanent address of the issue in the window.
 func keyOf(event events.Event) string {
 	detail := ""
 	switch event.Type {
@@ -250,7 +250,7 @@ func explainEvents(found []events.Event, evidence Evidence) Issue {
 	return issue.complete()
 }
 
-// tested łączy awarię z testem stabilności: albo stała się w jego trakcie, albo jego wynik coś o niej mówi.
+// tested joins a crash with a stability test: either it happened during one, or its result says something about it.
 func (issue *Issue) tested(tests []Test, last events.Event) {
 	if !slices.Contains([]events.Type{events.BlueScreen, events.PowerLoss, events.HardwareError, events.GraphicsReset}, last.Type) {
 		return
@@ -272,7 +272,7 @@ func (issue *Issue) tested(tests []Test, last events.Event) {
 	}
 }
 
-// occurrences liczy zdarzenia, a nie wpisy: niebieski ekran system zapisuje dwa razy.
+// occurrences counts events, not entries: the system records a Blue Screen twice.
 func occurrences(found []events.Event) []int64 {
 	var times []int64
 	var previous time.Time
@@ -294,7 +294,7 @@ func fieldsOf(event events.Event) []events.Field {
 	return []events.Field{{Name: "Entry", Value: strings.TrimSpace(event.Title + " " + event.Detail)}}
 }
 
-// complete pilnuje, żeby okno zawsze dostało listy, a najmocniejsza poszlaka była pierwsza.
+// complete makes sure that the window always gets lists and that the strongest lead comes first.
 func (issue Issue) complete() Issue {
 	order := map[Strength]int{Strong: 0, Possible: 1, Weak: 2}
 	slices.SortStableFunc(issue.Causes, func(a, b Cause) int { return cmp.Compare(order[a.Strength], order[b.Strength]) })

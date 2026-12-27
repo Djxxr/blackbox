@@ -1,8 +1,8 @@
-// Package helper zajmuje się usługą Blackbox Sensors: małym procesem z prawami administratora,
-// który przez sterownik PawnIO czyta czujniki i wystawia same liczby.
+// Package helper takes care of the Blackbox Sensors service: a small process with administrator rights
+// that reads sensors through the PawnIO driver and publishes only numbers.
 //
-// Usługa niczego nie przyjmuje od reszty programu: nie ma portu, plików z poleceniami ani ustawień,
-// więc program ze zwykłego konta nie może jej użyć do niczego poza przeczytaniem temperatury.
+// The service takes nothing from the rest of the program: it has no port, command files or settings,
+// so a program on a standard account can't use it for anything but reading a temperature.
 package helper
 
 import (
@@ -19,21 +19,21 @@ const (
 	Running Status = "running"
 )
 
-// State opisuje sterownik i usługę dla okna.
+// State describes the driver and the service for the window.
 type State struct {
 	Supported bool   `json:"supported"`
-	Driver    string `json:"driver"` // wersja PawnIO albo pusty tekst
+	Driver    string `json:"driver"` // the PawnIO version or empty text
 	Service   Status `json:"service"`
-	Outdated  bool   `json:"outdated"` // usługa pochodzi z innej wersji Blackboxa
+	Outdated  bool   `json:"outdated"` // the service comes from another version of Blackbox
 	Chip      string `json:"chip"`
 	Board     string `json:"board"`
 	Readings  int    `json:"readings"`
 	Problem   string `json:"problem"`
-	Step      string `json:"step"` // co się właśnie dzieje, pusty tekst gdy nic
+	Step      string `json:"step"` // what is happening now, empty text when nothing
 	Failure   string `json:"failure"`
 }
 
-// Komendy, z którymi Blackbox uruchamia sam siebie jako administrator.
+// Commands with which Blackbox starts itself as administrator.
 const (
 	CommandInstall = "sensors-install"
 	CommandRemove  = "sensors-remove"
@@ -47,11 +47,11 @@ const (
 	checkEvery   = 300 * time.Millisecond
 )
 
-// Manager prowadzi instalację krok po kroku. Każdy krok potwierdza człowiek w oknie Windowsa.
+// Manager goes through the installation step by step. A person confirms each step in a Windows prompt.
 type Manager struct {
 	Version  string
 	Elevate  func(arguments ...string) error
-	Declined error // błąd, którym Elevate zgłasza odmowę
+	Declined error // the error with which Elevate reports a refusal
 
 	mutex   sync.Mutex
 	step    string
@@ -68,7 +68,7 @@ func (m *Manager) State() State {
 
 var errBusy = errors.New("the previous action is still running")
 
-// start pilnuje, żeby naraz trwała jedna czynność.
+// start makes sure that only one thing runs at a time.
 func (m *Manager) start(work func() error) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -97,7 +97,7 @@ func (m *Manager) say(step string) {
 	m.mutex.Unlock()
 }
 
-// Install dokłada to, czego brakuje: najpierw sterownik, potem usługę.
+// Install adds what is missing: first the driver, then the service.
 func (m *Manager) Install() error {
 	return m.start(func() error {
 		if driverVersion() == "" {
@@ -117,7 +117,7 @@ func (m *Manager) Install() error {
 	})
 }
 
-// Remove usuwa usługę. Sterownik zostaje, bo mogą go używać inne programy.
+// Remove removes the service. The driver stays, because other programs may use it.
 func (m *Manager) Remove() error {
 	return m.start(func() error {
 		m.say("Removing the service. Windows will ask for approval.")
@@ -128,7 +128,7 @@ func (m *Manager) Remove() error {
 	})
 }
 
-// Retry pozwala usłudze znów czytać po tym, jak sama się wstrzymała.
+// Retry lets the service read again after it held itself back.
 func (m *Manager) Retry() error {
 	return m.start(func() error {
 		m.say("Restarting the readings. Windows will ask for approval.")

@@ -26,7 +26,7 @@ type displayDevice struct {
 	key   [128]uint16
 }
 
-// displayMode to DEVMODEW w wersji dla ekranu.
+// displayMode is DEVMODEW in the version for a screen.
 type displayMode struct {
 	device                          [32]uint16
 	version, driver, size, extra    uint16
@@ -83,7 +83,7 @@ func monitorName(adapter uintptr, index int) string {
 	monitor := displayDevice{size: uint32(unsafe.Sizeof(displayDevice{}))}
 	eachDisplay.Call(adapter, 0, uintptr(unsafe.Pointer(&monitor)), 0)
 	number := string(rune('1' + index))
-	// Ogólne nazwy w rodzaju „Generic PnP Monitor” nic nie mówią, a numer widać też w Ustawieniach.
+	// General names like "Generic PnP Monitor" say nothing, and the number is visible in Settings too.
 	if name := strings.TrimSpace(syscall.UTF16ToString(monitor.text[:])); name != "" && !strings.Contains(name, "PnP") {
 		return number + " (" + name + ")"
 	}
@@ -98,7 +98,7 @@ func exists(path string) bool {
 	return err == nil
 }
 
-// Gather czyta fakty o systemie. Wszystko jest dostępne na zwykłym koncie.
+// Gather reads facts about the system. Everything is available on a standard account.
 func Gather() Facts {
 	milliseconds, _, _ := tickCount.Call()
 	facts := Facts{
@@ -124,7 +124,7 @@ func Gather() Facts {
 	return facts
 }
 
-// driverAge podaje wiek sterownika głównej karty graficznej.
+// driverAge gives the age of the main graphics card's driver.
 func driverAge() time.Duration {
 	cards := graphics.Cards()
 	key, err := winreg.Open(winreg.Machine, `SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}`, winreg.View64)
@@ -141,7 +141,7 @@ func driverAge() time.Duration {
 	return age
 }
 
-// SystemScreens to ekrany Windowsa, do których wolno prowadzić z okna.
+// SystemScreens is the Windows screens the window may lead to.
 func SystemScreens() []string {
 	return []string{"ms-settings:display-advanced", "windowsdefender://coreisolation", "ms-settings:windowsupdate", "ms-settings:storagesense"}
 }

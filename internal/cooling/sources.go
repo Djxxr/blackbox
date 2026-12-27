@@ -6,7 +6,7 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// Temperatures wybiera z odczytów to, na czym mogą opierać się krzywe. Tych samych nazw używa sterowanie i podgląd z nagrań.
+// Temperatures picks from the readings what curves can be based on. Control and the preview from recordings use the same names.
 func Temperatures(readings []sensors.Reading) map[string]float64 {
 	found := map[string]float64{}
 	put := func(id string, value float64) {
@@ -24,7 +24,7 @@ func Temperatures(readings []sensors.Reading) map[string]float64 {
 		case sensors.GPU:
 			put("gpu", reading.Value)
 		case sensors.Board:
-			if !strings.EqualFold(reading.Name, "CPU") { // płyta mierzy CPU gorzej niż on sam
+			if !strings.EqualFold(reading.Name, "CPU") { // the board measures the CPU worse than the CPU itself
 				put("board/"+reading.Name, reading.Value)
 			}
 		}
@@ -32,7 +32,7 @@ func Temperatures(readings []sensors.Reading) map[string]float64 {
 	return found
 }
 
-// guess zgaduje rolę z nazwy złącza. Gdy może to być pompa, przyjmuje pompę, bo ta pomyłka kosztuje najwyżej hałas.
+// guess guesses the role from the name of the header. When it may be a pump, it assumes a pump, because that mistake costs only some noise.
 func guess(name string) Role {
 	name = strings.ToLower(name)
 	switch {

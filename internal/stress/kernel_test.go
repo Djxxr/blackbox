@@ -23,7 +23,7 @@ func TestVectorsAgreeWithPlainMath(t *testing.T) {
 	}
 }
 
-// Jeden przekłamany bit musi zmienić wynik, inaczej test nic by nie wykrył.
+// A single flipped bit has to change the result, otherwise the test would detect nothing.
 func TestOneWrongBitChangesTheResult(t *testing.T) {
 	right, offsets := start()
 	wrong := right

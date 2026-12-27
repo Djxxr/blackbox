@@ -21,7 +21,7 @@ func readDisks(report *Report) error {
 		return err
 	}
 	for _, device := range found.Devices {
-		// Kod wyjścia smartctl mówi też o stanie dysku, więc sam w sobie nie jest błędem.
+		// The exit code of smartctl also tells about the state of the disk, so by itself it isn't an error.
 		output, _ := run.Output("smartctl", "-j", "-a", device.Name)
 		if disk, ok := parseSmartctl(output); ok {
 			report.Disks = append(report.Disks, disk)
@@ -73,7 +73,7 @@ func parseSmartctl(output []byte) (Disk, bool) {
 	return disk, true
 }
 
-// readDumps na Linuksie nie ma czego czytać: awarie programów są w dzienniku, a jądro nie zostawia minidumpów.
+// readDumps has nothing to read on Linux: program crashes are in the journal, and the kernel leaves no minidumps.
 func readDumps(*Report) error { return nil }
 
 func readBoots(report *Report) error {

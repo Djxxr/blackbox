@@ -1,4 +1,4 @@
-// Wygląd i język z Settings. Reszta okna pyta tutaj, czy ma tłumaczyć, czy pokazywać surowe wpisy.
+// Appearance and language from Settings. The rest of the window asks here whether to explain or show raw entries.
 
 import { setStill } from "./motion.js";
 import { setSimple } from "./places.js";
@@ -14,5 +14,5 @@ export function applyLook(settings) {
   const { classList } = document.documentElement;
   classList.toggle("large", settings.text === "large");
   classList.toggle("technical", technical());
-  dispatchEvent(new Event("resize")); // kreska pod zakładką i wykresy muszą się przeliczyć
+  dispatchEvent(new Event("resize")); // the line under the tab and the charts have to be worked out again
 }

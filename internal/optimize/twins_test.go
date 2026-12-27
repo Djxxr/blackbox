@@ -28,7 +28,7 @@ func TestTwins(t *testing.T) {
 	fill(t, root+"/c/male2.txt", 1000, 1)
 	fill(t, root+"/node_modules/film.mp4", 2<<20, 1)
 	os.Link(root+"/a/film.mp4", root+"/a/twardy link.mp4")
-	// Ten sam początek i koniec, inny środek.
+	// The same beginning and end, a different middle.
 	content, _ := os.ReadFile(root + "/a/film.mp4")
 	content[1<<20-5] = 9
 	os.WriteFile(root+"/b/podobny.mp4", content, 0o644)
@@ -53,7 +53,7 @@ func TestTwins(t *testing.T) {
 	if _, err := finder.Remove([]string{filepath.Join(root, "b", "inny.mp4")}, put); err == nil || len(trashed) != 0 {
 		t.Error("usunięto coś spoza listy")
 	}
-	fill(t, second, 2<<20, 7) // zmieniony po porównaniu
+	fill(t, second, 2<<20, 7) // changed after comparing
 	os.Chtimes(second, time.Now(), time.Now().Add(time.Hour))
 	if _, err := finder.Remove([]string{first}, put); err == nil || len(trashed) != 0 {
 		t.Error("ostatnia prawdziwa kopia trafiła do kosza")
@@ -99,7 +99,7 @@ func TestStorageRemovesOnlyWhatItMay(t *testing.T) {
 		t.Error("sumy się nie zgadzają", lost)
 	}
 
-	// Drugi skan po dobie: przybyło w filmach.
+	// The second scan a day later: the films have grown.
 	scans := filepath.Join(storage.Directory, scansFile)
 	content, _ := os.ReadFile(scans)
 	old := strings.Replace(string(content), time.Now().Format("2006-01-02"), "2020-01-01", 1)

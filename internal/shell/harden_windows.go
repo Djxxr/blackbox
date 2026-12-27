@@ -8,8 +8,8 @@ import (
 	"unsafe"
 )
 
-// Harden każe Windowsowi szukać bibliotek tylko w system32. Inaczej wczytałby najpierw tę,
-// którą ktoś podłożył obok programu, np. w folderze Pobrane.
+// Harden makes Windows look for libraries only in system32. Otherwise it would first load the one
+// someone put next to the program, e.g. in the Downloads folder.
 func Harden() {
 	const systemOnly = 0x800
 	if call := syscall.NewLazyDLL("kernel32.dll").NewProc("SetDefaultDllDirectories"); call.Find() == nil {
@@ -17,8 +17,8 @@ func Harden() {
 	}
 }
 
-// CleanEnvironment zostawia procesowi z prawami administratora tylko to, co wynika z samego Windowsa.
-// Zmienne środowiskowe zwykłego konta potrafią podstawić narzędziom systemu cudzy kod.
+// CleanEnvironment leaves a process with administrator rights only what comes from Windows itself.
+// Environment variables of a standard account can plant someone else's code on system tools.
 func CleanEnvironment() {
 	var path [syscall.MAX_PATH]uint16
 	syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemWindowsDirectoryW").Call(uintptr(unsafe.Pointer(&path[0])), uintptr(len(path)))

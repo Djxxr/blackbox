@@ -1,5 +1,5 @@
-// Package web podaje okno programu i dane dla niego. Słucha tylko na tym komputerze,
-// a wpuszcza jedynie okno otwarte przez samego Blackboxa.
+// Package web serves the program's window and the data for it. It listens only on this computer,
+// and lets in only a window opened by Blackbox itself.
 package web
 
 import (
@@ -45,10 +45,10 @@ const (
 	policy       = "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
 
-// Desk to czynności programu, które okno może zlecić.
+// Desk is the program's actions that the window may order.
 type Desk struct {
 	Version         string
-	Directory       string // gdzie leżą nagrania, do pokazania w oknie
+	Directory       string // where the recordings are, to show in the window
 	Settings        *settings.Store
 	Autostart       func() bool
 	SetAutostart    func(bool) error
@@ -57,18 +57,18 @@ type Desk struct {
 	StartupSettings func() error
 	OpenDriverSite  func() error
 	OpenApps        func() error
-	StartInstalled  func() error // uruchamia zainstalowany program, który zastąpi ten
+	StartInstalled  func() error // starts the installed program, which will replace this one
 	Sensors         *helper.Manager
 	Tuning          *tune.Manager
 	Boost           *boost.Boost
 	Stress          *stress.Manager
 	Cooling         *cooling.Manager
-	OpenScreen      func(address string) error // ekran ustawień systemu z listy tune.SystemScreens
+	OpenScreen      func(address string) error // a system settings screen from the list in tune.SystemScreens
 	Stop            func()
 }
 
 type Server struct {
-	Secret string // zna go tylko ten użytkownik, z pliku w jego katalogu
+	Secret string // only this user knows it, from a file in their folder
 	Port   int
 
 	box       *box.Box
@@ -78,23 +78,23 @@ type Server struct {
 	mutex     sync.Mutex
 	tickets   map[string]time.Time
 	scan      job
-	care      job // zadania z Maintenance
+	care      job // tasks from Maintenance
 	watch     *meter.Watch
 	storage   optimize.Storage
 	finder    optimize.Finder
 	speed     disks.Speed
 	queue     apps.Queue
 	updates   updates
-	play      job // jednorazowy pomiar FPS
+	play      job // a one-time FPS measurement
 	playStop  atomic.Bool
-	hunt      job // nagranie freeze'a
+	hunt      job // recording a freeze
 	huntStop  chan struct{}
 	huntMutex sync.Mutex
-	batch     job // programy instalowane przez proces administratora
+	batch     job // programs installed by the administrator process
 	fresh     *fresh.Runner
 	packing   packing
 
-	logMutex  sync.Mutex // dziennik systemu czyta naraz tylko jedno pytanie
+	logMutex  sync.Mutex // only one question reads the system log at a time
 	logGroups []eventlog.Group
 	logCut    bool
 	logDays   int
@@ -102,7 +102,7 @@ type Server struct {
 }
 
 func Listen(box *box.Box, desk Desk) (*Server, error) {
-	// Stały port pozwala oknu pamiętać ustawienia, ale gdy jest zajęty, wystarczy dowolny.
+	// A fixed port lets the window remember its settings, but when it is taken any other will do.
 	listener, err := net.Listen("tcp4", usualAddress)
 	if err != nil {
 		listener, err = net.Listen("tcp4", "127.0.0.1:0")
@@ -120,7 +120,7 @@ func Listen(box *box.Box, desk Desk) (*Server, error) {
 	return server, nil
 }
 
-// read odczytuje krótką odpowiedź okna. Długość jest ograniczona, bo okno nigdy nie wysyła niczego dużego.
+// read reads a short answer from the window. The length is limited, because the window never sends anything large.
 func read(w http.ResponseWriter, r *http.Request, value any) bool {
 	return readUpTo(w, r, maxRequest, value)
 }
@@ -133,7 +133,7 @@ func readUpTo(w http.ResponseWriter, r *http.Request, most int64, value any) boo
 	return true
 }
 
-// Serve działa do zamknięcia programu.
+// Serve works until the program closes.
 func (s *Server) Serve() error {
 	server := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
 	return server.Serve(s.listener)
@@ -265,7 +265,7 @@ func (s *Server) handler() http.Handler {
 
 	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(s.Port))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Obca strona mogłaby podszyć się pod ten adres własną nazwą domeny.
+		// A foreign page could pretend to be this address with its own domain name.
 		if r.Host != address {
 			http.Error(w, "invalid address", http.StatusMisdirectedRequest)
 			return
@@ -283,7 +283,7 @@ func (s *Server) handler() http.Handler {
 	})
 }
 
-// Ticket to jednorazowa wejściówka. Adres okna widać na liście procesów, więc nie może w nim być stałego hasła.
+// Ticket is a one-time pass. The window's address is visible on the list of processes, so it can't contain a permanent password.
 func (s *Server) Ticket() string {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -297,7 +297,7 @@ func (s *Server) Ticket() string {
 	return ticket
 }
 
-// Place dodaje do adresu wejścia widok, który ma się otworzyć.
+// Place adds to the entry address the view that should open.
 func Place(address, place string) string {
 	if place == "" {
 		return address
@@ -321,7 +321,7 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request) {
 
 var viewName = regexp.MustCompile(`^[a-z]+(/[a-z]+)?$`)
 
-// anchor przepuszcza tylko nazwę widoku, żeby adres wejścia nie mógł prowadzić nigdzie indziej.
+// anchor lets through only the name of a view, so that the entry address can't lead anywhere else.
 func anchor(place string) string {
 	if !viewName.MatchString(place) {
 		return ""

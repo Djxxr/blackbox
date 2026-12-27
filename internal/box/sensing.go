@@ -14,13 +14,13 @@ const (
 	sensorsEvery = 10 * time.Second
 	sensorsEco   = 30 * time.Second
 	sensorsHurry = 2 * time.Second
-	stale        = 90 * time.Second // starszy odczyt nie opisuje już teraźniejszości
-	hotInRow     = 6                // tyle gorących odczytów z rzędu warto zgłosić
+	stale        = 90 * time.Second // an older reading no longer describes the present
+	hotInRow     = 6                // this many hot readings in a row are worth reporting
 	heatSilence  = 3 * time.Hour
 	lineBuckets  = 120
 )
 
-// sense nagrywa czujniki. Robi to rzadziej niż pomiary, bo temperatura i napięcie zmieniają się wolniej.
+// sense records the sensors. It does so less often than samples, because temperature and voltage change more slowly.
 func (b *Box) sense(stop <-chan struct{}) {
 	reader := sensors.New()
 	failed := ""
@@ -72,14 +72,14 @@ func (b *Box) sense(stop <-chan struct{}) {
 		select {
 		case <-stop:
 			return
-		case <-b.wake: // użytkownik zmienił ustawienia albo chce sprawdzić jeszcze raz
+		case <-b.wake: // the user changed settings or wants to check again
 			reader.Wake()
 		case <-time.After(every):
 		}
 	}
 }
 
-// Wake każe odczytać czujniki od razu.
+// Wake makes the sensors be read right away.
 func (b *Box) Wake() {
 	select {
 	case b.wake <- struct{}{}:
@@ -87,7 +87,7 @@ func (b *Box) Wake() {
 	}
 }
 
-// Sensors zwraca ostatnie odczyty, o ile są świeże.
+// Sensors returns the last readings if they are fresh.
 func (b *Box) Sensors() ([]sensors.Reading, sensors.Source, time.Time) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -97,19 +97,19 @@ func (b *Box) Sensors() ([]sensors.Reading, sensors.Source, time.Time) {
 	return b.sensors, b.sensorSource, b.sensedAt
 }
 
-// Track to historia jednego czujnika.
+// Track is the history of one sensor.
 type Track struct {
 	sensors.Reading
 	ID    string     `json:"id"`
 	Min   float64    `json:"min"`
 	Max   float64    `json:"max"`
-	Line  []*float64 `json:"line"` // średnie z równych kawałków, null tam, gdzie nie było odczytu
+	Line  []*float64 `json:"line"` // averages of equal pieces, null where there was no reading
 	Last  int64      `json:"last"`
-	Limit float64    `json:"limit"` // temperatura graniczna, zero gdy nie ma progu
-	Rail  []float64  `json:"rail"`  // dopuszczalny zakres napięcia albo null
+	Limit float64    `json:"limit"` // limit temperature, zero when there is no threshold
+	Rail  []float64  `json:"rail"`  // allowed voltage range or null
 }
 
-// Tracks zbiera historię wszystkich czujników z podanego okresu.
+// Tracks gathers the history of all sensors from the given period.
 func (b *Box) Tracks(from, to int64) ([]Track, error) {
 	type sums struct {
 		sum   [lineBuckets]float64

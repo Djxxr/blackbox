@@ -9,14 +9,14 @@ import (
 	"blackbox/internal/disks"
 )
 
-// Usługa Blackbox Sensors czyta sprzęt jako administrator i wystawia same liczby w pamięci współdzielonej.
-// Reszta programu działa na zwykłym koncie i może tę pamięć tylko czytać.
+// The Blackbox Sensors service reads the hardware as administrator and publishes only numbers in shared memory.
+// The rest of the program runs on a standard account and can only read that memory.
 //
-// Układ: znacznik, wersja, licznik zmian, długość, czas i treść JSON. Nieparzysty licznik znaczy, że trwa zapis.
+// Layout: marker, version, change counter, length, time and JSON content. An odd counter means that a write is in progress.
 const (
 	SharedName = `Global\BlackboxSensors`
 	SharedSize = 64 << 10
-	Protocol   = 1 // rośnie, gdy zmienia się układ albo znaczenie danych
+	Protocol   = 1 // grows when the layout or the meaning of the data changes
 
 	sharedMark   = "BBXS"
 	sharedHeader = 32
@@ -24,17 +24,17 @@ const (
 	sharedTries  = 5
 )
 
-// Shared to treść, którą wystawia usługa.
+// Shared is the content the service publishes.
 type Shared struct {
 	Readings []Reading      `json:"readings"`
 	Chip     string         `json:"chip"`
 	Board    string         `json:"board"`
-	Problem  string         `json:"problem"` // czemu nie ma odczytów, zwykłym zdaniem
+	Problem  string         `json:"problem"` // why there are no readings, in an ordinary sentence
 	Disks    []disks.Health `json:"disks,omitempty"`
-	Version  string         `json:"version"` // wersja Blackboxa, z której pochodzi usługa
+	Version  string         `json:"version"` // the version of Blackbox the service comes from
 }
 
-// Encode zapisuje treść w podanej pamięci.
+// Encode writes the content into the given memory.
 func (s Shared) Encode(memory []byte, now time.Time) error {
 	content, err := json.Marshal(s)
 	if err != nil {
@@ -55,7 +55,7 @@ func (s Shared) Encode(memory []byte, now time.Time) error {
 	return nil
 }
 
-// decodeShared czyta kopię pamięci. Fałsz znaczy, że danych nie ma, są stare albo właśnie się zmieniają.
+// decodeShared reads a copy of the memory. False means that there is no data, it is old or it is changing right now.
 func decodeShared(memory []byte, now time.Time) (Shared, bool) {
 	var shared Shared
 	if len(memory) < sharedHeader || string(memory[:4]) != sharedMark {
@@ -70,7 +70,7 @@ func decodeShared(memory []byte, now time.Time) (Shared, bool) {
 	return shared, json.Unmarshal(memory[sharedHeader:sharedHeader+length], &shared) == nil
 }
 
-// ReadShared zwraca to, co ostatnio wystawiła usługa.
+// ReadShared returns what the service published last.
 func ReadShared() (Shared, bool) {
 	for range sharedTries {
 		first := readMapping(SharedName, SharedSize)
@@ -79,7 +79,7 @@ func ReadShared() (Shared, bool) {
 		}
 		second := readMapping(SharedName, sharedHeader)
 		if len(second) < sharedHeader || string(first[8:12]) != string(second[8:12]) {
-			continue // zapis trafił w środek czytania
+			continue // a write hit the middle of reading
 		}
 		if shared, ok := decodeShared(first, time.Now()); ok {
 			return shared, true

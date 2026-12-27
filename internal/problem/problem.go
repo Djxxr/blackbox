@@ -1,4 +1,4 @@
-// Package problem zapisuje kłopoty z odczytem do dziennika programu, każdy tylko raz.
+// Package problem writes trouble with reading to the program's log, each one only once.
 package problem
 
 import (

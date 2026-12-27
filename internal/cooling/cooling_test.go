@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// bench to udawany komputer: wentylatory mają bezwładność i próg ruszenia, a temperatura reaguje na chłodzenie.
+// bench is a fake computer: fans have inertia and a starting threshold, and the temperature reacts to cooling.
 type bench struct {
 	temps    map[string]float64
 	duty     map[string]float64
@@ -19,7 +19,7 @@ type bench struct {
 	bios     bool
 	broken   error
 	noRelese error
-	foreign  bool // inny program nadpisuje prędkość
+	foreign  bool // another program overwrites the speed
 	boom     bool
 	writes   int
 }
@@ -71,7 +71,7 @@ func (b *bench) physics() {
 		target := duty * 18
 		limit := b.stall[id]
 		if b.rpm[id] == 0 {
-			limit *= 1.5 // żeby ruszyć, trzeba więcej niż żeby się kręcić
+			limit *= 1.5 // starting takes more than keeping on spinning
 		}
 		if duty < limit || b.stuck[id] {
 			target = 0
@@ -151,7 +151,7 @@ func TestNothingIsWrittenBeforeEnable(t *testing.T) {
 func TestLimitsHoldInEveryProfile(t *testing.T) {
 	board, c, _, run := begin(t)
 	enable(t, c, func(config *Config) {
-		for i := range config.Fans { // najgorsze krzywe, jakie da się narysować
+		for i := range config.Fans { // the worst curves that can be drawn
 			for _, profile := range Profiles {
 				config.Fans[i].Curves[profile] = []Point{{20, 0}, {110, 0}}
 			}
@@ -179,7 +179,7 @@ func TestOneHotReadingIsEnoughForFullSpeed(t *testing.T) {
 	board, c, _, run := begin(t)
 	enable(t, c, nil)
 	run(30)
-	board.temps["gpu"] = 91 // CPU jest chłodny, a wentylator CPU i tak rusza
+	board.temps["gpu"] = 91 // the CPU is cool, and the CPU fan starts anyway
 	run(1)
 	if board.duty["t:cpu"] != 100 || board.duty["t:case"] != 100 {
 		t.Error(board.duty)
@@ -358,7 +358,7 @@ func TestSpeedDoesNotJump(t *testing.T) {
 	last, turns, direction := 0.0, 0, 0
 	for i := range 3600 {
 		at = at.Add(time.Second)
-		degrees := 55 + 9*rand.Float64()*float64(i%3) // szarpany odczyt, jak na Ryzenie
+		degrees := 55 + 9*rand.Float64()*float64(i%3) // a jumpy reading, like on a Ryzen
 		speed := engine.Next(fan, Normal, map[string]float64{"cpu": degrees}, at)
 		if i > 60 {
 			if math.Abs(speed-last) > rampUp {
@@ -430,7 +430,7 @@ func TestReplayCountsWhatIsHeard(t *testing.T) {
 	fan := Fresh(Channel{ID: "t:cpu", Role: RoleCPU})
 	at := time.Unix(1_800_000_000, 0)
 	var samples []Sample
-	for i := range 720 { // dwie godziny, co 10 minut krótkie obciążenie
+	for i := range 720 { // two hours, with a short load every 10 minutes
 		degrees := 42.0
 		if i%60 < 18 {
 			degrees = 74

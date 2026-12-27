@@ -6,7 +6,7 @@ import (
 	"blackbox/internal/stress"
 )
 
-// System, Network i Stability: skąd biorą się lagi i czy komputer wytrzymuje obciążenie.
+// System, Network and Stability: where lags come from and whether the computer can take the load.
 
 func (s *Server) network(w http.ResponseWriter, r *http.Request) {
 	if from, to, ok := span(w, r); ok {
@@ -20,7 +20,7 @@ func (s *Server) connections(w http.ResponseWriter, _ *http.Request) {
 	reply(w, result, err)
 }
 
-// tested to wynik testu razem z wyjaśnieniem.
+// tested is the result of a test together with its explanation.
 type tested struct {
 	stress.Result
 	Verdict stress.Verdict `json:"verdict"`

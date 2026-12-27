@@ -11,7 +11,7 @@ import (
 
 const disksEvery = 6 * time.Hour
 
-// watchDisks czyta dyski kilka razy na dobę. Pełny SMART daje usługa Sensors, a bez niej tylko to, co wolno zwykłemu kontu.
+// watchDisks reads the disks a few times a day. Full SMART comes from the Sensors service, without it only what a standard account may see.
 func (b *Box) watchDisks() {
 	if !b.settings.Get().Sensors {
 		return
@@ -23,7 +23,7 @@ func (b *Box) watchDisks() {
 	b.warnDisks(notes)
 }
 
-// RefreshDisks działa na życzenie okna.
+// RefreshDisks works when the window asks.
 func (b *Box) RefreshDisks() { b.watchDisks() }
 
 func (b *Box) noteDisks(list []disks.Health) { b.warnDisks(b.Disks.Add(list, time.Now())) }
@@ -34,7 +34,7 @@ func (b *Box) warnDisks(notes []disks.Note) {
 	}
 }
 
-// deepHealth bierze odczyt prosto z dysków, a gdzie któryś nic nie powiedział, to, co wie o nim Windows albo smartctl.
+// deepHealth takes the reading straight from the disks, and where one said nothing, what Windows or smartctl knows about it.
 func deepHealth(report deep.Report) []disks.Health {
 	list := report.Health
 	if len(list) == 0 {

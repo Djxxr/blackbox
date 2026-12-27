@@ -20,8 +20,8 @@ func directory(call *syscall.LazyProc) string {
 	return syscall.UTF16ToString(path[:])
 }
 
-// Pełne ścieżki do system32 są konieczne: proces działa z prawami administratora,
-// więc nie może szukać narzędzi w katalogach, do których pisze zwykłe konto.
+// Full paths to system32 are necessary: the process has administrator rights,
+// so it can't look for tools in folders a standard account writes to.
 func jobs() []Job {
 	system := directory(getSystemDirectory)
 	drive := filepath.VolumeName(directory(getWindowsDirectory))
@@ -80,8 +80,8 @@ func jobs() []Job {
 
 var clean = regexp.MustCompile(`(?i)did not find any integrity violations|nie znalaz\S+ (żadnych )?narusze`)
 
-// integrity mówi tylko o dobrym wyniku. sfc pisze w języku systemu, a jego kody nie są nigdzie opisane,
-// więc przy każdym innym wyniku okno pokazuje po prostu to, co napisał.
+// integrity speaks only of a good result. sfc writes in the language of the system, and its codes aren't described anywhere,
+// so with any other result the window simply shows what it wrote.
 func integrity(_ int, text string) string {
 	if clean.MatchString(text) {
 		return "Windows files are intact."

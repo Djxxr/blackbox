@@ -1,4 +1,4 @@
-// Check: co na tym komputerze naprawdę warto poprawić, a co jest w porządku.
+// Check: what is really worth improving on this computer, and what is fine.
 
 import { ask, button, group, make, plural, send } from "./words.js";
 

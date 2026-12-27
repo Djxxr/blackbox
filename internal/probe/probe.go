@@ -1,9 +1,9 @@
-// Package probe czyta z rejestrów temperaturę procesora oraz napięcia, wentylatory i temperatury płyty.
+// Package probe reads from registers the temperature of the processor and the voltages, fans and temperatures of the board.
 //
-// Nie zna sterownika: dostaje Hardware, więc całość da się sprawdzić na udawanym sprzęcie. Układom na płycie
-// zapisuje tylko to, bez czego nie da się czytać: numer rejestru, numer banku i zdjęcie blokady odczytu.
-// Napięć ani zegarów nie zmienia i nie ma tu żadnej funkcji, która by to umiała. Prędkość wentylatorów zmienia tylko Drive
-// z pliku drive.go, na znanych płytach i wyłącznie na polecenie pakietu cooling.
+// It doesn't know the driver: it gets Hardware, so everything can be checked on fake hardware. To the chips on the board
+// it writes only what reading is impossible without: the register number, the bank number and the read unlock.
+// It doesn't change voltages or clocks, and there is no function here that could. The speed of fans is changed only by Drive
+// from drive.go, on known boards and only when package cooling asks.
 package probe
 
 import (
@@ -16,27 +16,27 @@ import (
 type Bus int
 
 const (
-	ISA Bus = iota // układ czujników na płycie
-	PCI            // rejestry procesora AMD
+	ISA Bus = iota // the sensor chip on the board
+	PCI            // registers of an AMD processor
 )
 
-// Hardware to dostęp do sprzętu, który daje sterownik.
+// Hardware is the access to hardware that the driver gives.
 type Hardware interface {
-	// Exclusive wykonuje `do`, gdy żaden inny program monitorujący nie używa tej samej magistrali.
+	// Exclusive does `do` when no other monitoring program uses the same bus.
 	Exclusive(bus Bus, do func()) bool
-	Slot(slot int) error // wybiera gniazdo układu: 0 to porty 2E i 2F, a 1 to 4E i 4F
-	Allow() error        // pozwala czytać porty, które układ sam zadeklarował
+	Slot(slot int) error // chooses the socket of the chip: 0 is ports 2E and 2F, 1 is 4E and 4F
+	Allow() error        // allows reading the ports the chip itself declared
 	In(port uint16) (byte, error)
 	Out(port uint16, value byte) error
 	MSR(register uint32) (uint64, error)
 	SMN(address uint32) (uint32, error)
 }
 
-// Identity to nazwy z BIOS-u i procesora. Od nich zależy, co znaczy które wejście układu.
+// Identity is the names from the BIOS and the processor. They decide what each input of the chip means.
 type Identity struct {
 	Vendor string // AuthenticAMD albo GenuineIntel
 	CPU    string
-	Maker  string // producent płyty
+	Maker  string // manufacturer of the board
 	Board  string
 }
 
@@ -48,13 +48,13 @@ type Probe struct {
 	energy   energy
 }
 
-const searchAgain = 5 * time.Minute // nieznany układ nie zmieni się w znany co kilka sekund
+const searchAgain = 5 * time.Minute // an unknown chip won't turn into a known one every few seconds
 
 func New(hardware Hardware, identity Identity) *Probe {
 	return &Probe{hardware: hardware, identity: identity}
 }
 
-// Chip podaje nazwę rozpoznanego układu czujników albo pusty tekst.
+// Chip gives the name of the recognized sensor chip or empty text.
 func (p *Probe) Chip() string {
 	if p.chip == nil {
 		return ""
@@ -62,7 +62,7 @@ func (p *Probe) Chip() string {
 	return p.chip.name()
 }
 
-// Read zwraca wszystko, co udało się odczytać.
+// Read returns everything that could be read.
 func (p *Probe) Read(now time.Time) []sensors.Reading {
 	readings := p.processor(now)
 	p.hardware.Exclusive(ISA, func() {
@@ -74,7 +74,7 @@ func (p *Probe) Read(now time.Time) []sensors.Reading {
 			return
 		}
 		raw, ok := p.chip.read()
-		if !ok { // po uśpieniu układ potrafi wrócić z założoną blokadą, więc trzeba go znaleźć od nowa
+		if !ok { // after sleep the chip may come back locked, so it has to be found anew
 			p.chip, p.searched = nil, time.Time{}
 			return
 		}
@@ -83,15 +83,15 @@ func (p *Probe) Read(now time.Time) []sensors.Reading {
 	return readings
 }
 
-// raw to odczyty według numerów wejść układu. Klucz to numer, którego używa też tabela płyt.
+// raw is readings by the numbers of the chip's inputs. The key is the number the board table uses too.
 type raw struct {
 	volts, degrees, turns map[int]float64
 }
 
 func newRaw() raw { return raw{map[int]float64{}, map[int]float64{}, map[int]float64{}} }
 
-// name zamienia numery wejść na nazwy z tabeli płyt. Bez opisu płyty zostają tylko wejścia,
-// które każdy producent podłącza tak samo, a napięcia o nieznanym przeliczniku są pomijane.
+// name turns input numbers into names from the board table. Without a description of the board only those inputs stay
+// that every manufacturer connects the same way, and voltages with an unknown scale are skipped.
 func (p *Probe) name(raw raw) []sensors.Reading {
 	layout, known := boards()[strings.ToUpper(p.identity.Board)]
 	if !known {
@@ -114,12 +114,12 @@ func (p *Probe) name(raw raw) []sensors.Reading {
 	return readings
 }
 
-// believable odrzuca główne linie zasilacza z liczbami, przy których komputer by nie działał.
-// To znak złego przelicznika, a nie awarii.
+// believable rejects the main lines of the power supply with numbers at which the computer wouldn't work.
+// That is a sign of a wrong scale, not of a fault.
 func believable(reading sensors.Reading) bool {
 	limits := map[string][2]float64{"+12V": {9, 15}, "+5V": {3.75, 6.25}, "+3.3V": {2.5, 4.1}}
 	if limit, main := limits[reading.Name]; main && reading.Kind == sensors.Voltage {
 		return reading.Value > limit[0] && reading.Value < limit[1]
 	}
-	return reading.Kind != sensors.Fan || reading.Value > 0 // zero obrotów to zwykle puste złącze
+	return reading.Kind != sensors.Fan || reading.Value > 0 // zero RPM is usually an empty header
 }

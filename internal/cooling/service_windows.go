@@ -17,7 +17,7 @@ import (
 
 const (
 	pipePath  = `\\.\pipe\BlackboxCooling`
-	userValue = "User" // SID konta, które włączyło sterowanie
+	userValue = "User" // SID of the account that turned control on
 	markValue = "Driving"
 	failure   = "Failure"
 
@@ -44,12 +44,12 @@ var (
 	sidShape       = regexp.MustCompile(`^S-1-(5-21|12-1)(-\d{1,10}){4}$`)
 )
 
-// Status mówi, czy usługa jest i czy działa.
+// Status says whether the service exists and whether it is running.
 func Status() service.Status { return definition.Status() }
 
 func LastFailure() string { return definition.Remembered(failure) }
 
-// User podaje SID tego konta. Tylko ono dostanie dostęp do usługi.
+// User gives the SID of this account. Only it will get access to the service.
 func User() (string, error) {
 	var token syscall.Token
 	process, _ := syscall.GetCurrentProcess()
@@ -64,7 +64,7 @@ func User() (string, error) {
 	return user.User.Sid.String()
 }
 
-// Command działa jako administrator.
+// Command runs as administrator.
 func Command(name string, arguments []string) error {
 	definition.Forget(failure)
 	err := command(name, arguments)
@@ -89,7 +89,7 @@ func command(name string, arguments []string) error {
 	return definition.Install()
 }
 
-// Serve działa jako usługa.
+// Serve runs as a service.
 func Serve(version string) error {
 	directory, err := service.Folder()
 	if err != nil {
@@ -125,7 +125,7 @@ func Serve(version string) error {
 	}, func(stop <-chan struct{}) error { return h.serve(version, stop) }, func(err error) { h.log(err.Error()) })
 }
 
-// Guard to proces strażnika. Rodzicem jest usługa i tylko ją wolno mu zakończyć.
+// Guard is the guard process. Its parent is the service, and that is the only thing it may end.
 func Guard() error {
 	parent, err := syscall.OpenProcess(processKill|syscall.SYNCHRONIZE, false, uint32(os.Getppid()))
 	if err != nil {
@@ -149,7 +149,7 @@ func (p pipe) Read(into []byte) (int, error) {
 func (p pipe) Write(from []byte) (int, error) { return syscall.Write(p.handle, from) }
 func (p pipe) Close() error                   { return syscall.CloseHandle(p.handle) }
 
-// listen wystawia potok, do którego ma dostęp system i jedno konto. Połączenia z sieci są odrzucane.
+// listen exposes a pipe that only the system and one account can reach. Connections from the network are rejected.
 func listen(serve func(readWriter)) (func(), error) {
 	user := definition.Remembered(userValue)
 	if !sidShape.MatchString(user) {
@@ -167,7 +167,7 @@ func listen(serve func(readWriter)) (func(), error) {
 		}
 		return syscall.Handle(handle), nil
 	}
-	handle, err := open(pipeFirst) // pierwszy albo wcale, więc nikt nie podstawi wcześniej własnego potoku
+	handle, err := open(pipeFirst) // first or not at all, so nobody can put up their own pipe earlier
 	if err != nil {
 		free()
 		return nil, fmt.Errorf("control pipe: %w", err)
@@ -187,7 +187,7 @@ func listen(serve func(readWriter)) (func(), error) {
 			}
 			handle = next
 			go func() {
-				done := time.AfterFunc(talkLimit, func() { disconnectPipe.Call(uintptr(busy)) }) // milczący klient nie zajmie miejsca na zawsze
+				done := time.AfterFunc(talkLimit, func() { disconnectPipe.Call(uintptr(busy)) }) // a silent client won't take the place forever
 				serve(pipe{busy})
 				syscall.FlushFileBuffers(busy)
 				done.Stop()
@@ -196,13 +196,13 @@ func listen(serve func(readWriter)) (func(), error) {
 			}()
 		}
 	}()
-	return func() {}, nil // potok znika razem z procesem usługi
+	return func() {}, nil // the pipe disappears together with the service process
 }
 
 func dial() (io.ReadWriteCloser, error) {
 	name, _ := syscall.UTF16PtrFromString(pipePath)
 	for deadline := time.Now().Add(time.Second); ; time.Sleep(30 * time.Millisecond) {
-		const anonymous = 0x00100000 // usługa nie może działać w imieniu tego konta
+		const anonymous = 0x00100000 // the service can't act on behalf of this account
 		handle, err := syscall.CreateFile(name, syscall.GENERIC_READ|syscall.GENERIC_WRITE, 0, nil, syscall.OPEN_EXISTING, anonymous, 0)
 		if err == nil {
 			return pipe{handle}, nil

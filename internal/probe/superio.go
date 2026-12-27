@@ -5,11 +5,11 @@ import (
 	"strings"
 )
 
-// chip to rozpoznany układ czujników. Fałsz z read znaczy, że układ przestał odpowiadać sensownie.
+// chip is a recognized sensor chip. False from read means that the chip stopped answering sensibly.
 type chip interface {
 	name() string
 	read() (raw, bool)
-	usual() layout // wejścia, które na każdej płycie znaczą to samo
+	usual() layout // inputs that mean the same on every board
 }
 
 const (
@@ -22,7 +22,7 @@ const (
 	lockBit       = 0x10
 )
 
-// config to rejestry konfiguracji układu, dostępne tylko między wejściem i wyjściem.
+// config is the configuration registers of the chip, available only between entering and leaving.
 type config struct {
 	hardware Hardware
 	port     uint16
@@ -51,7 +51,7 @@ func (c *config) word(register byte) uint16 {
 	return uint16(c.get(register))<<8 | uint16(c.get(register+1))
 }
 
-// base zwraca adres czujników, czytany dwa razy, bo błędny adres prowadziłby do cudzych portów.
+// base returns the address of the sensors, read twice, because a wrong address would lead to someone else's ports.
 func (c *config) base(device byte) (uint16, bool) {
 	c.set(deviceSelect, device)
 	first, second := c.word(baseAddress), c.word(baseAddress)
@@ -60,7 +60,7 @@ func (c *config) base(device byte) (uint16, bool) {
 
 func (p *Probe) find() chip {
 	for slot, port := range []uint16{0x2e, 0x4e} {
-		// Drugi układ ITE na płytach Gigabyte potrafi się zawiesić od samego szukania.
+		// The second ITE chip on Gigabyte boards may hang from the search itself.
 		if slot == 1 && strings.HasPrefix(p.identity.Maker, "Gigabyte") {
 			break
 		}

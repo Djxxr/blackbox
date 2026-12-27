@@ -2,7 +2,7 @@ package helper
 
 import "errors"
 
-// Na Linuksie czujniki podaje jądro, więc nie ma czego instalować.
+// On Linux the kernel gives the sensors, so there is nothing to install.
 
 var errLinux = errors.New("the driver isn't needed on Linux")
 

@@ -58,7 +58,7 @@ func serve(t *testing.T) (*Server, string) {
 	go server.Serve()
 	t.Cleanup(func() {
 		server.listener.Close()
-		http.DefaultClient.CloseIdleConnections() // następny test dostanie ten sam port
+		http.DefaultClient.CloseIdleConnections() // the next test will get the same port
 	})
 	return server, "http://127.0.0.1:" + strconv.Itoa(server.Port)
 }
@@ -98,7 +98,7 @@ func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 	if code, _ := get(t, stranger, address+"/enter?ticket="+ticket, nil); code != http.StatusForbidden {
 		t.Fatal("bilet zadziałał drugi raz")
 	}
-	// Strona z internetu, która podmieniła swój adres na 127.0.0.1.
+	// A page from the internet that swapped its address for 127.0.0.1.
 	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Host = "zla.strona:" + strconv.Itoa(server.Port) }); code == 200 {
 		t.Fatal("wpuszczono cudzy adres")
 	}
@@ -112,7 +112,7 @@ func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 	}
 }
 
-// Świeży Blackbox nie ma jeszcze nic. Okno dostaje wtedy puste listy, bo na null przestałoby rysować.
+// A fresh Blackbox has nothing yet. The window then gets empty lists, because on null it would stop drawing.
 func TestEmptyBoxAnswersWithEmptyLists(t *testing.T) {
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
@@ -212,7 +212,7 @@ func TestDeepScanNeedsConsentAndItsOwnToken(t *testing.T) {
 	}
 }
 
-// Cała droga: okno prosi, proces „administratora” czyta i oddaje wynik.
+// The whole way: the window asks, the "administrator" process reads and returns the result.
 func TestDeepScanEndToEnd(t *testing.T) {
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
@@ -235,7 +235,7 @@ func TestDeepScanEndToEnd(t *testing.T) {
 	}
 }
 
-// Cała droga zadania z Maintenance: jedno naraz, znak życia i wynik tylko z właściwym tokenem.
+// The whole way of a Maintenance task: one at a time, a sign of life, and a result only with the right token.
 func TestMaintenanceEndToEnd(t *testing.T) {
 	jobs := maintain.Jobs()
 	if len(jobs) == 0 {

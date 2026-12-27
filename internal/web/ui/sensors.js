@@ -1,4 +1,4 @@
-// Sensors: temperatury, napięcia, wentylatory i pobór mocy, na żywo i z ostatnich godzin.
+// Sensors: temperatures, voltages, fans and power draw, live and from the last hours.
 
 import { driverCard } from "./driver.js";
 import { technical } from "./look.js";
@@ -31,7 +31,7 @@ let card = null;
 export const amount = ({ kind, value }) => UNITS[kind](value);
 export const label = ({ name }) => NAMES[name] ?? name;
 
-/** Najgorętszy odczyt części, bez hot spotów, które z natury są wyższe. */
+/** The hottest reading of a part, without hot spots, which are higher by nature. */
 export function warmest(readings, part) {
   const found = readings.filter((reading) => reading.part === part && reading.kind === "temperature" && !/hot ?spot|memory/i.test(reading.name));
   return found.length ? Math.max(...found.map(({ value }) => value)) : 0;
@@ -81,7 +81,7 @@ function render({ tracks, live, source, native, on }, say, place, again) {
   const parts = [];
   if (!on) parts.push(offNote());
   else if (!native && source === "") {
-    card ??= guide(again); // karta ma własny stan, więc odświeżanie czujników jej nie rysuje od nowa
+    card ??= guide(again); // the card has its own state, so refreshing the sensors doesn't draw it anew
     parts.push(card);
   }
   const devices = Object.groupBy(tracks, ({ part, device }) => `${part}\u0000${device}`);
@@ -123,7 +123,7 @@ function row(track, value) {
   return line;
 }
 
-/** Mały przebieg. Skala obejmuje cały zakres, ale drobne drgania nie udają gór. */
+/** A small trace. The scale covers the whole range, but tiny tremors don't pretend to be mountains. */
 function spark({ line, min, max, kind }) {
   const space = "http://www.w3.org/2000/svg";
   const picture = document.createElementNS(space, "svg");
@@ -142,7 +142,7 @@ function spark({ line, min, max, kind }) {
     }
     const [x, y] = [(i / (line.length - 1)) * WIDE, HIGH - 3 - ((value - bottom) / span) * (HIGH - 6)];
     path += `${open ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    if (!open && line[i + 1] == null) path += "h2"; // samotny punkt też musi być widać
+    if (!open && line[i + 1] == null) path += "h2"; // a lone point has to be visible too
     open = true;
   }
   const trace = document.createElementNS(space, "path");
@@ -159,7 +159,7 @@ function offNote() {
   return note;
 }
 
-/** Windows nie daje tych liczb zwykłym programom, więc trzeba uczciwie powiedzieć dlaczego i co z tym zrobić. */
+/** Windows doesn't give these numbers to ordinary programs, so it has to be said honestly why, and what to do about it. */
 function guide(again) {
   const box = make("article", "", "guide");
   box.append(make("h2", "CPU, voltages and fans are missing"), driverCard(() => setTimeout(() => again().catch(() => {}), 1500)));

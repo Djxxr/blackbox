@@ -7,16 +7,16 @@ import (
 	"time"
 )
 
-// ID wskazuje jeden proces. Sam numer nie wystarczy, bo system rozdaje te same numery od nowa.
+// ID points to one process. The number alone isn't enough, because the system hands out the same numbers again.
 type ID struct {
 	PID   uint32 `json:"pid"`
 	Start uint64 `json:"start"`
 }
 
-// Group to program ze wszystkimi swoimi procesami.
+// Group is a program with all its processes.
 type Group struct {
 	Name string `json:"name"`
-	CPU  uint16 `json:"cpu"`  // promile całego procesora
+	CPU  uint16 `json:"cpu"`  // per mille of the whole processor
 	Mem  uint32 `json:"mem"`  // MB
 	Disk uint32 `json:"disk"` // KB/s
 	IDs  []ID   `json:"-"`
@@ -24,7 +24,7 @@ type Group struct {
 
 const firstLook = 500 * time.Millisecond
 
-// Watch liczy zużycie wszystkich programów na żądanie. Działa tylko wtedy, gdy ktoś patrzy na listę.
+// Watch counts the use of all programs on request. It works only while someone looks at the list.
 type Watch struct {
 	mutex    sync.Mutex
 	source   *source
@@ -84,7 +84,7 @@ func gather(before, after reading, elapsed time.Duration) []Group {
 	return groups
 }
 
-// Running szuka wśród ostatnio zmierzonych procesów tych o podanych nazwach.
+// Running looks among the processes measured last for those with the given names.
 func (m *Meter) Running(names map[string]bool) map[string][]ID {
 	found := map[string][]ID{}
 	if m.previous == nil {
@@ -98,7 +98,7 @@ func (m *Meter) Running(names map[string]bool) map[string][]ID {
 	return found
 }
 
-// Names podaje nazwy działających procesów.
+// Names gives the names of running processes.
 func (w *Watch) Names() (map[uint32]string, error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()

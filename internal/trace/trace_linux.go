@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-// NeedsAdmin: PSI i stan procesów może czytać każde konto.
+// NeedsAdmin: any account may read PSI and the state of processes.
 const NeedsAdmin = false
 
 const beat = 10 * time.Millisecond
 
-// Run nagrywa przez podany czas albo do zamknięcia `stop`.
+// Run records for the given time or until `stop` is closed.
 func Run(length time.Duration, stop <-chan struct{}, progress func(percent int)) (Report, error) {
 	c := newCollector(time.Now())
 	total := func(name string) time.Duration { return pressure(content("/proc/pressure/" + name)) }
@@ -38,7 +38,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 			looked = now
 			c.blocked(waiting, now, gap)
 			for _, name := range []string{"io", "memory", "cpu"} {
-				if spent := total(name); spent-before[name] > gap/2 { // ponad połowę tej chwili coś stało
+				if spent := total(name); spent-before[name] > gap/2 { // something stood still for more than half of this moment
 					c.keep(event{now.Add(-gap), now, map[string]string{"io": "disk", "memory": "not enough RAM", "cpu": "no free CPU"}[name]})
 					before[name] = spent
 				} else {
@@ -61,7 +61,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 	return report, nil
 }
 
-// blocked szuka procesów w stanie D, czyli takich, które czekają na dysk i nie dają się nawet zamknąć.
+// blocked looks for processes in state D, that is those that wait for the disk and can't even be closed.
 func (c *collector) blocked(waiting map[string]time.Time, now time.Time, gap time.Duration) {
 	stats, _ := filepath.Glob("/proc/[0-9]*/stat")
 	seen := map[string]bool{}
@@ -96,7 +96,7 @@ func parseStat(text string) (name, state string) {
 	return text[from+1 : to], text[to+2 : to+3]
 }
 
-// pressure czyta „full … total=”, a dla CPU „some”, bo tam „full” zawsze jest zerem.
+// pressure reads "full … total=", and for the CPU "some", because there "full" is always zero.
 func pressure(text string) time.Duration {
 	var result time.Duration
 	for line := range strings.Lines(text) {

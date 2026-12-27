@@ -9,20 +9,20 @@ import (
 	"time"
 )
 
-// Komendy, z którymi Blackbox uruchamia sam siebie.
+// Commands with which Blackbox starts itself.
 const (
 	CommandInstall = "cooling-install"
 	CommandRemove  = "cooling-remove"
 	CommandService = "cooling-service"
 
 	configName = "cooling.json"
-	firstPause = 5 * time.Second // zaraz po starcie systemu sterowniki dopiero wstają
-	calmTime   = time.Minute     // tyle spokojnej pracy znaczy, że sterowanie nie wiesza komputera
+	firstPause = 5 * time.Second // right after the system starts, drivers are only getting up
+	calmTime   = time.Minute     // this much calm work means that control doesn't hang the computer
 	wakePause  = 4 * time.Second
 	boardAgain = 30 * time.Second
 )
 
-// Known mówi, czy to komenda procesu z prawami administratora.
+// Known says whether this is a command of a process with administrator rights.
 func Known(command string) bool { return command == CommandInstall || command == CommandRemove }
 
 func loadConfig(directory string) Config {
@@ -46,13 +46,13 @@ func saveConfig(directory string, config Config) error {
 	return os.Rename(path+".new", path)
 }
 
-// host to rzeczy, które różnią się między systemami.
+// host is what differs between systems.
 type host struct {
-	directory  string // zapisuje tu tylko administrator
+	directory  string // only the administrator writes here
 	program    string
 	listen     func(serve func(connection readWriter)) (func(), error)
-	mark       func(on bool) // ślad, że sterowanie trwa; przeżywa nagłe wyłączenie
-	marked     bool          // poprzednim razem ślad został
+	mark       func(on bool) // a trace that control is on; it survives a sudden power-off
+	marked     bool          // the trace was left last time
 	log        func(string)
 	controller chan *Controller
 }
@@ -62,7 +62,7 @@ type readWriter interface {
 	Write([]byte) (int, error)
 }
 
-// serve prowadzi usługę aż do zamknięcia `stop`.
+// serve runs the service until `stop` is closed.
 func (h *host) serve(version string, stop <-chan struct{}) error {
 	pause := func(length time.Duration) bool {
 		select {
@@ -76,7 +76,7 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 		return nil
 	}
 	board, err := openBoard()
-	for err != nil { // sterownik mógł jeszcze nie wstać
+	for err != nil { // the driver may not be up yet
 		h.log(err.Error())
 		if errors.Is(err, errNever) || !pause(boardAgain) {
 			return err
@@ -85,7 +85,7 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 	}
 	config := loadConfig(h.directory)
 	wanted := config.On
-	config.On = false // przejęcie sterowania idzie zawsze tą samą drogą co kliknięcie Enable
+	config.On = false // taking control always goes the same way as clicking Enable
 	controller := NewController(board, config)
 	controller.Version, controller.Log = version, h.log
 	controller.Keep = func(config Config) error { return saveConfig(h.directory, config) }
@@ -138,12 +138,12 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 	}
 }
 
-// Stand zostawia sterowanie BIOS-owi i mówi dlaczego. Ustawienia użytkownika się nie zmieniają.
+// Stand leaves control to the BIOS and says why. The user's settings don't change.
 func (c *Controller) Stand(problem string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.phase, c.problem = Halted, problem
 }
 
-// errNever znaczy, że czekanie nic nie da.
+// errNever means that waiting won't help.
 var errNever = errors.New("this hardware isn't supported")

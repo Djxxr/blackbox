@@ -1,4 +1,4 @@
-// Settings: jak nagrywać, co wolno czytać i co się z tym dzieje.
+// Settings: how to record, what may be read and what happens with it.
 
 import { driverCard } from "./driver.js";
 import { applyLook } from "./look.js";
@@ -213,7 +213,7 @@ function about(now) {
 
 let following = 0;
 
-/** Instalacja i nowe wersje. Każdy krok zaczyna kliknięcie. */
+/** Installing and new versions. Every step begins with a click. */
 async function installation(box) {
   clearTimeout(following);
   const { setup, version, available, fresh, notes, at, step, percent, failure } = await ask("setup");

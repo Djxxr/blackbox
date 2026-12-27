@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/diagnose"
 )
 
-// Verdict to wynik testu zwykłym językiem.
+// Verdict is the result of the test in plain language.
 type Verdict struct {
 	Title   string           `json:"title"`
 	Text    string           `json:"text"`
@@ -22,7 +22,7 @@ type Verdict struct {
 
 const (
 	hotCPU  = 90
-	sagging = 11.6 // V, norma kończy się na 11,4
+	sagging = 11.6 // V, the standard ends at 11.4
 )
 
 func (r Result) phase() Phase {
@@ -32,7 +32,7 @@ func (r Result) phase() Phase {
 	return Phase{}
 }
 
-// Where nazywa etap, na którym test się skończył.
+// Where names the stage at which the test ended.
 func (r Result) Where() string { return r.phase().Title }
 
 func (r Result) checked() []string {
@@ -203,7 +203,7 @@ func decimal(value float64, digits int) string {
 	return strconv.FormatFloat(value, 'f', digits, 64)
 }
 
-// thousands rozdziela tysiące twardą spacją.
+// thousands separates thousands with a hard space.
 func thousands(value int64) string {
 	text := strconv.FormatInt(value, 10)
 	for at := len(text) - 3; at > 0; at -= 3 {
@@ -220,5 +220,5 @@ func spell(length time.Duration) string {
 	return fmt.Sprintf("%d min %d s", seconds/60, seconds%60)
 }
 
-// Bad mówi, czy wynik świadczy o niestabilności.
+// Bad says whether the result points to instability.
 func (r Result) Bad() bool { return r.Outcome == Failed || r.Outcome == Crashed }

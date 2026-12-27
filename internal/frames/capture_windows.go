@@ -11,16 +11,16 @@ import (
 	"blackbox/internal/etw"
 )
 
-// Supported: Windows podaje klatki każdej gry.
+// Supported: Windows gives the frames of every game.
 const Supported = true
 
 const (
 	sessionName  = "Blackbox FPS"
 	presentStart = 42  // DXGI Present
-	presentMPO   = 55  // to samo na nowszej drodze
+	presentMPO   = 55  // the same on the newer path
 	present9     = 1   // Direct3D 9
-	presentInfo  = 184 // jądro grafiki, dla Vulkana i OpenGL
-	presentTest  = 1   // próba bez pokazania klatki
+	presentInfo  = 184 // the graphics kernel, for Vulkan and OpenGL
+	presentTest  = 1   // a try without showing the frame
 	keepFrames   = 4_000_000
 	lookEvery    = 3 * time.Second
 	endedAfter   = 8 * time.Second
@@ -35,16 +35,16 @@ var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 )
 
-// key to jedno okno jednej gry, bo program potrafi rysować w kilku naraz.
+// key is one window of one game, because a program may draw in several at once.
 type key struct {
 	process uint32
-	chain   uint64 // zero dla jądra i Direct3D 9
+	chain   uint64 // zero for the kernel and Direct3D 9
 	kernel  bool
 }
 
 type stream struct {
 	name    string
-	moments []int64 // tyknięcia
+	moments []int64 // ticks
 	last    time.Time
 }
 
@@ -82,8 +82,8 @@ func (c *counter) hear(event etw.Event) {
 	found.last = time.Now()
 }
 
-// take wyjmuje programy, które przestały rysować, albo wszystkie. Dla każdego zostaje najbogatszy strumień,
-// a ten z jądra tylko wtedy, gdy gra nie używa DXGI ani Direct3D 9.
+// take takes out programs that stopped drawing, or all of them. For each one the richest stream stays,
+// and the one from the kernel only when the game doesn't use DXGI or Direct3D 9.
 func (c *counter) take(all bool, clock etw.Clock) []*Session {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -123,7 +123,7 @@ func (c *counter) take(all bool, clock etw.Clock) []*Session {
 	return sessions
 }
 
-// Run słucha do zamknięcia `stop` i oddaje każdą skończoną grę. `alive` jest wołane co parę sekund, fałsz kończy pracę.
+// Run listens until `stop` is closed and hands over each finished game. `alive` is called every few seconds, false ends the work.
 func Run(stop <-chan struct{}, done func(*Session), alive func() bool) error {
 	clock := etw.NewClock()
 	counter := &counter{streams: map[key]*stream{}, name: processName}
@@ -157,7 +157,7 @@ func Run(stop <-chan struct{}, done func(*Session), alive func() bool) error {
 }
 
 func processName(id uint32) string {
-	handle, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, uintptr(id)) // sama nazwa, bez dostępu do pamięci gry
+	handle, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, uintptr(id)) // only the name, without access to the game's memory
 	if handle == 0 {
 		return ""
 	}
@@ -171,14 +171,14 @@ func processName(id uint32) string {
 	return full[strings.LastIndexByte(full, '\\')+1:]
 }
 
-// Denied mówi, czy błąd oznacza brak uprawnień.
+// Denied says whether the error means missing rights.
 func Denied(err error) bool { return err == etw.ErrDenied }
 
-const groupSID = "S-1-5-32-559" // Użytkownicy dzienników wydajności
+const groupSID = "S-1-5-32-559" // Performance Log Users
 
 var netapi = syscall.NewLazyDLL("netapi32.dll")
 
-// Allow dopisuje konto do grupy, której Windows pozwala słuchać takich zdarzeń bez administratora. Działa po ponownym zalogowaniu.
+// Allow adds the account to the group that Windows lets listen to such events without an administrator. It works after signing in again.
 func Allow(user string, on bool) error {
 	own, err := syscall.StringToSid(user)
 	if err != nil {
@@ -188,7 +188,7 @@ func Allow(user string, on bool) error {
 	if err != nil {
 		return err
 	}
-	name, _, _, err := group.LookupAccount("") // nazwa grupy zależy od języka Windowsa
+	name, _, _, err := group.LookupAccount("") // the name of the group depends on the language of Windows
 	if err != nil {
 		return err
 	}

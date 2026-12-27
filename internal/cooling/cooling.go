@@ -1,8 +1,8 @@
 // Package cooling steruje wentylatorami i pompami.
 //
-// Kolejność ważności jest stała: najpierw bezpieczeństwo, potem cisza. Gorący albo milczący czujnik znaczy pełną prędkość,
-// a błąd, zawieszenie, uśpienie i zamknięcie oddają sterowanie BIOS-owi. Pilnuje tego osobny proces (guard).
-// Ten sam silnik liczy podgląd krzywej na nagranych temperaturach, więc podgląd nie może obiecać czegoś innego niż sterowanie.
+// The order of importance is fixed: safety first, then silence. A hot or silent sensor means full speed,
+// and an error, a hang, sleep and closing hand control back to the BIOS. A separate process (guard) watches over this.
+// The same engine computes the preview of a curve on recorded temperatures, so the preview can't promise something else than the control does.
 package cooling
 
 import (
@@ -38,34 +38,34 @@ const (
 var Profiles = []Profile{Silent, Normal, Gaming}
 
 const (
-	PumpFloor = 70 // procent; pompa na wolnych obrotach chłodzi gorzej i głośniej, więc nie ma czego oszczędzać
+	PumpFloor = 70 // percent; a slow pump cools worse and louder, so there is nothing to save
 	CPUFloor  = 20
-	HotFrom   = 80.0 // °C, od tej nic nie może stać, a pomiary są przerywane
-	HotFull   = 90.0 // °C, od tej jest pełna prędkość
-	hotLeast  = 60   // procent przy HotFrom
-	warmFrom  = 70.0 // °C, minimum narasta stopniowo, bo próg z uskokiem kazałby wentylatorowi skakać wokół niego
+	HotFrom   = 80.0 // °C, from here nothing may stand still and measuring is stopped
+	HotFull   = 90.0 // °C, from here it is full speed
+	hotLeast  = 60   // percent at HotFrom
+	warmFrom  = 70.0 // °C, the minimum rises gradually, because a step would make the fan jump around it
 	warmLeast = 20
 
-	hysteresis  = 3.0 // °C, o tyle musi spaść temperatura, żeby wentylator zwolnił
-	riseTime    = 4.0 // sekundy, w których wygładza się wzrost temperatury
+	hysteresis  = 3.0 // °C, the temperature has to drop by this much for the fan to slow down
+	riseTime    = 4.0 // seconds over which a rise in temperature is smoothed
 	fallTime    = 12.0
-	rampUp      = 8.0 // procent na sekundę
+	rampUp      = 8.0 // percent per second
 	rampDown    = 2.0
-	kickTime    = 2 * time.Second // tyle trwa mocniejsze ruszenie z miejsca
+	kickTime    = 2 * time.Second // the stronger kick at the start lasts this long
 	kickMore    = 15
-	Audible     = 5 // zmiana o tyle procent jest już słyszalna
+	Audible     = 5 // a change of this many percent can already be heard
 	mostPoints  = 12
 	mostSources = 6
 	mostFans    = 24
 )
 
-// Point to punkt krzywej: przy jakiej temperaturze jaka prędkość.
+// Point is a point of the curve: what speed at what temperature.
 type Point struct {
 	T float64 `json:"t"` // °C
-	P float64 `json:"p"` // procent
+	P float64 `json:"p"` // percent
 }
 
-// Mix mówi, co zrobić z kilkoma czujnikami.
+// Mix says what to do with several sensors.
 type Mix string
 
 const (
@@ -73,26 +73,26 @@ const (
 	Average Mix = "mean"
 )
 
-// Fan to ustawienia jednego złącza.
+// Fan is the settings of one header.
 type Fan struct {
 	ID          string              `json:"id"`
 	Name        string              `json:"name"`
 	Role        Role                `json:"role"`
-	On          bool                `json:"on"` // Blackbox steruje tylko tymi, resztą nadal BIOS
+	On          bool                `json:"on"` // Blackbox controls only these, the BIOS still controls the rest
 	Sources     []string            `json:"sources"`
 	Mix         Mix                 `json:"mix"`
 	Curves      map[Profile][]Point `json:"curves"`
-	MayStop     bool                `json:"mayStop"` // wolno mu stanąć na chłodnym komputerze; nigdy CPU ani pompa
+	MayStop     bool                `json:"mayStop"` // may stop on a cool computer; never the CPU or the pump
 	Calibration *Calibration        `json:"calibration"`
 }
 
-// Calibration to zmierzone możliwości wentylatora.
+// Calibration is what the fan was measured to be capable of.
 type Calibration struct {
 	At    time.Time `json:"at"`
-	Steps []Step    `json:"steps"` // od najwolniejszego
-	Start int       `json:"start"` // od ilu procent rusza z miejsca
-	Stall int       `json:"stall"` // przy ilu procentach staje, zero gdy nie stanął
-	Most  int       `json:"most"`  // najwyższe RPM
+	Steps []Step    `json:"steps"` // from the slowest
+	Start int       `json:"start"` // the percentage at which it starts
+	Stall int       `json:"stall"` // the percentage at which it stalls, zero when it didn't
+	Most  int       `json:"most"`  // highest RPM
 }
 
 type Step struct {
@@ -100,12 +100,12 @@ type Step struct {
 	RPM int `json:"rpm"`
 }
 
-// Config to wszystko, co wybiera użytkownik.
+// Config is everything the user chooses.
 type Config struct {
 	On      bool               `json:"on"`
 	Profile Profile            `json:"profile"`
 	Fans    []Fan              `json:"fans"`
-	Games   map[string]Profile `json:"games"` // plik programu → profil na czas jego działania
+	Games   map[string]Profile `json:"games"` // program file → profile while it runs
 }
 
 var (
@@ -114,7 +114,7 @@ var (
 	gameName = regexp.MustCompile(`^[^\x00-\x1f/\\]{1,120}$`)
 )
 
-// Check odrzuca ustawienia, których nie wolno użyć. Wywołuje go okno, ale liczy się to, że wywołuje go też usługa.
+// Check rejects settings that must not be used. The window calls it, but what counts is that the service calls it too.
 func (c Config) Check() error {
 	if !slices.Contains(Profiles, c.Profile) {
 		return errors.New("unknown profile")
@@ -159,7 +159,7 @@ func (f Fan) check() error {
 			return errors.New("a curve needs 2 to 12 points")
 		}
 		for i, point := range curve {
-			if !(point.T >= 0 && point.T <= 110 && point.P >= 0 && point.P <= 100) { // tak odpada też NaN
+			if !(point.T >= 0 && point.T <= 110 && point.P >= 0 && point.P <= 100) { // this drops NaN as well
 				return errors.New("a curve point is out of range")
 			}
 			if i > 0 && (point.T <= curve[i-1].T || point.P < curve[i-1].P) {
@@ -175,7 +175,7 @@ func (f Fan) check() error {
 	return nil
 }
 
-// Least to najniższa prędkość, z jaką ten wentylator wolno kręcić.
+// Least is the lowest speed at which this fan may spin.
 func (f Fan) Least() float64 {
 	least := 0.0
 	if f.Calibration != nil {
@@ -188,12 +188,12 @@ func (f Fan) Least() float64 {
 		return max(least, CPUFloor)
 	}
 	if f.Calibration == nil && !f.MayStop {
-		return CPUFloor // bez kalibracji nie wiadomo, kiedy stanie, więc nie schodzi niżej
+		return CPUFloor // without calibration it isn't known when it stalls, so it goes no lower
 	}
 	return least
 }
 
-// Floor to minimum narzucone przez temperaturę, niezależnie od krzywej.
+// Floor is the minimum forced by temperature, whatever the curve says.
 func Floor(degrees float64) float64 {
 	switch {
 	case degrees >= HotFull:
@@ -206,7 +206,7 @@ func Floor(degrees float64) float64 {
 	return 0
 }
 
-// At czyta krzywą. Przed pierwszym i za ostatnim punktem jest płaska.
+// At reads the curve. It is flat before the first point and after the last one.
 func At(curve []Point, degrees float64) float64 {
 	if len(curve) == 0 {
 		return 100
@@ -223,20 +223,20 @@ func At(curve []Point, degrees float64) float64 {
 	return curve[len(curve)-1].P
 }
 
-// Target to prędkość dla ustalonej temperatury, po wszystkich zabezpieczeniach.
+// Target is the speed for a steady temperature, after all the safeguards.
 func (f Fan) Target(profile Profile, degrees float64) float64 {
 	wanted := max(At(f.Curves[profile], degrees), Floor(degrees))
 	least := f.Least()
 	if wanted >= least {
 		return min(wanted, 100)
 	}
-	if f.MayStop && wanted < least/2+0.5 && degrees < warmFrom { // poniżej punktu startu są tylko dwie uczciwe możliwości
+	if f.MayStop && wanted < least/2+0.5 && degrees < warmFrom { // below the starting point there are only two honest options
 		return 0
 	}
 	return least
 }
 
-// Engine pamięta to, czego potrzebują histereza i łagodne zmiany.
+// Engine remembers what hysteresis and gentle changes need.
 type Engine struct {
 	smooth  float64
 	held    float64
@@ -246,7 +246,7 @@ type Engine struct {
 	started bool
 }
 
-// Next liczy prędkość na tę chwilę. Bez znanej temperatury zawsze pełna.
+// Next computes the speed for this moment. Always full without a known temperature.
 func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64, now time.Time) float64 {
 	degrees, known := mix(fan, temperatures)
 	seconds := now.Sub(e.last).Seconds()
@@ -272,14 +272,14 @@ func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64,
 	e.held = min(e.held, e.smooth+hysteresis)
 
 	target := fan.Target(profile, e.held)
-	if degrees >= HotFull { // tu nie ma czasu na wygładzanie
+	if degrees >= HotFull { // no time for smoothing here
 		e.speed = 100
 		return 100
 	}
 	if e.speed == 0 && target > 0 {
 		e.kick = now.Add(kickTime)
 	}
-	if now.Before(e.kick) { // z miejsca wentylator potrzebuje więcej niż w ruchu
+	if now.Before(e.kick) { // a standing fan needs more than a spinning one
 		e.speed = min(100, max(target, fan.Least()+kickMore))
 		return e.speed
 	}
@@ -298,10 +298,10 @@ func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64,
 	return e.speed
 }
 
-// Degrees podaje temperaturę, na którą wentylator teraz patrzy.
+// Degrees gives the temperature the fan is looking at now.
 func Degrees(fan Fan, temperatures map[string]float64) (float64, bool) { return mix(fan, temperatures) }
 
-// mix łączy czujniki. Brak któregokolwiek znaczy brak całości, bo średnia bez gorącego czujnika byłaby kłamstwem.
+// mix joins the sensors. If any is missing, the whole is missing, because an average without the hot sensor would be a lie.
 func mix(fan Fan, temperatures map[string]float64) (float64, bool) {
 	total, hottest := 0.0, math.Inf(-1)
 	for _, source := range fan.Sources {
@@ -315,13 +315,13 @@ func mix(fan Fan, temperatures map[string]float64) (float64, bool) {
 	if len(fan.Sources) == 0 {
 		return 0, false
 	}
-	if fan.Mix == Average && hottest < HotFrom { // gorący czujnik nie może się schować za chłodnym
+	if fan.Mix == Average && hottest < HotFrom { // a hot sensor can't hide behind a cool one
 		return total / float64(len(fan.Sources)), true
 	}
 	return hottest, true
 }
 
-// RPM szacuje obroty z kalibracji.
+// RPM estimates the speed from calibration.
 func (c *Calibration) RPM(percent float64) int {
 	if c == nil || len(c.Steps) == 0 {
 		return 0
@@ -341,7 +341,7 @@ func (c *Calibration) RPM(percent float64) int {
 	return c.Steps[len(c.Steps)-1].RPM
 }
 
-// Usual to krzywe na początek. `calm` od 0 (cicho) do 1 (chłodno) przesuwa całość.
+// Usual gives curves to start with. `calm` from 0 (silent) to 1 (cool) shifts the whole.
 func Usual(role Role, calm float64) []Point {
 	calm = min(1, max(0, calm))
 	least := 25 + 20*calm
@@ -358,7 +358,7 @@ func Usual(role Role, calm float64) []Point {
 	}
 }
 
-// Fresh to ustawienia nowego wentylatora: jeszcze nim nie steruje, ale krzywe są gotowe.
+// Fresh is the settings of a new fan: not controlled yet, but the curves are ready.
 func Fresh(channel Channel) Fan {
 	fan := Fan{ID: channel.ID, Name: channel.Name, Role: channel.Role, Mix: Hottest, Sources: []string{"cpu"}, Curves: map[Profile][]Point{}}
 	switch channel.Role {

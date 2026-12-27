@@ -1,4 +1,4 @@
-// System: co się zmieniło między dwoma dniami i co jest w systemie teraz.
+// System: what changed between two days and what is in the system now.
 
 import { t } from "./language.js";
 import { hideLog, renderLog, showLog } from "./eventlog.js";
@@ -11,14 +11,14 @@ import { hideStability, showStability } from "./stability.js";
 import { LOCALE, asIs, ask, count, day, element, make, plural } from "./words.js";
 
 const DAY = 86_400_000;
-const MOST = 400; // dłuższej listy i tak nikt nie przewinie, od tego jest filtr
+const MOST = 400; // nobody would scroll through a longer list anyway, that is what the filter is for
 const CHANGES = "changes";
 const SENSORS = "sensors";
 const LOG = "log";
 const NETWORK = "network";
 const STABILITY = "stability";
 const VIEWS = [CHANGES, SENSORS, NETWORK, STABILITY, LOG];
-const PAGES = [SENSORS, NETWORK, STABILITY]; // te mają własny układ, bez filtra
+const PAGES = [SENSORS, NETWORK, STABILITY]; // these have their own layout, without a filter
 const OURS = ["system", "hardware", "settings"]; // here Blackbox gives the names, elsewhere they come from the system
 const named = (category, name) => (OURS.includes(category) ? name : asIs(name));
 const SIGN = { added: "+", removed: "−", changed: "~" };
@@ -80,7 +80,7 @@ function renderCategories() {
     if (size !== undefined) node.append(make("i", size));
     return node;
   };
-  // W trybie prostym zostaje to, co odpowiada na pytania. Spisy całego systemu są dla dociekliwych.
+  // Simple mode keeps what answers questions. Lists of the whole system are for the curious.
   const list = isSimple() ? [] : [make("p", "In the system now", "dim"), ...categories.map(({ id, title }) => link(id, title, failed.includes(id) ? "?" : count(items.filter(({ category }) => category === id).length)))];
   element("categories").replaceChildren(
     link(CHANGES, asIs("Changes")),

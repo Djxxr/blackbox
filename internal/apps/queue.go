@@ -18,22 +18,22 @@ const (
 	Skipped Status = "skipped"
 )
 
-// Task to jedna pozycja w kolejce.
+// Task is one item in the queue.
 type Task struct {
 	App       App        `json:"app"`
 	Operation Operation  `json:"operation"`
 	Status    Status     `json:"status"`
 	Problem   string     `json:"problem"`
-	Left      []Leftover `json:"left"` // co zostało po odinstalowaniu
+	Left      []Leftover `json:"left"` // what was left after uninstalling
 	Started   time.Time  `json:"started"`
 	Took      int64      `json:"took"` // milisekundy
 }
 
-// Queue robi rzeczy po kolei, bo instalatory nie znoszą pracy naraz.
+// Queue does things one by one, because installers can't stand working at the same time.
 type Queue struct {
-	Finished func([]Task) // po całej kolejce, może być puste
-	Report   func(Task)   // po każdej zmianie stanu, może być puste
-	// AsAdmin wykonuje podane programy w procesie administratora, za jedną zgodą, i melduje o każdym z nich.
+	Finished func([]Task) // after the whole queue, may be empty
+	Report   func(Task)   // after every change of state, may be empty
+	// AsAdmin does the given programs in the administrator process, with one approval, and reports on each of them.
 	AsAdmin func(ctx context.Context, operation Operation, apps []App, report func(i int, status Status, problem string)) error
 
 	mutex  sync.Mutex
@@ -58,7 +58,7 @@ func (q *Queue) Busy() bool {
 
 const listAge = 10 * time.Minute
 
-// Apps zwraca listę programów. Winget składa ją kilka sekund, więc przez chwilę zostaje w pamięci.
+// Apps returns the list of programs. Winget takes a few seconds to build it, so it stays in memory for a while.
 func (q *Queue) Apps(again bool) ([]App, time.Time, error) {
 	q.mutex.Lock()
 	if q.fresh && !again && time.Since(q.listed) < listAge {
@@ -77,8 +77,8 @@ func (q *Queue) Apps(again bool) ([]App, time.Time, error) {
 
 var errBusy = errors.New("the previous job is still running")
 
-// Start układa kolejkę i od razu zaczyna.
-// `once` prosi o administratora raz na całość, zamiast przy każdym instalatorze.
+// Start builds the queue and begins right away.
+// `once` asks for the administrator once for everything instead of at every installer.
 func (q *Queue) Start(operation Operation, apps []App, once bool) error {
 	if len(apps) == 0 || len(apps) > mostAtOnce {
 		return errors.New("wrong number of programs")
@@ -105,7 +105,7 @@ func (q *Queue) start(tasks []Task, once bool) error {
 	return nil
 }
 
-// Stop nie przerywa trwającej instalacji w połowie, tylko nie zaczyna następnych.
+// Stop doesn't cut a running installation in half, it only doesn't start the next ones.
 func (q *Queue) Stop() {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
@@ -128,7 +128,7 @@ func (q *Queue) work(ctx context.Context, once bool) {
 	tasks := q.Tasks()
 	homes := make([][]Leftover, len(tasks))
 	for i, task := range tasks {
-		if task.Operation == Remove { // po odinstalowaniu nie wiadomo już, gdzie program mieszkał
+		if task.Operation == Remove { // after uninstalling it's no longer known where the program lived
 			homes[i] = Leftovers(task.App)
 		}
 	}
@@ -184,11 +184,11 @@ func (q *Queue) work(ctx context.Context, once bool) {
 				q.set(i, func(one *Task) { one.Status = Skipped })
 				continue
 			}
-			if err != nil { // odmowa dotyczy wszystkiego, więc nie wolno pytać o to samo drugi raz
+			if err != nil { // a refusal applies to everything, so we can't ask for the same thing again
 				finish(i, err.Error())
 				continue
 			}
-			q.set(i, func(one *Task) { one.Status, one.Problem = Waiting, "" }) // zrobi to zwykłe konto
+			q.set(i, func(one *Task) { one.Status, one.Problem = Waiting, "" }) // the standard account will do it
 		}
 	}
 	for i, task := range tasks {
@@ -216,7 +216,7 @@ func (q *Queue) work(ctx context.Context, once bool) {
 	}
 }
 
-// Clean przenosi do kosza to, co zostało wybrane. Przyjmuje tylko ścieżki, które sam wcześniej pokazał.
+// Clean moves what was chosen to the bin. It accepts only paths it has shown before.
 func (q *Queue) Clean(paths []string) error {
 	q.mutex.Lock()
 	offered := map[string]bool{}

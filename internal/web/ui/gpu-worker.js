@@ -1,15 +1,15 @@
-// Obciąża GPU i sprawdza, czy za każdym razem liczy to samo. Działa w osobnym wątku,
-// więc okno nie zamarza, a test trwa także wtedy, gdy jest zminimalizowane.
+// Loads the GPU and checks that it computes the same thing every time. It runs in a separate thread,
+// so the window doesn't freeze, and the test goes on also when it is minimized.
 
 const SIZE = 1024;
-const SMALL = 32; // tyle punktów wraca do porównania
-const TARGET_MS = 14; // dłuższa klatka mogłaby zablokować pulpit albo wywołać reset sterownika
+const SMALL = 32; // this many points come back for comparison
+const TARGET_MS = 14; // a longer frame could block the desktop or cause a driver reset
 const TELL_MS = 1000;
 
 const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
 
-// Liczby całkowite mają w WebGL dokładnie jeden dobry wynik, a zmiennoprzecinkowe dokładają ciepła.
+// Integers have exactly one right result in WebGL, and floating point numbers add heat.
 const WORK = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
 uniform int rounds; uniform usampler2D before;
@@ -67,7 +67,7 @@ function picture(gl, size) {
   return { texture, target, size };
 }
 
-/** Czeka na kartę bez kręcenia się w kółko, bo wtedy obciążony byłby też CPU. */
+/** Waits for the card without spinning in circles, because then the CPU would be loaded too. */
 async function finished(gl) {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
@@ -88,7 +88,7 @@ async function start() {
     const names = gl.getExtension("WEBGL_debug_renderer_info");
     const full = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     state.software = /swiftshader|llvmpipe|basic render|software/i.test(full);
-    // Chrome podaje „ANGLE (producent, karta i sterownik, wersja)”, a ciekawa jest sama karta.
+    // Chrome gives "ANGLE (manufacturer, card and driver, version)", and only the card is of interest.
     state.card = (/^ANGLE \([^,]+, (.+?)(?: \(0x| Direct3D|, | \(|$)/.exec(full)?.[1] ?? full).slice(0, 80);
     const [work, fold] = [program(gl, WORK), program(gl, FOLD)];
     const [seed, frame, small] = [picture(gl, SIZE), picture(gl, SIZE), picture(gl, SMALL)];
@@ -109,7 +109,7 @@ async function start() {
       gl.readPixels(0, 0, SMALL, SMALL, gl.RGBA_INTEGER, gl.UNSIGNED_INT, answer);
     };
 
-    // Najpierw dobiera ilość pracy do karty, zaczynając od małej.
+    // First it fits the amount of work to the card, starting from a small one.
     let rounds = state.software ? 1 : 4;
     for (let i = 0; i < 12 && running && !state.software; i++) {
       const begun = performance.now();
@@ -133,7 +133,7 @@ async function start() {
       if (performance.now() - told > TELL_MS) {
         told = performance.now();
         tell(state);
-        await new Promise((resolve) => setTimeout(resolve, 0)); // miejsce na polecenie „stop”
+        await new Promise((resolve) => setTimeout(resolve, 0)); // room for the "stop" command
         if (state.software) break;
       }
     }

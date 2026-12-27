@@ -62,7 +62,7 @@ func TestEverythingComesBackAfterTheGame(t *testing.T) {
 	if !system.quiet[later] {
 		t.Error("nowy proces też ma ustąpić")
 	}
-	boost.Tick(nil) // jeden pusty pomiar to jeszcze nie koniec gry
+	boost.Tick(nil) // one empty sample isn't the end of the game yet
 	if boost.Active() == nil {
 		t.Error("za wcześnie")
 	}

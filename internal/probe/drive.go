@@ -7,10 +7,10 @@ import (
 	"strings"
 )
 
-// Rejestry sterowania wentylatorami w układach ITE. Opis za LibreHardwareMonitor i sterownikiem it87 z Linuksa.
+// Fan control registers in ITE chips. Described after LibreHardwareMonitor and the it87 driver from Linux.
 const (
-	iteMain     = 0x13 // bity 0-2: czy pierwsze trzy wyjścia sterują prędkością, czy tylko włączają
-	iteSoftware = 0x7f // najstarszy bit zgaszony znaczy sterowanie programowe
+	iteMain     = 0x13 // bits 0-2: whether the first three outputs control the speed or only switch on
+	iteSoftware = 0x7f // a cleared highest bit means software control
 	iteByItself = 0x80
 	iteOutputs  = 5
 )
@@ -18,17 +18,17 @@ const (
 var (
 	iteControl = [iteOutputs]byte{0x15, 0x16, 0x17, 0x7f, 0xa7}
 	iteDuty    = [iteOutputs]byte{0x63, 0x6b, 0x73, 0x7b, 0xa3}
-	// Tylko te układy: ich rejestry sterowania są takie same i dobrze opisane.
+	// Only these chips: their control registers are the same and well described.
 	iteDriven = map[string]bool{"ITE IT8686E": true, "ITE IT8688E": true, "ITE IT8689E": true}
 )
 
-// Output to wyjście, którym da się sterować.
+// Output is an output that can be controlled.
 type Output struct {
 	Index int
 	Name  string
 }
 
-// Origin to stan rejestrów sprzed pierwszej zmiany. Wystarcza, żeby oddać sterowanie BIOS-owi.
+// Origin is the state of the registers from before the first change. It is enough to hand control back to the BIOS.
 type Origin struct {
 	Chip    string           `json:"chip"`
 	Base    uint16           `json:"base"`
@@ -37,7 +37,7 @@ type Origin struct {
 	Duty    [iteOutputs]byte `json:"duty"`
 }
 
-// Drive steruje wentylatorami jednej, na pewno rozpoznanej płyty.
+// Drive controls the fans of one board that was recognized for sure.
 type Drive struct {
 	chip    *ite
 	origin  Origin
@@ -50,7 +50,7 @@ var (
 	errChip         = errors.New("the sensor chip isn't responding")
 )
 
-// Drive przygotowuje sterowanie i zapamiętuje stan początkowy. Niczego jeszcze nie zapisuje.
+// Drive prepares control and remembers the initial state. It writes nothing yet.
 func (p *Probe) Drive() (*Drive, error) {
 	layout, known := boards()[strings.ToUpper(p.identity.Board)]
 	if !known || !strings.HasPrefix(p.identity.Maker, "Gigabyte") {
@@ -103,7 +103,7 @@ func (i *ite) origin() (Origin, error) {
 	return origin, nil
 }
 
-// put zapisuje rejestr i od razu sprawdza, czy zapis wszedł.
+// put writes a register and checks right away that the write went in.
 func (i *ite) put(register, value byte) error {
 	if err := i.hardware.Out(i.base+indexPort, register); err != nil {
 		return err
@@ -132,13 +132,13 @@ func (d *Drive) exclusive(do func() error) error {
 	return err
 }
 
-// Set ustawia prędkość jednego wyjścia, 0-100%.
+// Set sets the speed of one output, 0-100%.
 func (d *Drive) Set(index int, percent float64) error {
 	if index < 0 || index >= iteOutputs || !(percent >= 0 && percent <= 100) {
 		return errors.New("invalid speed")
 	}
 	return d.exclusive(func() error {
-		// Najpierw wartość, potem przełącznik. W odwrotnej kolejności wentylator na moment dostałby przypadkową prędkość.
+		// First the value, then the switch. In the opposite order the fan would get a random speed for a moment.
 		if err := d.chip.put(iteDuty[index], byte(percent*255/100+0.5)); err != nil {
 			return err
 		}
@@ -166,7 +166,7 @@ func (d *Drive) Set(index int, percent float64) error {
 	})
 }
 
-// Duty czyta prędkości wyjść sterowanych programowo.
+// Duty reads the speeds of outputs under software control.
 func (d *Drive) Duty() (map[int]float64, error) {
 	duty := map[int]float64{}
 	err := d.exclusive(func() error {
@@ -185,7 +185,7 @@ func (d *Drive) Duty() (map[int]float64, error) {
 	return duty, err
 }
 
-// Release przywraca stan sprzed pierwszej zmiany.
+// Release restores the state from before the first change.
 func (d *Drive) Release() error {
 	return d.exclusive(func() error { return d.chip.restore(d.origin) })
 }
@@ -205,7 +205,7 @@ func (i *ite) restore(origin Origin) error {
 	return errors.Join(append(errs, i.put(iteMain, main&^7|origin.Main&7))...)
 }
 
-// Restore działa w strażniku: ma tylko zapis stanu i własne połączenie ze sterownikiem.
+// Restore runs in the guard: it has only the record of the state and its own connection to the driver.
 func (p *Probe) Restore(origin []byte) error {
 	var state Origin
 	if err := json.Unmarshal(origin, &state); err != nil {

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// pretend podstawia ustawienia, które żyją tylko w pamięci.
+// pretend puts in settings that live only in memory.
 func pretend(t *testing.T, admin bool) map[string]string {
 	state := map[string]string{"a": "on", "b": "raw:7"}
 	usual := catalog
@@ -58,7 +58,7 @@ func TestUndoRestoresExactValueAfterRestart(t *testing.T) {
 	if len(history) != 3 || history[0].Item != "b" || history[1].Labels != [2]string{"other value", "On"} {
 		t.Fatalf("%+v", history)
 	}
-	// Obie zmiany `b` naraz: ma wrócić wartość sprzed pierwszej z nich.
+	// Both changes of `b` at once: the value from before the first of them has to come back.
 	if err := manager.Undo([]string{history[0].ID, history[1].ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -164,10 +164,10 @@ func TestSticksFromFirmware(t *testing.T) {
 	stick[0x0c], stick[0x0d] = 0x00, 0x40 // 16384 MB
 	stick[0x10] = 1
 	stick[0x15], stick[0x16] = 0x10, 0x0e // 3600
-	stick[0x20], stick[0x21] = 0x55, 0x08 // naprawdę 2133
+	stick[0x20], stick[0x21] = 0x55, 0x08 // really 2133
 	empty := make([]byte, 0x22)
 	empty[0], empty[1] = 17, 0x22
-	table := append([]byte{0, 4, 0, 0, 0, 0}, stick...) // najpierw struktura bez tekstów
+	table := append([]byte{0, 4, 0, 0, 0, 0}, stick...) // first the structure without texts
 	table = append(table, "DIMM A2\x00Bank\x00\x00"...)
 	table = append(append(table, empty...), 0, 0)
 	sticks, slots := parseSticks(table)
@@ -175,7 +175,7 @@ func TestSticksFromFirmware(t *testing.T) {
 		t.Errorf("%d %+v", slots, sticks)
 	}
 	for i := range table {
-		parseSticks(table[:i]) // urwana tabela nie może wywrócić programu
+		parseSticks(table[:i]) // a cut table can't bring the program down
 	}
 }
 

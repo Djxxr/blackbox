@@ -10,7 +10,7 @@ import (
 
 func systemRoot() string { return "/" }
 
-// occupied liczy bloki, a nie długość, bo plik może mieć dziury.
+// occupied counts blocks, not length, because a file may have holes.
 func occupied(info fs.FileInfo) int64 {
 	if stat, ok := info.Sys().(*syscall.Stat_t); ok {
 		return stat.Blocks * 512
@@ -26,7 +26,7 @@ func deviceOf(path string) uint64 {
 	return info.Sys().(*syscall.Stat_t).Dev
 }
 
-// elsewhere pomija inne dyski i systemy plików, np. /proc.
+// elsewhere skips other disks and file systems, e.g. /proc.
 func elsewhere(info fs.FileInfo, device uint64) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	return ok && stat.Dev != device
@@ -66,7 +66,7 @@ func clearTrash() error {
 
 const caseless = false
 
-// Volumes podaje system i dyski zamontowane przez pulpit.
+// Volumes gives the system and the disks mounted by the desktop.
 func Volumes() []string {
 	volumes := []string{"/"}
 	home, _ := os.UserHomeDir()

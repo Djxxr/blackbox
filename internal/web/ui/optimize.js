@@ -1,5 +1,5 @@
-// Zwykła kolumna z menu po lewej: cały Optimize, Apps i część Hardware.
-// Nic nie dzieje się samo: ustawienia da się cofnąć, a usuwanie zawsze pyta.
+// An ordinary column with a menu on the left: all of Optimize, Apps and part of Hardware.
+// Nothing happens by itself: settings can be undone, and deleting always asks.
 
 import { hideApps, install, installed, updates } from "./apps.js";
 import { boost, hideBoost } from "./boost.js";
@@ -24,7 +24,7 @@ const PAGES = {
   tuning: () => tuning(show, alive("tuning")), boost: () => boost(show, alive("boost")), startup,
   processes: () => programs(show, alive("processes")), storage: (rest, moved) => storage(show, alive("storage"), rest, moved), disks: () => disks(show, alive("disks")), maintenance: () => maintenance(show, alive("maintenance")),
 };
-const ENOUGH = 20; // procent pomiarów, od których program naprawdę działa w tle, a nie mignął
+const ENOUGH = 20; // percent of samples from which a program really works in the background instead of just flashing by
 
 let tab = "";
 let open = false;
@@ -42,11 +42,11 @@ export function hideOptimize() {
   hideCooling();
 }
 
-/** Zakładka mogła się zmienić, zanim przyszła odpowiedź. */
+/** The tab may have changed before the answer came. */
 const alive = (name) => () => open && tab === name;
 
 export async function showOptimize(target) {
-  const [name, ...rest] = target.split("/"); // za nazwą strony może stać miejsce w jej środku
+  const [name, ...rest] = target.split("/"); // the name of a page may be followed by a place inside it
   const next = name in PAGES ? name : "check";
   const moved = next !== tab;
   tab = next;

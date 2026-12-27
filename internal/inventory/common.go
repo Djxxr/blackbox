@@ -8,13 +8,13 @@ import (
 	"strings"
 )
 
-// firstTemporaryPort to początek zakresu, z którego system losuje porty na chwilę.
+// firstTemporaryPort is the start of the range from which the system draws ports for a moment.
 const firstTemporaryPort = 32768
 
-// chatter to porty, na których programy tylko rozglądają się po sieci domowej (mDNS, SSDP i podobne).
+// chatter is the ports on which programs only look around the home network (mDNS, SSDP and the like).
 var chatter = []uint16{137, 138, 1900, 5353, 5355}
 
-// worthNoting odsiewa porty, które pojawiają się i znikają przy zwykłej pracy programów.
+// worthNoting filters out ports that come and go in the ordinary work of programs.
 func worthNoting(protocol string, port uint16, local bool) bool {
 	if port >= firstTemporaryPort && (local || protocol == "UDP") {
 		return false
@@ -22,8 +22,8 @@ func worthNoting(protocol string, port uint16, local bool) bool {
 	return protocol != "UDP" || !slices.Contains(chatter, port)
 }
 
-// portItem opisuje program, który czeka na połączenia. Porty losowane przy każdym starcie
-// zlewają się w jeden wpis na program, bo inaczej każdy restart wyglądałby jak zmiana.
+// portItem describes a program waiting for connections. Ports drawn at every start
+// merge into one entry per program, because otherwise every restart would look like a change.
 func portItem(protocol string, port uint16, program string, local bool) Item {
 	reach := "from the network"
 	if local {
@@ -41,7 +41,7 @@ func portItem(protocol string, port uint16, program string, local bool) Item {
 	return Item{Key: key, Name: name, Value: value, Note: reach}
 }
 
-// hosts wypisuje adresy podmienione na tym komputerze. Przez taki wpis strona potrafi się nie otwierać.
+// hosts lists addresses replaced on this computer. Such an entry can keep a website from opening.
 func hosts(path string) []Item {
 	content, _ := os.ReadFile(path)
 	var items []Item

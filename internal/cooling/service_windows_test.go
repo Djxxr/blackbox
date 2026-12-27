@@ -12,7 +12,7 @@ func TestPipeServesOnlyKnownUser(t *testing.T) {
 		t.Skip("test zapisuje w HKLM, więc działa tylko pod Wine")
 	}
 	defer definition.Forget(userValue)
-	definition.Remember(userValue, "S-1-1-0") // wszyscy
+	definition.Remember(userValue, "S-1-1-0") // everyone
 	if _, err := listen(nil); err == nil {
 		t.Fatal("przyjęto zbyt szerokie konto")
 	}

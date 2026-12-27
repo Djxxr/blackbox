@@ -1,4 +1,4 @@
-// Package slow znajduje chwile, w których komputer się dławił, i podaje, co go wtedy zajmowało.
+// Package slow finds the moments when the computer was choking and says what kept it busy then.
 package slow
 
 import (
@@ -6,20 +6,20 @@ import (
 )
 
 const (
-	cpuLimit    = 920 // promile
+	cpuLimit    = 920 // per mille
 	memoryLimit = 940
 	diskLimit   = 950
-	joinGap     = 12_000 // milisekundy, krótsza przerwa nie kończy epizodu
+	joinGap     = 12_000 // milliseconds, a shorter gap doesn't end the episode
 )
 
-// Limits mówi, od czego zaczyna się freeze. Wszystko w milisekundach.
+// Limits says where a freeze begins. Everything in milliseconds.
 type Limits struct {
-	Lag      int64 // spóźnienie pomiaru, które coś znaczy
-	Shortest int64 // krótsze zrywy to zwykła praca
-	Stutter  int64 // tak duże spóźnienie liczy się nawet pojedynczo
+	Lag      int64 // a delay of a sample that means something
+	Shortest int64 // shorter bursts are ordinary work
+	Stutter  int64 // a delay this long counts even on its own
 }
 
-// For zamienia czułość z ustawień na progi.
+// For turns the sensitivity from settings into thresholds.
 func For(sensitivity string) Limits {
 	switch sensitivity {
 	case "low":
@@ -39,19 +39,19 @@ const (
 	Lag    Reason = "lag"
 )
 
-// Episode to jeden okres zamulenia. Culprit to program, który najwięcej używał tego, czego brakowało.
-// To pomiar, a nie wyrok: mógł tylko robić swoje, gdy zawiniło coś innego.
+// Episode is one slow period. Culprit is the program that used most of what was in short supply.
+// It is a measurement, not a verdict: it may just have been doing its job when something else was to blame.
 type Episode struct {
 	From    int64  `json:"from"`
 	To      int64  `json:"to"`
 	Reason  Reason `json:"reason"`
 	Culprit string `json:"culprit,omitempty"`
-	Share   uint32 `json:"share,omitempty"` // promile procesora, MB pamięci albo KB/s dysku
-	Front   string `json:"front,omitempty"` // co było wtedy na ekranie
-	Lag     int64  `json:"lag"`             // największe spóźnienie pomiaru w milisekundach
+	Share   uint32 `json:"share,omitempty"` // per mille of the processor, MB of memory or KB/s of the disk
+	Front   string `json:"front,omitempty"` // what was on the screen then
+	Lag     int64  `json:"lag"`             // the longest delay of a sample in milliseconds
 }
 
-// Finder ogląda próbki po kolei. Bez podanych progów używa zwykłych.
+// Finder looks at samples one by one. Without given thresholds it uses the ordinary ones.
 type Finder struct {
 	Limits  Limits
 	found   []Episode
@@ -98,7 +98,7 @@ func (f *Finder) Add(sample record.Sample) {
 	}
 }
 
-// Episodes kończy szukanie i zwraca wynik, także pusty, ale nigdy nil: okno czyta go jako listę.
+// Episodes ends the search and returns the result, possibly empty but never nil: the window reads it as a list.
 func (f *Finder) Episodes() []Episode {
 	f.close()
 	return append([]Episode{}, f.found...)
@@ -135,7 +135,7 @@ func reasonsOf(sample record.Sample, lag int64) []Reason {
 	return reasons
 }
 
-// most wybiera najczęstszy powód, a przy remisie ten wcześniejszy na liście.
+// most picks the most frequent reason, and in a tie the one earlier on the list.
 func most(order []Reason, counts map[Reason]int) Reason {
 	best := order[0]
 	for _, reason := range order {

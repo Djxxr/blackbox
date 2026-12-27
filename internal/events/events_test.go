@@ -9,7 +9,7 @@ func TestMergeKeepsOneCopyInOrder(t *testing.T) {
 	at := time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)
 	a, b := Event{Time: at, Title: "a"}, Event{Time: at.Add(time.Hour), Title: "b"}
 	elsewhere := a
-	elsewhere.Time = at.In(time.FixedZone("", 3600)) // ta sama chwila zapisana w innej strefie
+	elsewhere.Time = at.In(time.FixedZone("", 3600)) // the same moment written in another zone
 	if got := Merge([]Event{b, a}, []Event{elsewhere, b}); len(got) != 2 || got[0].Title != "a" {
 		t.Fatalf("%+v", got)
 	}
@@ -27,7 +27,7 @@ func TestRenamedEntryIsNotDoubled(t *testing.T) {
 func TestOldEntriesGiveWayToRicherOnes(t *testing.T) {
 	at := time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)
 	old := Event{Time: at, Kind: Power, Title: "Komputer zgasł bez zamknięcia systemu"}
-	lone := Event{Time: at.Add(time.Hour), Kind: Crash, Title: "Awaria: gra.exe"} // dziennik już o niej zapomniał
+	lone := Event{Time: at.Add(time.Hour), Kind: Crash, Title: "Awaria: gra.exe"} // the log has already forgotten it
 	fresh := Event{Time: at, Kind: Power, Type: PowerLoss, Title: "Komputer wyłączył się bez zamknięcia systemu"}
 	if got := Merge([]Event{old, lone}, []Event{fresh}); len(got) != 2 || got[0].Type != PowerLoss || got[1].Title != lone.Title {
 		t.Fatalf("%+v", got)

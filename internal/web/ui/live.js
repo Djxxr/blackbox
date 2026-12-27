@@ -1,11 +1,11 @@
-// Żywy ślad jednego pomiaru: ostatnie półtorej minuty, rysowane jak pisak rejestratora.
+// A live trace of one measurement: the last minute and a half, drawn like the pen of a recorder.
 
 import { calm } from "./motion.js";
 import { ask, share } from "./words.js";
 
 const SPAN = 90_000;
 const FRAME_MS = 33;
-const SMALLEST_SCALE = 250; // promile, przy drobnym ruchu pełna skala pokazałaby płaską kreskę
+const SMALLEST_SCALE = 250; // per mille, with little movement a full scale would show a flat line
 const NEEDLE = 10;
 const TOP = 10;
 const HISTORY = 45;
@@ -16,7 +16,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export class Trace {
   points = [];
-  behind = 2600; // pisak idzie tuż za pomiarami, dzięki temu linia płynie, a nie skacze
+  behind = 2600; // the pen follows just behind the samples, so the line flows instead of jumping
   scale = SMALLEST_SCALE;
   drawn = 0;
 
@@ -85,7 +85,7 @@ export class Trace {
     const x = (time) => right - ((edge - time) / SPAN) * right;
     const y = (value) => bottom - (Math.max(0, value) / this.scale) * (bottom - TOP);
 
-    // Kreski co 10 sekund jadą razem z zapisem, więc widać, że czas płynie także przy równej linii.
+    // The marks every 10 seconds move together with the recording, so time is seen to pass also with a flat line.
     c.fillStyle = color("rule");
     c.fillRect(0, bottom, width, 1);
     for (let time = Math.floor(edge / 10_000) * 10_000; x(time) > 0; time -= 10_000) c.fillRect(x(time), bottom - 6, 1, 6);

@@ -5,15 +5,15 @@ import (
 	"unicode"
 )
 
-// parseTable czyta tabelę, którą winget rysuje dla ludzi. Nazwy kolumn zależą od języka systemu,
-// więc liczy się tylko to, gdzie każda się zaczyna. Winget nie ma dla tych danych formatu dla programów.
+// parseTable reads the table winget draws for people. Column names depend on the system language,
+// so only the place where each one starts counts. Winget has no machine format for this data.
 func parseTable(text string) [][]string {
 	var rows [][]string
 	var starts []int
 	previous := ""
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimRight(line, "\r")
-		if at := strings.LastIndexByte(line, '\r'); at >= 0 { // przed tabelą bywa animacja czekania
+		if at := strings.LastIndexByte(line, '\r'); at >= 0 { // a waiting animation may come before the table
 			line = line[at+1:]
 		}
 		switch {
@@ -26,7 +26,7 @@ func parseTable(text string) [][]string {
 			if row := cut(line, starts); row != nil {
 				rows = append(rows, row)
 			} else {
-				starts = nil // pod tabelą stoi zdanie z podsumowaniem
+				starts = nil // a summary sentence stands below the table
 			}
 		}
 		previous = line
@@ -54,14 +54,14 @@ func columns(header string) []int {
 	return starts
 }
 
-// cut tnie wiersz w miejscach, w których zaczynają się kolumny.
+// cut splits a row where the columns start.
 func cut(line string, starts []int) []string {
 	cells := make([]strings.Builder, len(starts))
 	at, column := 0, 0
 	previous := ' '
 	for _, letter := range line {
 		for column+1 < len(starts) && at >= starts[column+1] {
-			if previous != ' ' { // tekst przechodzi przez granicę, więc to nie jest wiersz tej tabeli
+			if previous != ' ' { // the text crosses a boundary, so this isn't a row of this table
 				return nil
 			}
 			column++
@@ -77,7 +77,7 @@ func cut(line string, starts []int) []string {
 	return row
 }
 
-// width to szerokość znaku na ekranie. Chińskie i japońskie zajmują dwa miejsca.
+// width is how wide a character is on the screen. Chinese and Japanese ones take two places.
 func width(letter rune) int {
 	switch {
 	case unicode.Is(unicode.Mn, letter):

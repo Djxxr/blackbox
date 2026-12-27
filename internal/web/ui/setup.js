@@ -1,4 +1,4 @@
-// Konfigurator przy pierwszym uruchomieniu. Nic nie zapisuje, dopóki nie dojdzie się do końca albo go nie pominie.
+// Setup at the first start. It saves nothing until it is finished or skipped.
 
 import { driverCard } from "./driver.js";
 import { Trace } from "./live.js";
@@ -15,18 +15,18 @@ let step = 0;
 let draft = {};
 let autostart = false;
 let windows = true;
-let releases = false; // czy ta kompilacja wie, gdzie szukać nowych wersji
-let trace = null; // żywy zapis CPU na pierwszej stronie
+let releases = false; // whether this build knows where to look for new versions
+let trace = null; // a live CPU recording on the first page
 let polling = 0;
 
-/** Kto ma konfigurator za sobą, a nie widział pytania o sterownik, dostaje raz tylko tę jedną stronę. */
+/** Whoever has finished setup but hasn't seen the question about the driver gets just this one page, once. */
 export async function offerDriver() {
   const { supported, service } = await ask("driver");
   if (supported && service === "missing") await openSetup([hardware]);
   else await send("settings", { offered: true });
 }
 
-/** Kto ma konfigurator za sobą, dostaje to pytanie raz. Bez zgody Blackbox o nic nie pyta internetu. */
+/** Whoever has finished setup gets this question once. Without approval Blackbox asks the internet about nothing. */
 export async function askAboutUpdates() {
   const { available, setup } = await ask("setup");
   if (!available || setup.managed) return;
@@ -43,13 +43,13 @@ export async function openSetup(only = null) {
   draft = { ...state.settings };
   autostart = state.autostart;
   windows = now.system === "windows";
-  steps = only ?? ALL.filter((page) => windows || page !== hardware); // Linux ma czujniki bez sterownika
+  steps = only ?? ALL.filter((page) => windows || page !== hardware); // Linux has sensors without a driver
   step = 0;
   dialog.showModal();
   render(0);
 }
 
-/** Zapisuje tylko to, co człowiek zobaczył. Pominięcie zostawia ustawienia takie, jakie są. */
+/** Saves only what the person has seen. Skipping leaves the settings as they are. */
 async function finish(whole) {
   const dialog = element("setup");
   quiet();
@@ -229,6 +229,6 @@ element("setup-back").addEventListener("click", () => {
 });
 element("setup-skip").addEventListener("click", () => finish(false));
 element("setup").addEventListener("cancel", (event) => {
-  event.preventDefault(); // Esc działa jak pominięcie, żeby konfigurator nie wracał przy każdym otwarciu
+  event.preventDefault(); // Esc works like skipping, so that setup doesn't come back at every opening
   finish(false);
 });

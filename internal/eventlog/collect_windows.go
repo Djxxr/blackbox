@@ -11,7 +11,7 @@ import (
 	"blackbox/internal/run"
 )
 
-const atMost = 1500 // wpisów z jednego dziennika, od najnowszych
+const atMost = 1500 // entries from one log, from the newest
 
 type item struct {
 	Provider struct {
@@ -50,7 +50,7 @@ func collect(from time.Time) ([]Entry, bool, error) {
 
 func parse(output []byte) []Entry {
 	var entries []Entry
-	decoder := xml.NewDecoder(bytes.NewReader(output)) // wpisy stoją jeden za drugim, bez wspólnego korzenia
+	decoder := xml.NewDecoder(bytes.NewReader(output)) // entries stand one after another, without a common root
 	decoder.Strict = false
 	for {
 		var next item
@@ -62,7 +62,7 @@ func parse(output []byte) []Entry {
 			continue
 		}
 		message := strings.TrimSpace(next.Message)
-		if message == "" { // program nie zostawił opisu, zostają same wartości
+		if message == "" { // the program left no description, only the values remain
 			message = strings.TrimSpace(strings.Join(next.Data, ", "))
 		}
 		entries = append(entries, Entry{Time: at, Level: Level(next.Level), Source: next.Provider.Name, ID: next.ID, Log: next.Log, Message: message})

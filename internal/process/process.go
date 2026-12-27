@@ -1,5 +1,5 @@
-// Package process zamyka programy i zmniejsza ich pierwszeństwo, zawsze na wyraźne polecenie.
-// Programów, bez których system przestaje działać albo być chroniony, nie rusza wcale.
+// Package process closes programs and lowers their priority, always on a clear command.
+// It doesn't touch programs without which the system stops working or being protected.
 package process
 
 import (
@@ -17,16 +17,16 @@ var (
 )
 
 const (
-	politeWait = 4 * time.Second // tyle ma program, żeby zamknąć się sam
+	politeWait = 4 * time.Second // this is how long a program has to close by itself
 	checkEvery = 100 * time.Millisecond
 )
 
-var ending sync.Mutex // jedno zamykanie naraz
+var ending sync.Mutex // one closing at a time
 
-// Protected mówi, czy programu nie wolno zamykać ani spowalniać.
+// Protected says whether a program must not be closed or slowed down.
 func Protected(name string) bool { return untouchable[strings.ToLower(name)] }
 
-// End prosi program o zamknięcie, a z `force` kończy go od razu. Zwraca, ile procesów zostało.
+// End asks a program to close, and with `force` ends it right away. It returns how many processes are left.
 func End(group meter.Group, force bool) (left int, err error) {
 	if Protected(group.Name) {
 		return len(group.IDs), ErrProtected

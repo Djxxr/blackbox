@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Supported: na Linuksie klatki podaje tylko MangoHud, więc są logi zamiast nasłuchu.
+// Supported: on Linux only MangoHud gives frames, so there are logs instead of listening.
 const Supported = false
 
 var errLinux = errors.New("on Linux, MangoHud measures FPS and Blackbox reads its logs")
@@ -32,7 +32,7 @@ var readLogs = struct {
 	files map[string]time.Time
 }{files: map[string]time.Time{}}
 
-// Logs czyta logi MangoHud nowsze niż `since`, od najnowszego.
+// Logs reads MangoHud logs newer than `since`, from the newest.
 func Logs(since time.Time) []*Session {
 	readLogs.Lock()
 	defer readLogs.Unlock()
@@ -53,7 +53,7 @@ func Logs(since time.Time) []*Session {
 				continue
 			}
 			seen[path] = true
-			if readLogs.files[path].Equal(info.ModTime()) { // raz wystarczy, bo wynik jest już zapisany
+			if readLogs.files[path].Equal(info.ModTime()) { // once is enough, because the result is already saved
 				continue
 			}
 			readLogs.files[path] = info.ModTime()
@@ -84,7 +84,7 @@ func outputFolder(config string) string {
 	return ""
 }
 
-// parseLog czyta kolumnę frametime. Koniec pliku to koniec gry, więc początek liczy się wstecz.
+// parseLog reads the frametime column. The end of the file is the end of the game, so the beginning is counted back.
 func parseLog(reader io.Reader, game string, ended time.Time) *Session {
 	lines := bufio.NewScanner(reader)
 	column := -1
@@ -102,7 +102,7 @@ func parseLog(reader io.Reader, game string, ended time.Time) *Session {
 		if err != nil || value <= 0 {
 			continue
 		}
-		if value > 1000 { // starsze wersje podają mikrosekundy
+		if value > 1000 { // older versions give microseconds
 			value /= 1000
 		}
 		moments = append(moments, moments[len(moments)-1]+time.Duration(value*float64(time.Millisecond)))

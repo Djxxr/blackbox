@@ -1,4 +1,4 @@
-// Games: FPS bez dotykania gry, powody przycięć i profil każdej gry. Po grze wszystko wraca.
+// Games: FPS without touching the game, reasons for stutters and a profile for each game. After the game everything goes back.
 
 import { asIs, ask, button, confirm, count, duration, group, make, memory, plural, program, segments, send, toggle, when } from "./words.js";
 
@@ -205,7 +205,7 @@ function chart(line, stutters) {
     path.setAttribute("d", d);
     svg.append(path);
   };
-  // Pas od najgorszej klatki do średniej: im szerszy, tym mniej płynnie.
+  // A band from the worst frame to the average: the wider it is, the less smooth.
   add("spread", `${line.map(({ at, fps }, i) => `${i ? "L" : "M"}${x(at).toFixed(1)} ${y(fps).toFixed(1)}`).join("")}${[...line].reverse().map(({ at, worst }) => `L${x(at).toFixed(1)} ${y(worst).toFixed(1)}`).join("")}Z`);
   add("average", line.map(({ at, fps }, i) => `${i ? "L" : "M"}${x(at).toFixed(1)} ${y(fps).toFixed(1)}`).join(""));
   const marks = stutters.filter(({ took }) => took >= 50).slice(0, 80);

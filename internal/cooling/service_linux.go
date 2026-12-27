@@ -150,12 +150,12 @@ func Serve(version string) error {
 			os.WriteFile(filepath.Join(directory, failFile), []byte(text), 0o644)
 		},
 	}
-	go func() { // systemd nie mówi usłudze o uśpieniu, więc widać je po dziurze w czasie
+	go func() { // systemd doesn't tell the service about sleep, so it shows as a hole in time
 		controller := <-h.controller
 		h.controller <- controller
 		wall, steady := time.Now().Round(0), time.Now()
 		for range time.Tick(time.Second) {
-			if time.Now().Round(0).Sub(wall)-time.Since(steady) > 3*time.Second { // układ po wybudzeniu ma już stan z BIOS-u
+			if time.Now().Round(0).Sub(wall)-time.Since(steady) > 3*time.Second { // after waking up the chip already has the state from the BIOS
 				controller.Sleep()
 				time.Sleep(wakePause)
 				controller.Wake()
@@ -168,7 +168,7 @@ func Serve(version string) error {
 
 func Guard() error {
 	parent := os.Getppid()
-	signal.Ignore(syscall.SIGTERM, syscall.SIGINT) // systemd zamyka całą grupę naraz, a strażnik ma odejść ostatni
+	signal.Ignore(syscall.SIGTERM, syscall.SIGINT) // systemd closes the whole group at once, and the guard has to leave last
 	return Watch(os.Stdin, os.Stdout, prepareRestore, func() {
 		if os.Getppid() == parent {
 			syscall.Kill(parent, syscall.SIGKILL)

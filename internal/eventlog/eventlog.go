@@ -1,7 +1,7 @@
-// Package eventlog czyta ostrzeżenia i błędy z całego dziennika systemu, na żądanie, i tłumaczy te znane.
+// Package eventlog reads warnings and errors from the whole system log, on request, and explains the known ones.
 //
-// Pakiet events wybiera z dziennika tylko to, z czego powstają issues. Tutaj widać wszystko, także wpisy,
-// którymi nie trzeba się przejmować, bo to one najczęściej straszą kogoś, kto pierwszy raz tam zajrzał.
+// Package events picks from the log only what issues are made of. Here everything is visible, also the entries
+// that are no cause for worry, because those most often scare someone who looks there for the first time.
 package eventlog
 
 import (
@@ -21,27 +21,27 @@ const (
 	Warning  Level = 3
 )
 
-// Entry to jeden wpis dziennika.
+// Entry is one log entry.
 type Entry struct {
 	Time    time.Time
 	Level   Level
 	Source  string
-	ID      int // zero na Linuksie, bo journal nie numeruje wpisów
+	ID      int // zero on Linux, because the journal doesn't number entries
 	Log     string
 	Message string
 }
 
-// Worry mówi, co z tym zrobić.
+// Worry says what to do about it.
 type Worry string
 
 const (
-	Ignore  Worry = "ignore"  // znany szum, można pominąć
-	Watch   Worry = "watch"   // ma znaczenie, gdy wraca albo gdy coś nie działa
-	Act     Worry = "act"     // warto się tym zająć
-	Unknown Worry = "unknown" // Blackbox nie zna tego wpisu i nie zgaduje
+	Ignore  Worry = "ignore"  // known noise, can be skipped
+	Watch   Worry = "watch"   // matters when it keeps coming back or something doesn't work
+	Act     Worry = "act"     // worth dealing with
+	Unknown Worry = "unknown" // Blackbox doesn't know this entry and doesn't guess
 )
 
-// Group to ten sam wpis, choćby pojawił się tysiąc razy.
+// Group is the same entry, even if it appeared a thousand times.
 type Group struct {
 	Level   Level   `json:"level"`
 	Source  string  `json:"source"`
@@ -50,9 +50,9 @@ type Group struct {
 	Count   int     `json:"count"`
 	First   int64   `json:"first"`
 	Last    int64   `json:"last"`
-	Times   []int64 `json:"times"`   // od najnowszego
-	Message string  `json:"message"` // oryginał najnowszego wpisu
-	Title   string  `json:"title"`   // puste, gdy wpis jest nieznany
+	Times   []int64 `json:"times"`   // from the newest
+	Message string  `json:"message"` // the original of the newest entry
+	Title   string  `json:"title"`   // empty when the entry isn't known
 	Meaning string  `json:"meaning"`
 	Step    string  `json:"step"`
 	Worry   Worry   `json:"worry"`
@@ -63,7 +63,7 @@ const (
 	longestText = 2000
 )
 
-// Read zwraca wpisy z podanego okresu, pogrupowane. `cut` znaczy, że było ich więcej, niż Blackbox czyta naraz.
+// Read returns entries from the given period, grouped. `cut` means there were more than Blackbox reads at once.
 func Read(from time.Time) (groups []Group, cut bool, err error) {
 	entries, cut, err := collect(from)
 	return gather(entries), cut, err
@@ -76,7 +76,7 @@ func keyOf(entry Entry) string {
 	if entry.ID != 0 {
 		return key + strconv.Itoa(entry.ID) + "/" + strconv.Itoa(int(entry.Level))
 	}
-	return key + changing.ReplaceAllString(entry.Message, "#") // liczby i adresy zmieniają się w każdym wpisie
+	return key + changing.ReplaceAllString(entry.Message, "#") // numbers and addresses change in every entry
 }
 
 func gather(entries []Entry) []Group {

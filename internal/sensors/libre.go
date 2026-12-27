@@ -11,13 +11,13 @@ import (
 )
 
 const (
-	libreAddress = "http://127.0.0.1:8085/data.json" // zwykły port serwera w LibreHardwareMonitor
+	libreAddress = "http://127.0.0.1:8085/data.json" // the usual port of the server in LibreHardwareMonitor
 	libreWait    = 1500 * time.Millisecond
 	libreMost    = 4 << 20
 	deepest      = 12
 )
 
-// Klient bez pośredników i przekierowań: pytanie nie może wyjść poza ten komputer.
+// A client without proxies and redirects: the question must not leave this computer.
 var loopback = http.Client{
 	Timeout:       libreWait,
 	Transport:     &http.Transport{Proxy: nil, MaxIdleConns: 1, IdleConnTimeout: 30 * time.Second},
@@ -54,7 +54,7 @@ var libreKinds = map[string]Kind{
 	"Temperature": Temperature, "Voltage": Voltage, "Fan": Fan, "Control": Speed, "Power": Power, "Clock": Clock,
 }
 
-// readings schodzi w głąb drzewa. Nazwa urządzenia pochodzi od najbliższego węzła, który nim jest.
+// readings goes down the tree. The name of the device comes from the nearest node that is one.
 func (n node) readings(device, id string, depth int) []Reading {
 	if depth > deepest {
 		return nil
@@ -66,10 +66,10 @@ func (n node) readings(device, id string, depth int) []Reading {
 	if kind, known := libreKinds[n.Type]; known && n.SensorId != "" {
 		if value, ok := n.number(); ok {
 			if id == "" {
-				id = n.SensorId // starsze wersje nie podawały HardwareId
+				id = n.SensorId // older versions didn't give HardwareId
 			}
 			part := librePart(id)
-			// Wentylatory płyty i procesora podłącza się do płyty, więc zostają przy niej.
+			// Fans of the board and the processor are plugged into the board, so they stay with it.
 			result = append(result, Reading{kind, part, device, n.Text, value})
 		}
 	}
@@ -93,7 +93,7 @@ func librePart(id string) Part {
 
 var written = regexp.MustCompile(`-?\d+(?:[.,]\d+)?`)
 
-// number woli wartość surową, a ze starszych wersji czyta napis w rodzaju „54,0 °C”.
+// number prefers the raw value, and with older versions reads text like "54,0 °C".
 func (n node) number() (float64, bool) {
 	var value float64
 	if json.Unmarshal(n.RawValue, &value) == nil && len(n.RawValue) > 0 && string(n.RawValue) != "null" {

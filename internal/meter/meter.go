@@ -1,5 +1,5 @@
-// Package meter mierzy, co zajmuje komputer. System podaje liczniki rosnące od startu,
-// więc każda próbka to różnica dwóch odczytów.
+// Package meter measures what keeps the computer busy. The system gives counters that grow since boot,
+// so each sample is the difference between two readings.
 package meter
 
 import (
@@ -13,25 +13,25 @@ import (
 )
 
 const (
-	top      = 6                // tyle programów z każdej kategorii trafia do zapisu
-	longGap  = 15 * time.Second // po dłuższej przerwie (uśpienie) liczniki trzeba zacząć od nowa
-	quietCPU = 2                // promile, poniżej których programu nie warto zapisywać
+	top      = 6                // this many programs from each category are recorded
+	longGap  = 15 * time.Second // after a longer gap (sleep) the counters have to start anew
+	quietCPU = 2                // per mille below which a program isn't worth recording
 	quietIO  = 50               // KB/s
 	quietMem = 300              // MB
 )
 
-// Volume to dysk albo partycja z wolnym i całym miejscem w bajtach.
+// Volume is a disk or partition with its free and total space in bytes.
 type Volume struct {
 	Name  string `json:"name"`
 	Free  uint64 `json:"free"`
 	Total uint64 `json:"total"`
 }
 
-// reading to surowe liczniki systemu z jednej chwili.
+// reading is the raw counters of the system at one moment.
 type reading struct {
-	busy, total       uint64 // czas procesora w dowolnych, ale tych samych jednostkach
+	busy, total       uint64 // processor time in any units, as long as they are the same
 	memUsed, memTotal uint64
-	diskBusy          map[string]uint64 // milisekundy pracy każdego dysku
+	diskBusy          map[string]uint64 // milliseconds of work of each disk
 	netIn, netOut     uint64
 	gpu               uint16
 	gpuTemp           uint8
@@ -41,7 +41,7 @@ type reading struct {
 
 type processID struct {
 	pid   uint32
-	start uint64 // odróżnia nowy proces, który dostał numer po starym
+	start uint64 // tells apart a new process that got the number of an old one
 }
 
 type process struct {
@@ -55,10 +55,10 @@ type Meter struct {
 	source   *source
 	previous *reading
 	at       time.Time
-	first    *reading // do policzenia, ile zużywa sam Blackbox
+	first    *reading // for working out how much Blackbox itself uses
 }
 
-// Self zwraca średni udział Blackboxa w procesorze (w promilach, z ułamkiem) i jej pamięć w MB.
+// Self returns Blackbox's average share of the processor (per mille, with a fraction) and its memory in MB.
 func (m *Meter) Self() (cpu float64, memory uint64) {
 	if m.previous == nil || m.first == nil {
 		return 0, 0
@@ -80,8 +80,8 @@ func (m *Meter) Self() (cpu float64, memory uint64) {
 
 func New() *Meter { return &Meter{source: newSource()} }
 
-// Measure zwraca próbkę albo false, gdy nie ma jeszcze z czym porównać. `due` to chwila,
-// w której pomiar miał się odbyć: spóźnienie oznacza, że komputer się dławił.
+// Measure returns a sample, or false when there is nothing to compare with yet. `due` is the moment
+// at which the sample was supposed to happen: a delay means that the computer was choking.
 func (m *Meter) Measure(due time.Time) (record.Sample, bool, error) {
 	now := time.Now()
 	current, err := m.source.read()
@@ -123,7 +123,7 @@ func compare(before, after reading, elapsed time.Duration) record.Sample {
 	for id, now := range after.processes {
 		sum := used[now.name]
 		sum.mem += now.mem
-		// Proces, który dopiero powstał, zużył wszystko w tym przedziale.
+		// A process that has only just appeared used everything in this interval.
 		old := before.processes[id]
 		sum.cpu += grown(old.cpu, now.cpu)
 		sum.io += grown(old.io, now.io)
@@ -142,7 +142,7 @@ func compare(before, after reading, elapsed time.Duration) record.Sample {
 	return sample
 }
 
-// heaviest wybiera programy, które wyróżniają się w czymkolwiek.
+// heaviest picks the programs that stand out in anything.
 func heaviest(all []record.Proc) []record.Proc {
 	chosen := map[string]record.Proc{}
 	for _, by := range []struct {
@@ -172,7 +172,7 @@ func heaviest(all []record.Proc) []record.Proc {
 	return result
 }
 
-// grown chroni przed licznikiem, który się wyzerował albo zniknął razem z urządzeniem.
+// grown protects against a counter that was reset or disappeared together with its device.
 func grown(before, after uint64) uint64 {
 	if after < before {
 		return 0

@@ -4,7 +4,7 @@ import "os"
 
 func Harden() {}
 
-// CleanEnvironment zostawia tylko stałą ścieżkę do programów systemu. pkexec robi to samo, ale nie warto na nim polegać.
+// CleanEnvironment leaves only a fixed path to the system's programs. pkexec does the same, but it isn't worth relying on.
 func CleanEnvironment() {
 	os.Clearenv()
 	os.Setenv("PATH", "/usr/sbin:/usr/bin:/sbin:/bin")

@@ -25,15 +25,15 @@ const (
 	file        = "stability.json"
 	mostResults = 12
 
-	pulseEvery  = 5 * time.Second // tak często stan trafia na dysk, więc tak dokładnie wiadomo, kiedy komputer padł
+	pulseEvery  = 5 * time.Second // the state goes to the disk this often, so this is how precisely we know when the computer went down
 	quitWait    = 5 * time.Second
 	hotInRow    = 3
-	cpuLimit    = 98 // °C; Ryzeny 7000 z założenia dobijają do 95, a wyżej zostaje już tylko awaryjne zwalnianie
+	cpuLimit    = 98 // °C; Ryzen 7000 reaches 95 by design, and above that only emergency slowing down is left
 	gpuLimit    = 92
-	windowFirst = 25 * time.Second // tyle ma okno, żeby uruchomić GPU
+	windowFirst = 25 * time.Second // the window has this long to start the GPU
 	windowGap   = 20 * time.Second
 
-	leaveFree   = 1536 // MB dla systemu i otwartych programów
+	leaveFree   = 1536 // MB for the system and open programs
 	leastMemory = 256
 	mostKept    = 20
 )
@@ -43,66 +43,66 @@ type Outcome string
 const (
 	Passed      Outcome = "passed"
 	Failed      Outcome = "failed"
-	Stopped     Outcome = "stopped"     // przerwał go człowiek
-	Hot         Outcome = "hot"         // przerwała go temperatura
-	Crashed     Outcome = "crashed"     // komputer się zrestartował
-	Interrupted Outcome = "interrupted" // zamknął się sam Blackbox
-	Empty       Outcome = "empty"       // wszystkie etapy zostały pominięte
+	Stopped     Outcome = "stopped"     // a person stopped it
+	Hot         Outcome = "hot"         // the temperature stopped it
+	Crashed     Outcome = "crashed"     // the computer restarted
+	Interrupted Outcome = "interrupted" // Blackbox itself closed
+	Empty       Outcome = "empty"       // all stages were skipped
 )
 
-// Fault to błąd wykryty w trakcie testu.
+// Fault is an error detected during the test.
 type Fault struct {
 	Phase string    `json:"phase"`
-	Core  int       `json:"core"` // numer wątku CPU albo -1
+	Core  int       `json:"core"` // number of the CPU thread or -1
 	Text  string    `json:"text"`
 	Count int       `json:"count"`
 	At    time.Time `json:"at"`
 }
 
-// Result to cały test. Ten sam zapis służy w trakcie i po nim.
+// Result is the whole test. The same record serves during it and afterwards.
 type Result struct {
 	Started  time.Time `json:"started"`
-	Pulse    time.Time `json:"pulse"` // ostatni znak życia, a po teście jego koniec
+	Pulse    time.Time `json:"pulse"` // the last sign of life, and after the test its end
 	Parts    []Part    `json:"parts"`
 	Minutes  int       `json:"minutes"`
 	Phases   []Phase   `json:"phases"`
-	Phase    int       `json:"phase"`   // który etap trwa albo na którym się skończyło
-	PhaseAt  time.Time `json:"phaseAt"` // kiedy się zaczął
-	Outcome  Outcome   `json:"outcome"` // puste w trakcie
+	Phase    int       `json:"phase"`   // which stage is running, or at which one it ended
+	PhaseAt  time.Time `json:"phaseAt"` // when it began
+	Outcome  Outcome   `json:"outcome"` // empty while running
 	Faults   []Fault   `json:"faults"`
-	MaxCPU   float64   `json:"maxCpu"` // °C, zero gdy nie wiadomo
+	MaxCPU   float64   `json:"maxCpu"` // °C, zero when not known
 	MaxGPU   float64   `json:"maxGpu"`
-	Low12    float64   `json:"low12"`   // najniższe +12 V w trakcie
-	Idle12   float64   `json:"idle12"`  // przed testem
-	Memory   int       `json:"memory"`  // MB sprawdzane w etapie RAM
-	Total    int       `json:"total"`   // MB całego RAM-u
-	Checked  int64     `json:"checked"` // MB sprawdzone łącznie, licząc powtórki
-	Checks   int64     `json:"checks"`  // zgodne obliczenia CPU
+	Low12    float64   `json:"low12"`   // the lowest +12 V during the test
+	Idle12   float64   `json:"idle12"`  // before the test
+	Memory   int       `json:"memory"`  // MB checked in the RAM stage
+	Total    int       `json:"total"`   // MB of all RAM
+	Checked  int64     `json:"checked"` // MB checked in total, counting repeats
+	Checks   int64     `json:"checks"`  // matching CPU calculations
 	Card     string    `json:"card"`
 	Frames   int64     `json:"frames"`
 	Notes    []string  `json:"notes"`
-	Hardware int       `json:"hardware"` // wpisy WHEA z czasu testu
+	Hardware int       `json:"hardware"` // WHEA entries from the time of the test
 }
 
-// Screen to wiadomość z okna, które obciąża GPU.
+// Screen is a message from the window that loads the GPU.
 type Screen struct {
 	Card     string `json:"card"`
-	Software bool   `json:"software"` // przeglądarka rysuje na CPU, więc GPU nie pracuje
+	Software bool   `json:"software"` // the browser draws on the CPU, so the GPU isn't working
 	Frames   int64  `json:"frames"`
 	Wrong    int    `json:"wrong"`
-	Lost     bool   `json:"lost"` // sterownik zabrał kartę, czyli zwykle się zrestartował
+	Lost     bool   `json:"lost"` // the driver took the card away, which usually means it restarted
 	Problem  string `json:"problem"`
 }
 
-// System to to, czego test potrzebuje od reszty programu.
+// System is what the test needs from the rest of the program.
 type System struct {
 	Launch   func(work string, megabytes, seconds int) *exec.Cmd
 	Memory   func() (total, free int)
 	Booted   func() time.Time
 	Sensors  func() ([]sensors.Reading, time.Time)
-	Hurry    func(bool)                                // częstsze odczyty czujników na czas testu
-	Hardware func(from, to time.Time) (bad, fixed int) // błędy sprzętu, które zapisał wtedy system
-	Finished func(result Result, now bool)             // now jest fałszem, gdy wynik wyszedł na jaw dopiero po starcie
+	Hurry    func(bool)                                // more frequent sensor readings during the test
+	Hardware func(from, to time.Time) (bad, fixed int) // hardware errors the system recorded then
+	Finished func(result Result, now bool)             // now is false when the result came to light only after startup
 }
 
 type Manager struct {
@@ -113,7 +113,7 @@ type Manager struct {
 	current *Result
 	results []Result
 	core    int
-	seen    time.Time // ostatnia wiadomość z okna
+	seen    time.Time // the last message from the window
 	screen  Screen
 	cancel  chan struct{}
 	done    chan struct{}
@@ -124,7 +124,7 @@ type saved struct {
 	Results []Result `json:"results"`
 }
 
-// Open czyta wyniki. Test, który się nie skończył, dostaje wynik teraz: po starcie komputera widać, czy to on padł.
+// Open reads the results. A test that didn't finish gets its result now: after the computer starts it is clear whether it was the one that went down.
 func Open(directory string, system System) (*Manager, error) {
 	manager := &Manager{system: system, path: filepath.Join(directory, file), core: -1}
 	content, err := os.ReadFile(manager.path)
@@ -142,7 +142,7 @@ func Open(directory string, system System) (*Manager, error) {
 	if broken := state.Current; broken != nil {
 		silent := broken.Outcome != ""
 		switch {
-		case silent: // test się skończył, tylko Blackbox zamknął się chwilę później
+		case silent: // the test ended, only Blackbox closed a moment later
 		case system.Booted().After(broken.Pulse):
 			broken.Outcome = Crashed
 		default:
@@ -162,7 +162,7 @@ func (m *Manager) keep(result Result) {
 	m.results = m.results[:min(len(m.results), mostResults)]
 }
 
-// Status to to, co widzi okno.
+// Status is what the window sees.
 type Status struct {
 	Current *Result  `json:"current"`
 	Core    int      `json:"core"`
@@ -203,7 +203,7 @@ func (m *Manager) Start(parts []Part, minutes int) error {
 	return nil
 }
 
-// Stop przerywa test i czeka, aż obciążenie naprawdę zniknie.
+// Stop stops the test and waits until the load is really gone.
 func (m *Manager) Stop() {
 	m.mutex.Lock()
 	cancel, done := m.cancel, m.done
@@ -217,7 +217,7 @@ func (m *Manager) Stop() {
 	}
 }
 
-// Report przyjmuje wiadomość z okna o pracy GPU.
+// Report takes a message from the window about the work of the GPU.
 func (m *Manager) Report(screen Screen) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -283,7 +283,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 		} else if result.Phases[i].Outcome == "" && end == "" {
 			result.Phases[i].Outcome = "done"
 			if result.Phases[i].Window && m.screen.Frames == 0 {
-				m.windowGone(&result.Phases[i], time.Time{}) // zapisze powód
+				m.windowGone(&result.Phases[i], time.Time{}) // will record the reason
 				if result.Phases[i].work == workAwake {
 					result.Phases[i].Outcome = "skipped"
 				}
@@ -298,12 +298,12 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 		}
 	}
 	if outcome == Passed && !slices.ContainsFunc(result.Phases, func(phase Phase) bool { return phase.Outcome == "done" }) {
-		outcome = Empty // nic się nie sprawdziło, więc nie wolno mówić, że jest dobrze
+		outcome = Empty // nothing was checked, so we can't say that all is well
 	}
 	m.system.Hurry(false)
 	m.mutex.Lock()
 	result.Outcome, result.Pulse = outcome, time.Now()
-	m.save() // wynik jest już bezpieczny, nawet jeśli komputer właśnie się zamyka
+	m.save() // the result is safe already, even if the computer is shutting down right now
 	m.mutex.Unlock()
 	hardware, corrected := 0, 0
 	if outcome != Stopped && outcome != Empty {
@@ -330,7 +330,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 	}
 }
 
-// phase prowadzi jeden etap. Zwraca powód, jeśli kończy się cały test.
+// phase runs one stage. It returns a reason if the whole test ends.
 func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outcome {
 	megabytes := 0
 	if phase.work == workMemory || phase.work == workMixed {
@@ -433,7 +433,7 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 	return ""
 }
 
-// windowGone mówi, czy etap GPU nie ma już po co trwać. W etapie wspólnym CPU i RAM pracują dalej.
+// windowGone says whether the GPU stage has no reason to go on. In the joint stage the CPU and RAM keep working.
 func (m *Manager) windowGone(phase *Phase, started time.Time) bool {
 	alone := phase.work == workAwake
 	switch {
@@ -460,7 +460,7 @@ func (m *Manager) windowGone(phase *Phase, started time.Time) bool {
 	return alone
 }
 
-// warm zapisuje skrajne odczyty i mówi, czy jest już za gorąco.
+// warm records extreme readings and says whether it is too hot already.
 func (m *Manager) warm(result *Result, readings []sensors.Reading) bool {
 	cpu, _ := sensors.Hottest(readings, sensors.CPU)
 	gpu, _ := sensors.Hottest(readings, sensors.GPU)
@@ -482,7 +482,7 @@ func rail12(readings []sensors.Reading) float64 {
 
 func (m *Manager) listen(result *Result, output io.Reader) {
 	lines := bufio.NewScanner(output)
-	checks, megabytes := int64(0), int64(0) // proces liczy od zera, a wynik zbiera wszystkie etapy
+	checks, megabytes := int64(0), int64(0) // the process counts from zero, and the result gathers all stages
 	for lines.Scan() {
 		var line report
 		if json.Unmarshal(lines.Bytes(), &line) != nil {
@@ -501,7 +501,7 @@ func (m *Manager) listen(result *Result, output io.Reader) {
 	}
 }
 
-// limited pilnuje, żeby długi zrzut błędu nie zajął pamięci.
+// limited makes sure that a long error dump doesn't fill the memory.
 type limited struct{ text *strings.Builder }
 
 func (l *limited) Write(data []byte) (int, error) {
@@ -516,7 +516,7 @@ func (m *Manager) save() error {
 	if err != nil {
 		return err
 	}
-	// Zapis musi przetrwać nagłe wyłączenie, więc trafia na dysk od razu, a nie do pamięci systemu.
+	// The record has to survive a sudden power-off, so it goes straight to the disk, not to the system's memory.
 	temporary := m.path + ".new"
 	target, err := os.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {

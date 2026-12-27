@@ -1,11 +1,11 @@
-// Edytor krzywej: temperatura w poziomie, prędkość w pionie. Mysz, klawiatura i dokładne liczby robią to samo.
+// The curve editor: temperature across, speed up. The mouse, the keyboard and exact numbers do the same thing.
 
 import { make } from "./words.js";
 
 const [LEAST_T, MOST_T] = [20, 100];
 const [LEFT, RIGHT, TOP, BOTTOM] = [50, 18, 16, 36];
 const MOST_POINTS = 12;
-const HOT = [[70, 20], [80, 60], [90, 100], [100, 100]]; // to samo minimum trzyma usługa, tu jest tylko narysowane
+const HOT = [[70, 20], [80, 60], [90, 100], [100, 100]]; // the service holds the same minimum, here it is only drawn
 const SVG = "http://www.w3.org/2000/svg";
 
 const shape = (tag, name = "", attributes = {}) => {
@@ -32,7 +32,7 @@ export function readCurve(curve, t) {
   return a.p + ((b.p - a.p) * (t - a.t)) / (b.t - a.t);
 }
 
-/** Najniższa dozwolona prędkość, liczona tak samo jak w usłudze. */
+/** The lowest allowed speed, computed the same way as in the service. */
 export function leastOf({ role, calibration, mayStop }) {
   const measured = calibration ? Math.max(calibration.start, calibration.stall) : 0;
   if (role === "pump") return Math.max(70, measured);
@@ -41,7 +41,7 @@ export function leastOf({ role, calibration, mayStop }) {
 }
 
 export class Curve {
-  /** `change(points, done)`: done jest prawdą, gdy ruch się skończył i można go zapamiętać do cofania. */
+  /** `change(points, done)`: done is true when the movement has ended and can be remembered for undo. */
   constructor(change) {
     this.change = change;
     this.chosen = 0;
@@ -62,7 +62,7 @@ export class Curve {
     this.draw();
   }
 
-  /** Sam ruch kropki, bez rysowania całości. */
+  /** Only the movement of the dot, without drawing everything. */
   live(now, trail) {
     if (!this.data) return;
     Object.assign(this.data, { now, trail });
@@ -78,7 +78,7 @@ export class Curve {
     return [t, p];
   }
 
-  /** Przesuwa punkt, ale nie przez sąsiadów, bo krzywa nie może się cofać ani opadać. */
+  /** Moves a point, but not past its neighbours, because the curve can't go back or fall. */
   move(i, t, p, done) {
     const points = this.data.points.map((point) => ({ ...point }));
     const [before, after] = [points[i - 1], points[i + 1]];
@@ -134,7 +134,7 @@ export class Curve {
     for (let p = 0; p <= 100; p += 25) grid.append(shape("path", "", { d: `M${LEFT} ${this.y(p)}H${this.width - RIGHT}` }), label(`${p}%`, LEFT - 10, this.y(p) + 5, "end"));
     for (let t = 20; t <= 100; t += 10) grid.append(label(`${t}°`, this.x(t), this.height - 10, "middle"));
 
-    // Czego Blackbox i tak nie zrobi: poniżej minimum wentylatora i poniżej minimum dla gorącego sprzętu.
+    // What Blackbox won't do anyway: below the fan's minimum and below the minimum for hot hardware.
     const hot = [[this.x(70), this.y(0)], ...HOT.map(([t, p]) => [this.x(t), this.y(p)]), [this.x(100), this.y(0)]];
     zones.replaceChildren(shape("path", "unsafe", { d: `${line(hot)}Z` }));
     if (least) zones.append(shape("rect", "stall", { x: LEFT, y: this.y(least), width: this.width - LEFT - RIGHT, height: this.y(0) - this.y(least) }), shape("path", fan.role === "pump" ? "limit pump" : "limit", { d: `M${LEFT} ${this.y(least)}H${this.width - RIGHT}` }));
@@ -221,7 +221,7 @@ export class Curve {
     if (!this.width) return;
     const inside = ([t, p]) => [this.x(Math.max(LEAST_T, Math.min(MOST_T, t))), this.y(p)];
     const parts = [];
-    const pieces = 4; // starsze kawałki śladu są ciemniejsze
+    const pieces = 4; // older pieces of the trail are darker
     for (let i = 0; i < pieces; i++) {
       const piece = trail.slice(Math.floor((trail.length * i) / pieces), Math.floor((trail.length * (i + 1)) / pieces) + 1);
       if (piece.length > 1) parts.push(shape("path", "", { d: line(piece.map(inside)), opacity: 0.2 + 0.2 * i }));
@@ -234,7 +234,7 @@ export class Curve {
   }
 }
 
-/** Mały wykres tygodnia: co zrobi nowa krzywa i, dla porównania, co robi obecna. */
+/** A small chart of the week: what the new curve will do and, for comparison, what the current one does. */
 export function weekChart(lines) {
   const [width, height] = [1000, 120];
   const svg = shape("svg", "week", { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", role: "img", "aria-label": "Speed on last week's temperatures" });
@@ -244,7 +244,7 @@ export function weekChart(lines) {
   lines.forEach(({ line: dots, name }) => {
     let path = "";
     dots.forEach(({ at, p }, i) => {
-      const fresh = !i || at - dots[i - 1].at > gap; // wyłączony komputer to przerwa, a nie linia
+      const fresh = !i || at - dots[i - 1].at > gap; // a computer that is off is a gap, not a line
       path += `${fresh ? "M" : "L"}${(((at - from) / Math.max(1, to - from)) * width).toFixed(1)} ${(height - 2 - (p / 100) * (height - 4)).toFixed(1)}`;
     });
     svg.append(shape("path", name, { d: path }));

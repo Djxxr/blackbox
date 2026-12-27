@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/trash"
 )
 
-// Dyski: stan, prędkość, mapa miejsca i duplikaty. Usuwanie zawsze idzie przez kosz.
+// Disks: state, speed, a map of space and duplicates. Deleting always goes through the bin.
 
 func (s *Server) storageState(w http.ResponseWriter, err error) {
 	state := s.storage.State()
@@ -51,7 +51,7 @@ func (s *Server) removeStorage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// running podaje nazwy działających programów, małymi literami i bez .exe.
+// running gives the names of running programs, in lower case and without .exe.
 func (s *Server) running() map[string]bool {
 	names := map[string]bool{}
 	list, _ := s.watch.Names()
@@ -131,7 +131,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This disk is no longer here.", http.StatusBadRequest)
 	default:
 		directory := volume
-		if at == 0 { // na dysku systemowym zwykłe konto pisze tylko u siebie
+		if at == 0 { // on the system disk a standard account writes only in its own folder
 			directory = s.desk.Directory
 		}
 		err := s.speed.Start(volume, directory)

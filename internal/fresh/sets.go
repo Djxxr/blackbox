@@ -2,7 +2,7 @@ package fresh
 
 import "blackbox/internal/apps"
 
-// Pick to program z zestawu startowego, z nazwami w różnych menedżerach pakietów.
+// Pick is a program from a starter set, with its names in different package managers.
 type Pick struct {
 	Name    string `json:"name"`
 	Note    string `json:"note"`
@@ -13,7 +13,7 @@ type Pick struct {
 	dnf     string
 }
 
-// Set to gotowy zestaw. To tylko propozycja, każdą pozycję da się odznaczyć.
+// Set is a ready set. It's only a suggestion, each item can be unticked.
 type Set struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
@@ -58,7 +58,7 @@ var sets = []Set{
 	}},
 }
 
-// SetView to zestaw z programami, które da się zainstalować na tym systemie.
+// SetView is a set with the programs that can be installed on this system.
 type SetView struct {
 	Set
 	Apps []SetApp `json:"apps"`
@@ -69,8 +69,8 @@ type SetApp struct {
 	Note string   `json:"note"`
 }
 
-// Sets dopasowuje zestawy do menedżerów pakietów, które tu działają. Flatpak ma pierwszeństwo tylko tam,
-// gdzie dystrybucja programu nie ma.
+// Sets fits the sets to the package managers that work here. Flatpak comes first only where
+// the distribution doesn't have the program.
 func Sets(managers []string) []SetView {
 	views := []SetView{}
 	for _, set := range sets {

@@ -19,7 +19,7 @@ const (
 	routeGateway = 2
 )
 
-// route wybiera trasę domyślną o najniższym koszcie, tak samo jak kernel.
+// route chooses the default route with the lowest cost, just like the kernel.
 func route() Route {
 	content, _ := os.ReadFile("/proc/net/route")
 	found, device, best := Route{}, "", 1<<31
@@ -63,13 +63,13 @@ func signal(device string) int {
 		fields := strings.Fields(line)
 		if len(fields) > 2 && fields[0] == device+":" {
 			quality, _ := strconv.ParseFloat(strings.TrimSuffix(fields[2], "."), 64)
-			return min(100, int(quality*100/70)) // jądro podaje jakość w skali do 70
+			return min(100, int(quality*100/70)) // the kernel gives quality on a scale up to 70
 		}
 	}
 	return 0
 }
 
-// ping używa gniazda, na które kernel pozwala zwykłemu kontu. Sam wpisuje numer i sumę kontrolną.
+// ping uses a socket the kernel allows a standard account to have. It fills in the number and checksum itself.
 func ping(address netip.Addr, limit time.Duration) (time.Duration, error) {
 	socket, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM|syscall.SOCK_CLOEXEC, syscall.IPPROTO_ICMP)
 	if err != nil {

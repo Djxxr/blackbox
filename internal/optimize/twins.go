@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Twins to pliki o tej samej treści.
+// Twins is files with the same content.
 type Twins struct {
 	Size  int64  `json:"size"`
 	Files []Copy `json:"files"`
@@ -29,10 +29,10 @@ type Copy struct {
 type Search struct {
 	Running bool    `json:"running"`
 	Folder  string  `json:"folder"`
-	Files   int     `json:"files"`  // obejrzane
-	Left    int64   `json:"left"`   // bajty do porównania
-	Groups  []Twins `json:"groups"` // od tych, które zajmują najwięcej
-	Wasted  int64   `json:"wasted"` // tyle zwolniłoby zostawienie po jednej kopii
+	Files   int     `json:"files"`  // looked at
+	Left    int64   `json:"left"`   // bytes to compare
+	Groups  []Twins `json:"groups"` // from those that take the most
+	Wasted  int64   `json:"wasted"` // this much would be freed by leaving one copy of each
 	Failure string  `json:"failure"`
 	Done    bool    `json:"done"`
 }
@@ -43,10 +43,10 @@ const (
 	mostGroups = 200
 )
 
-// Pliki programów i repozytoriów powtarzają się celowo. Usunięcie jednej kopii by je zepsuło.
+// Files of programs and repositories repeat on purpose. Deleting one copy would break them.
 var notOwn = regexp.MustCompile(`(?i)^(appdata|node_modules|\.git|\.cache|\.local|\.config|\.steam|steamapps|site-packages|\.venv|venv|\.cargo|\.rustup|\.gradle|\.m2|\.nuget|go|\.vscode|\.lunarclient|\.minecraft)$`)
 
-// Finder szuka duplikatów na życzenie.
+// Finder looks for duplicates on request.
 type Finder struct {
 	mutex  sync.Mutex
 	state  Search
@@ -61,7 +61,7 @@ func (f *Finder) State() Search {
 	return state
 }
 
-// Start szuka w folderze użytkownika albo w podanym. Na innych dyskach wolno wskazać dowolne miejsce poza systemem.
+// Start searches the user's folder or the given one. On other disks any place outside the system may be chosen.
 func (f *Finder) Start(folder string) error {
 	if folder == "" {
 		folder, _ = os.UserHomeDir()
@@ -124,7 +124,7 @@ func (f *Finder) run(ctx context.Context, folder string) {
 			return nil
 		}
 		info, err := entry.Info()
-		if err != nil || info.Size() < worthTwin || occupied(info) == 0 { // plik tylko w chmurze trzeba by najpierw pobrać
+		if err != nil || info.Size() < worthTwin || occupied(info) == 0 { // a file only in the cloud would have to be downloaded first
 			return nil
 		}
 		sizes[info.Size()] = append(sizes[info.Size()], candidate{path, info})
@@ -179,7 +179,7 @@ func (f *Finder) set(change func(*Search)) {
 
 func (t Twins) wasted() int64 { return t.Size * int64(len(t.Files)-1) }
 
-// compare najpierw patrzy na początek i koniec, a całość czyta tylko tam, gdzie te się zgadzają.
+// compare looks at the beginning and end first, and reads the whole only where those match.
 func compare(ctx context.Context, size int64, list []candidate) []Twins {
 	split := func(list []candidate, sum func(string) ([32]byte, error)) [][]candidate {
 		sums := map[[32]byte][]candidate{}
@@ -205,10 +205,10 @@ func compare(ctx context.Context, size int64, list []candidate) []Twins {
 			twins := Twins{Size: size}
 			var kept []fs.FileInfo
 			for _, one := range group {
-				// Lista katalogu nie na każdym systemie plików podaje prawdziwy numer pliku, więc pyta się o niego osobno.
+				// Not on every file system does a folder listing give the real file number, so it is asked for separately.
 				own, err := os.Stat(one.path)
 				if err != nil || slices.ContainsFunc(kept, func(info fs.FileInfo) bool { return os.SameFile(info, own) }) {
-					continue // twardy link to ten sam plik, więc nic nie marnuje
+					continue // a hard link is the same file, so it wastes nothing
 				}
 				kept = append(kept, own)
 				twins.Files = append(twins.Files, Copy{one.path, one.info.ModTime()})
@@ -252,7 +252,7 @@ func hash(ctx context.Context, path string, size int64, sample bool) ([32]byte, 
 	return [32]byte(digest.Sum(nil)), err
 }
 
-// Remove przenosi wskazane kopie do kosza. Pilnuje, żeby z każdej grupy została choć jedna i żeby pliki się od porównania nie zmieniły.
+// Remove moves the chosen copies to the bin. It makes sure that at least one of each group stays and that the files haven't changed since comparing.
 func (f *Finder) Remove(paths []string, put func(string) error) (int64, error) {
 	state := f.State()
 	freed := int64(0)

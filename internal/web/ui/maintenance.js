@@ -1,4 +1,4 @@
-// Maintenance: narzędzia samego systemu, które sprawdzają go, naprawiają i sprzątają.
+// Maintenance: tools of the system itself that check, repair and clean it.
 
 import { ask, button, confirm, duration, group, make, send, when } from "./words.js";
 
@@ -20,7 +20,7 @@ export async function maintenance(show, alive) {
   if (!alive()) return;
   const { jobs, running, name, percent, failure, results } = state;
   const again = () => alive() && maintenance(show, alive);
-  // Otwarte szczegóły mają zostać otwarte, gdy lista się odświeża.
+  // Open details should stay open when the list refreshes.
   const wide = new Set([...document.querySelectorAll("#bench details[open]")].map(({ dataset }) => dataset.job));
 
   const row = (job) => {

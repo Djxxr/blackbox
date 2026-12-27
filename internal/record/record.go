@@ -1,8 +1,8 @@
-// Package record zapisuje pomiary do plików dziennych, tylko dopisując na końcu.
+// Package record writes samples to daily files, only appending at the end.
 //
-// Każda ramka ma długość i sumę kontrolną. Po nagłym zaniku prądu ginie najwyżej ostatnia ramka,
-// a cała reszta dnia daje się odczytać. Nazwy programów są zapisane raz na plik, więc próbka
-// zajmuje kilkadziesiąt bajtów.
+// Every frame has a length and a checksum. After a sudden power loss at most the last frame is lost,
+// and the whole rest of the day can be read. Names of programs are written once per file, so a sample
+// takes a few dozen bytes.
 package record
 
 import (
@@ -27,37 +27,37 @@ const (
 	dayLayout  = "2006-01-02"
 	frameName  = 1
 	frameData  = 2
-	frameSense = 3 // odczyty czujników; starsze wersje pomijają nieznane ramki
+	frameSense = 3 // sensor readings; older versions skip frames they don't know
 	frameNet   = 4
 	headSize   = 6
 	maxPayload = 4096
 	syncEvery  = 10 * time.Second
 )
 
-// Proc to zużycie jednego programu, zsumowane ze wszystkich jego procesów.
+// Proc is the use of one program, summed over all its processes.
 type Proc struct {
 	Name string `json:"name"`
-	CPU  uint16 `json:"cpu"`  // promile całego procesora
+	CPU  uint16 `json:"cpu"`  // per mille of the whole processor
 	Mem  uint32 `json:"mem"`  // MB
-	Disk uint32 `json:"disk"` // KB/s, odczyt i zapis razem
+	Disk uint32 `json:"disk"` // KB/s, reads and writes together
 }
 
-// Sample to stan komputera w jednej chwili. Udziały są w promilach.
+// Sample is the state of the computer at one moment. Shares are per mille.
 type Sample struct {
-	Time    int64 // milisekundy od 1970 roku
+	Time    int64 // milliseconds since 1970
 	CPU     uint16
 	Mem     uint16
 	Disk    uint16
-	GPU     uint16 // NoGPU, gdy nie da się zmierzyć
+	GPU     uint16 // NoGPU when it can't be measured
 	GPUTemp uint8
 	NetIn   uint32 // KB/s
 	NetOut  uint32
-	Lag     uint16 // o ile milisekund spóźnił się sam pomiar
-	Front   string // program na pierwszym planie, bez tytułu okna
+	Lag     uint16 // by how many milliseconds the sample itself was late
+	Front   string // the program in the foreground, without the window title
 	Procs   []Proc
 }
 
-// NoGPU oznacza brak pomiaru karty graficznej.
+// NoGPU means that the graphics card wasn't measured.
 const NoGPU = 0xffff
 
 type Log struct {
@@ -76,15 +76,15 @@ func Open(directory string) (*Log, error) {
 	return &Log{directory: directory}, nil
 }
 
-// Value to odczyt jednego czujnika. ID opisuje go w całości, więc nie trzeba osobnego słownika.
+// Value is the reading of one sensor. The ID describes it completely, so no separate dictionary is needed.
 type Value struct {
 	ID    string
 	Value float32
 }
 
-const mostValues = 400 // tyle na pewno mieści się w jednej ramce
+const mostValues = 400 // this many surely fit in one frame
 
-// AppendSensors zapisuje odczyty z jednej chwili.
+// AppendSensors writes the readings from one moment.
 func (l *Log) AppendSensors(at int64, values []Value) error {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -125,7 +125,7 @@ func (l *Log) Append(sample Sample) error {
 	return l.write(frame(buffer, encode(sample, front, ids)))
 }
 
-// ready otwiera plik właściwego dnia.
+// ready opens the file of the right day.
 func (l *Log) ready(at int64) error {
 	if day := dayOf(at); l.file == nil || l.day != day {
 		return l.turnTo(day)
@@ -159,7 +159,7 @@ func (l *Log) close() {
 	}
 }
 
-// turnTo otwiera plik dnia i odcina urwany koniec, jeśli poprzedni zapis nie zdążył się skończyć.
+// turnTo opens the file of a day and cuts off a broken end if the previous write didn't manage to finish.
 func (l *Log) turnTo(day string) error {
 	l.close()
 	file, err := os.OpenFile(l.path(day), os.O_RDWR|os.O_CREATE, 0o600)
@@ -206,22 +206,22 @@ func (l *Log) name(buffer []byte, name string) (uint16, []byte, error) {
 	return id, frame(buffer, append([]byte{frameName}, name...)), nil
 }
 
-// Read podaje kolejne próbki z przedziału [from, to]. Zwrócenie false kończy czytanie.
+// Read gives the samples from the range [from, to] one by one. Returning false ends the reading.
 func (l *Log) Read(from, to int64, visit func(Sample) bool) error {
 	return l.ReadAll(from, to, visit, nil)
 }
 
-// ReadAll podaje próbki i odczyty czujników w kolejności zapisu. Niepotrzebną funkcję można pominąć.
+// ReadAll gives samples and sensor readings in the order they were written. A function that isn't needed can be left out.
 func (l *Log) ReadAll(from, to int64, visit func(Sample) bool, sense func(at int64, values []Value) bool) error {
 	return l.read(from, to, visitor{sample: visit, sense: sense})
 }
 
-// ReadNet podaje kolejne próby połączenia z przedziału [from, to].
+// ReadNet gives the attempts to connect from the range [from, to] one by one.
 func (l *Log) ReadNet(from, to int64, visit func(Net) bool) error {
 	return l.read(from, to, visitor{net: visit})
 }
 
-// visitor to funkcje, które dostają ramki. Pusta pomija swój rodzaj ramek.
+// visitor is functions that get the frames. An empty one skips its kind of frames.
 type visitor struct {
 	sample func(Sample) bool
 	sense  func(at int64, values []Value) bool
@@ -284,7 +284,7 @@ func (l *Log) read(from, to int64, visit visitor) error {
 	return nil
 }
 
-// First zwraca czas najstarszej próbki albo 0.
+// First returns the time of the oldest sample or 0.
 func (l *Log) First() int64 {
 	var first int64
 	l.Read(0, time.Now().UnixMilli(), func(sample Sample) bool {
@@ -294,7 +294,7 @@ func (l *Log) First() int64 {
 	return first
 }
 
-// Forget usuwa pliki dni starszych niż podana data.
+// Forget removes files of days older than the given date.
 func (l *Log) Forget(before time.Time) error {
 	days, err := l.days()
 	if err != nil {
@@ -309,7 +309,7 @@ func (l *Log) Forget(before time.Time) error {
 	return err
 }
 
-// Erase usuwa wszystkie nagrania. Następna próbka zacznie nowy plik.
+// Erase removes all recordings. The next sample will start a new file.
 func (l *Log) Erase() error {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -342,12 +342,12 @@ func (l *Log) path(day string) string {
 	return filepath.Join(l.directory, day+extension)
 }
 
-// scan czyta ramki do pierwszej uszkodzonej i zwraca miejsce, w którym kończą się dobre.
+// scan reads frames up to the first damaged one and returns the place where the good ones end.
 func scan(file *os.File, names *[]string, visit visitor) (int64, error) {
 	reader := bufio.NewReaderSize(file, 1<<16)
 	head := make([]byte, len(magic))
 	if _, err := io.ReadFull(reader, head); err != nil {
-		return 0, nil // pusty albo urwany na samym początku
+		return 0, nil // empty or cut at the very beginning
 	}
 	if string(head) != magic {
 		return 0, fmt.Errorf("%s: unknown file format", file.Name())

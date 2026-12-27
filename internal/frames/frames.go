@@ -1,7 +1,7 @@
-// Package frames liczy klatki gier bez dotykania gry.
+// Package frames counts the frames of games without touching the game.
 //
-// Na Windowsie słucha zdarzeń, które grafika i tak zgłasza systemowi przy każdej klatce, tak samo jak PresentMon. Nic nie trafia do procesu gry,
-// nie ma overlaya ani podmienionych plików. Na Linuksie takich zdarzeń dla zwykłego konta nie ma, więc czyta logi MangoHud, jeśli ktoś je włączył.
+// On Windows it listens to the events graphics reports to the system at every frame anyway, the same way as PresentMon. Nothing goes into the game's process,
+// there is no overlay and no replaced files. On Linux there are no such events for a standard account, so it reads MangoHud logs if someone turned them on.
 package frames
 
 import (
@@ -12,62 +12,62 @@ import (
 
 const Command = "frames"
 
-// Stutter to klatka, na którą trzeba było czekać wyraźnie dłużej niż na sąsiednie.
+// Stutter is a frame that took clearly longer to wait for than its neighbours.
 type Stutter struct {
-	At    int64   `json:"at"`   // milisekundy od epoki
+	At    int64   `json:"at"`   // milliseconds since the epoch
 	Took  float64 `json:"took"` // milisekundy
 	Usual float64 `json:"usual"`
-	Cause string  `json:"cause"` // co widać w nagraniach z tej chwili, puste gdy nic
-	Known bool    `json:"known"` // czy w ogóle były nagrania z tej chwili
+	Cause string  `json:"cause"` // what the recordings from that moment show, empty when nothing
+	Known bool    `json:"known"` // whether there were any recordings from that moment
 }
 
-// Session to jedna gra od włączenia do wyłączenia.
+// Session is one game from start to exit.
 type Session struct {
 	Game    string  `json:"game"`
 	From    int64   `json:"from"`
 	To      int64   `json:"to"`
 	Frames  int     `json:"frames"`
 	Average float64 `json:"average"` // FPS
-	Low1    float64 `json:"low1"`    // średni FPS z najwolniejszego procenta klatek
+	Low1    float64 `json:"low1"`    // average FPS of the slowest percent of frames
 	Low01   float64 `json:"low01"`
-	Played  float64 `json:"played"` // sekundy bez ładowania i pauz
+	Played  float64 `json:"played"` // seconds without loading and pauses
 
-	Stutters []Stutter `json:"stutters"` // najgorsze, od najwcześniejszego
-	Many     int       `json:"many"`     // wszystkie
+	Stutters []Stutter `json:"stutters"` // the worst ones, from the earliest
+	Many     int       `json:"many"`     // all of them
 	Line     []Dot     `json:"line"`
 	Lost     int64     `json:"lost"`
 	Causes   []Cause   `json:"causes"`
 	Source   string    `json:"source"`
 }
 
-// Dot to kawałek gry: średni FPS i najgorsza klatka.
+// Dot is a piece of a game: average FPS and the worst frame.
 type Dot struct {
 	At    int64   `json:"at"`
 	FPS   float64 `json:"fps"`
-	Worst float64 `json:"worst"` // FPS odpowiadający najdłuższej klatce
+	Worst float64 `json:"worst"` // FPS that corresponds to the longest frame
 }
 
-// Cause to powód i liczba przycięć, które wypadły w jego trakcie.
+// Cause is a reason and the number of stutters that happened during it.
 type Cause struct {
 	Text  string `json:"text"`
 	Count int    `json:"count"`
 }
 
 const (
-	pause        = 1500 * time.Millisecond // dłuższa przerwa to ładowanie, alt-tab albo menu, a nie klatka
+	pause        = 1500 * time.Millisecond // a longer gap is loading, alt-tab or a menu, not a frame
 	stutterRatio = 2.0
 	stutterMore  = 10 * time.Millisecond
-	stutterFrom  = 25 * time.Millisecond // krótszej klatki prawie nikt nie zauważy
+	stutterFrom  = 25 * time.Millisecond // almost nobody notices a shorter frame
 	neighbours   = 30
 	mostStutters = 120
 	lineDots     = 240
 	baseline     = 60
 	moreOften    = 1.5
 	leastFrames  = 600
-	calmAfter    = 100 * time.Millisecond // jedno szarpnięcie bywa kilkoma klatkami naraz
+	calmAfter    = 100 * time.Millisecond // one hitch may be several frames at once
 )
 
-// Analyze liczy wynik z chwil, w których gra oddawała klatki. Zwraca nil, gdy jest ich za mało.
+// Analyze computes the result from the moments at which the game delivered frames. It returns nil when there are too few.
 func Analyze(game string, start time.Time, moments []time.Duration) *Session {
 	if len(moments) < leastFrames {
 		return nil
@@ -143,9 +143,9 @@ func Analyze(game string, start time.Time, moments []time.Duration) *Session {
 
 func milliseconds(length time.Duration) float64 { return float64(length) / float64(time.Millisecond) }
 
-// Explain dopisuje powody. `look` mówi, co działo się w danej chwili: powód albo pusty tekst, i czy w ogóle było co czytać.
+// Explain adds the reasons. `look` says what was happening at a given moment: a reason or empty text, and whether there was anything to read at all.
 func (s *Session) Explain(look func(at int64) (cause string, known bool)) {
-	// Coś, co trwa przez całą grę, trwa też podczas przycięć i niczego nie tłumaczy. Liczy się to, co jest przy nich częściej niż zwykle.
+	// Something that lasts the whole game lasts during stutters too and explains nothing. What counts is what is there more often than usual.
 	usual := map[string]float64{}
 	for i := range int64(baseline) {
 		if cause, _ := look(s.From + (s.To-s.From)*(2*i+1)/(2*baseline)); cause != "" {

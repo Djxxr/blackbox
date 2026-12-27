@@ -2,13 +2,13 @@ package disks
 
 import "encoding/binary"
 
-// parseHealth czyta stronę SMART / Health Information z opisu NVMe.
+// parseHealth reads the SMART / Health Information page from the NVMe specification.
 func parseHealth(page []byte, disk *Health) {
 	if len(page) < 192 {
 		return
 	}
 	whole := func(value int) *int { return &value }
-	long := func(at int) *int64 { // liczniki mają 128 bitów, ale starsza połowa nigdy się nie przydaje
+	long := func(at int) *int64 { // the counters have 128 bits, but the upper half is never needed
 		value := int64(binary.LittleEndian.Uint64(page[at:]) & (1<<63 - 1))
 		return &value
 	}
@@ -25,7 +25,7 @@ func parseHealth(page []byte, disk *Health) {
 	disk.Hours, disk.Unsafe, disk.Errors = long(128), long(144), long(160)
 }
 
-// parseSmart czyta tabelę atrybutów ATA. Bierze tylko te, które u wszystkich producentów znaczą to samo.
+// parseSmart reads the table of ATA attributes. It takes only those that mean the same for all manufacturers.
 func parseSmart(values, limits []byte, disk *Health) {
 	const first, size, count = 2, 12, 30
 	if len(values) < first+size*count {
@@ -48,7 +48,7 @@ func parseSmart(values, limits []byte, disk *Health) {
 		if id == 0 {
 			continue
 		}
-		raw := int64(binary.LittleEndian.Uint32(row[5:])) // wyższe bajty bywają zajęte czym innym
+		raw := int64(binary.LittleEndian.Uint32(row[5:])) // the higher bytes may hold something else
 		if lowest := limit[id]; flags&1 != 0 && lowest > 0 && value > 0 && value <= lowest {
 			disk.Failing = true
 		}
@@ -69,7 +69,7 @@ func parseSmart(values, limits []byte, disk *Health) {
 			if degrees := int(row[5]); degrees > 0 && degrees < 100 && (disk.Temperature == nil || id == 194) {
 				disk.Temperature = &degrees
 			}
-		case 202, 231, 233: // zostało tyle procent życia SSD
+		case 202, 231, 233: // this percentage of the SSD's life is left
 			if wear := 100 - int(value); disk.Kind != "HDD" && wear >= 0 && (disk.Wear == nil || wear > *disk.Wear) {
 				disk.Wear = &wear
 			}

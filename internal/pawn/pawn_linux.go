@@ -1,3 +1,3 @@
-// Package pawn rozmawia ze sterownikiem PawnIO, który istnieje tylko na Windowsie.
-// Linux podaje te same czujniki sam, więc tutaj nie ma nic do zrobienia.
+// Package pawn talks to the PawnIO driver, which exists only on Windows.
+// Linux gives the same sensors by itself, so there is nothing to do here.
 package pawn

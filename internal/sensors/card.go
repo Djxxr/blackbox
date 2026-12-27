@@ -2,7 +2,7 @@ package sensors
 
 import "blackbox/internal/graphics"
 
-// readCard zamienia stan głównej karty na odczyty.
+// readCard turns the state of the main card into readings.
 func readCard(card *graphics.Reader) []Reading {
 	cards := graphics.Cards()
 	state, ok := card.Read(true)

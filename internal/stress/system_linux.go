@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// politely ustępuje reszcie programów, żeby okno dalej działało i dało się przerwać test.
+// politely gives way to other programs, so that the window keeps working and the test can be stopped.
 func politely() { syscall.Setpriority(syscall.PRIO_PROCESS, 0, 10) }
 
 func pin(core int) {
@@ -21,7 +21,7 @@ func pin(core int) {
 	}
 }
 
-// Memory podaje cały i dostępny RAM w MB.
+// Memory gives total and available RAM in MB.
 func Memory() (total, free int) {
 	content, _ := os.ReadFile("/proc/meminfo")
 	for line := range strings.Lines(string(content)) {
@@ -38,7 +38,7 @@ func Memory() (total, free int) {
 	return total, free
 }
 
-// Booted zwraca chwilę ostatniego startu komputera.
+// Booted returns the moment the computer last started.
 func Booted() time.Time {
 	content, _ := os.ReadFile("/proc/stat")
 	for line := range strings.Lines(string(content)) {

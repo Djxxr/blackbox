@@ -1,8 +1,8 @@
-// Package trace łapie freeze na gorącym uczynku: przez parę minut mierzy, co blokowało komputer, i podaje nazwę.
+// Package trace catches a freeze in the act: for a few minutes it measures what blocked the computer and gives the name.
 //
-// Na Windowsie słucha zdarzeń jądra (ETW), z których korzysta też LatencyMon: ile trwały procedury sterowników (DPC i ISR)
-// i ile czekały zapytania do dysków. Na Linuksie czyta PSI, czyli własną miarę jądra, oraz programy zablokowane na dysku.
-// Nic nie zmienia i sam się kończy.
+// On Windows it listens to kernel events (ETW), which LatencyMon uses too: how long driver routines (DPC and ISR) took
+// and how long requests to disks waited. On Linux it reads PSI, the kernel's own measure, and programs blocked on the disk.
+// It changes nothing and ends by itself.
 package trace
 
 import (
@@ -13,39 +13,39 @@ import (
 
 const Command = "trace"
 
-// Minutes to dozwolone długości nagrania.
+// Minutes is the allowed lengths of a recording.
 var Minutes = []int{1, 5, 15}
 
-// Driver to sterownik i to, jak długo zajmował procesor.
+// Driver is a driver and how long it occupied the processor.
 type Driver struct {
 	Name    string  `json:"name"`
 	Count   int64   `json:"count"`
 	Longest float64 `json:"longest"` // milisekundy
-	Share   float64 `json:"share"`   // procent czasu jednego rdzenia
-	Late    int     `json:"late"`    // ile razy przekroczył milisekundę
+	Share   float64 `json:"share"`   // percent of the time of one core
+	Late    int     `json:"late"`    // how many times it went over a millisecond
 }
 
-// Disk to dysk i czekanie na jego odpowiedź.
+// Disk is a disk and the waiting for its answer.
 type Disk struct {
 	Name    string  `json:"name"`
 	Count   int64   `json:"count"`
 	Longest float64 `json:"longest"`
 	Average float64 `json:"average"`
-	Late    int     `json:"late"`    // odpowiedzi dłuższe niż 100 ms
-	Program string  `json:"program"` // kto czekał najdłużej
+	Late    int     `json:"late"`    // answers longer than 100 ms
+	Program string  `json:"program"` // who waited the longest
 }
 
-// Program to program, który czekał, na Linuksie.
+// Program is a program that waited, on Linux.
 type Program struct {
 	Name  string  `json:"name"`
-	Waits float64 `json:"waits"` // sekundy w stanie zablokowanym na dysku
+	Waits float64 `json:"waits"` // seconds in the state of being blocked on the disk
 }
 
-// Stall to chwila, w której komputer naprawdę stanął: pomiar, który miał przyjść po paru milisekundach, spóźnił się dużo bardziej.
+// Stall is a moment when the computer really stopped: a sample that was supposed to come after a few milliseconds was much later.
 type Stall struct {
 	At   time.Time `json:"at"`
 	Took float64   `json:"took"` // milisekundy
-	With []string  `json:"with"` // co wtedy trwało, od najdłuższego
+	With []string  `json:"with"` // what was going on then, from the longest
 }
 
 type Report struct {
@@ -55,12 +55,12 @@ type Report struct {
 	Disks    []Disk    `json:"disks"`
 	Programs []Program `json:"programs"`
 	Stalls   []Stall   `json:"stalls"`
-	Lost     int64     `json:"lost"` // zdarzenia, których system nie zdążył przekazać
+	Lost     int64     `json:"lost"` // events the system didn't manage to pass on
 	Problem  string    `json:"problem"`
 	Verdict  Verdict   `json:"verdict"`
 }
 
-// Verdict to wniosek. Facts są zmierzone, Guess to przypuszczenie.
+// Verdict is the conclusion. Facts are measured, Guess is an assumption.
 type Verdict struct {
 	Title string   `json:"title"`
 	Facts []string `json:"facts"`
@@ -69,8 +69,8 @@ type Verdict struct {
 }
 
 const (
-	stallFrom  = 80.0 // ms, krótszych nie widać
-	lateDriver = 1.0  // ms, tyle może trwać DPC według wytycznych Microsoftu z dużym zapasem
+	stallFrom  = 80.0 // ms, shorter ones can't be seen
+	lateDriver = 1.0  // ms, a DPC may take this long by Microsoft's guidelines, with a large margin
 	badDriver  = 4.0
 	lateDisk   = 100.0
 	badDisk    = 500.0
@@ -81,13 +81,13 @@ const (
 	nearby     = 30 * time.Millisecond
 )
 
-// event to jedna długa czynność, kandydat na winnego.
+// event is one long action, a candidate for the culprit.
 type event struct {
 	from, to time.Time
 	name     string
 }
 
-// collector zbiera zdarzenia w trakcie nagrania.
+// collector gathers events during the recording.
 type collector struct {
 	began    time.Time
 	drivers  map[string]*Driver
@@ -194,7 +194,7 @@ func (c *collector) report(now time.Time) Report {
 			}
 		}
 		for name, length := range shared {
-			if milliseconds(length) >= stall.Took/5 { // drobiazg w tym samym czasie to jeszcze nie powód
+			if milliseconds(length) >= stall.Took/5 { // a trifle at the same time isn't a reason yet
 				stall.With = append(stall.With, name)
 			}
 		}

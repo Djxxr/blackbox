@@ -1,4 +1,4 @@
-// Package box to rejestrator: nagrywa w tle i odpowiada na pytania o przeszłość.
+// Package box is the recorder: it records in the background and answers questions about the past.
 package box
 
 import (
@@ -33,9 +33,9 @@ import (
 const (
 	inventoryEvery = 15 * time.Minute
 	eventsEvery    = 10 * time.Minute
-	eventsOverlap  = time.Hour // dziennik systemu potrafi dopisać coś z opóźnieniem
+	eventsOverlap  = time.Hour // the system log may add something late
 
-	eventsBack  = 30 * 24 * time.Hour // tak daleko sięga pierwsze czytanie dziennika systemu
+	eventsBack  = 30 * 24 * time.Hour // the first reading of the system log reaches this far
 	keepHistory = 120 * 24 * time.Hour
 
 	snapshotLayout = "20060102T150405Z"
@@ -45,10 +45,10 @@ const (
 )
 
 type Box struct {
-	Notify func(Alert)  // ustawiane przed nagrywaniem, może być puste
-	Boost  *boost.Boost // tak samo
+	Notify func(Alert)  // set before recording, may be empty
+	Boost  *boost.Boost // the same
 	Stress *stress.Manager
-	// Cooling mówi usłudze wentylatorów, w co się gra. Też może być puste.
+	// Cooling tells the fan service what is being played. It may be empty too.
 	Cooling *cooling.Follower
 
 	directory string
@@ -57,7 +57,7 @@ type Box struct {
 	wake      chan struct{}
 
 	mutex     sync.Mutex
-	times     []time.Time // chwile zapisanych spisów, od najstarszego
+	times     []time.Time // times of saved snapshots, from the oldest
 	latest    inventory.Snapshot
 	events    []events.Event
 	selfCPU   float64
@@ -65,25 +65,25 @@ type Box struct {
 	last      record.Sample
 	inventing sync.Mutex
 	careMutex sync.Mutex
-	reading   sync.Mutex   // dziennik systemu czyta naraz tylko jeden wątek
-	deep      *deep.Report // wynik ostatniego Deep scan
-	readOnce  bool         // czy dziennik systemu był już czytany od uruchomienia
-	blind     bool         // dziennika systemu nie da się przeczytać
-	compared  sync.Map     // zmiany między sąsiednimi spisami
-	slowDays  sync.Map     // obciążenie z dni, które już minęły
+	reading   sync.Mutex   // only one thread reads the system log at a time
+	deep      *deep.Report // the result of the last Deep scan
+	readOnce  bool         // whether the system log has been read since startup
+	blind     bool         // the system log can't be read
+	compared  sync.Map     // changes between neighbouring snapshots
+	slowDays  sync.Map     // load from days that have already passed
 
 	sensors      []sensors.Reading
 	sensorSource sensors.Source
 	sensedAt     time.Time
 
-	hurry    atomic.Bool  // trwa test stabilności
-	nets     []record.Net // ostatnia minuta prób połączenia
+	hurry    atomic.Bool  // a stability test is running
+	nets     []record.Net // the last minute of connection attempts
 	route    network.Route
 	netWake  chan struct{}
 	programs *meter.Watch
 
 	played Played
-	Disks  *disks.Book // historia dysków
+	Disks  *disks.Book // disk history
 
 	coolMutex   sync.Mutex
 	coolSamples []cooling.Sample
@@ -118,7 +118,7 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 		if box.latest, err = box.load(newest); err == nil {
 			break
 		}
-		// Uszkodzony spis nie może zablokować startu ani udawać, że wszystko zniknęło.
+		// A damaged snapshot can't block the start or pretend that everything disappeared.
 		log.Printf("Skipping a damaged snapshot from %s: %v", newest, err)
 		box.times = box.times[:len(box.times)-1]
 	}
@@ -138,7 +138,7 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 	return box, nil
 }
 
-// Deep zwraca wynik ostatniego Deep scan albo nil.
+// Deep returns the result of the last Deep scan or nil.
 func (b *Box) Deep() *deep.Report {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -160,7 +160,7 @@ func (b *Box) KeepDeep(report deep.Report) error {
 	return err
 }
 
-// Record nagrywa, aż `stop` zostanie zamknięty.
+// Record records until `stop` is closed.
 func (b *Box) Record(stop <-chan struct{}) {
 	var workers sync.WaitGroup
 	workers.Add(6)
@@ -198,7 +198,7 @@ func (b *Box) measure(stop <-chan struct{}) {
 			err = b.samples.Append(sample)
 			b.tick(meter)
 		}
-		// Ten sam błąd co dwie sekundy zapchałby dziennik, więc trafia tam raz.
+		// The same error every two seconds would clog the log, so it goes there once.
 		if message := text(err); message != failed {
 			failed = message
 			log.Printf("Measurement: %v", err)
@@ -223,7 +223,7 @@ func (b *Box) measure(stop <-chan struct{}) {
 	}
 }
 
-// TakeInventory robi spis i zapisuje go tylko wtedy, gdy coś się zmieniło.
+// TakeInventory takes a snapshot and saves it only when something has changed.
 func (b *Box) TakeInventory() error {
 	b.inventing.Lock()
 	defer b.inventing.Unlock()
@@ -248,7 +248,7 @@ func (b *Box) TakeInventory() error {
 	return nil
 }
 
-// fill przepisuje z poprzedniego spisu kategorie, których tym razem nie udało się odczytać.
+// fill copies from the previous snapshot the categories that couldn't be read this time.
 func fill(fresh, previous inventory.Snapshot) inventory.Snapshot {
 	var failed []inventory.Category
 	for _, category := range fresh.Failed {
@@ -276,7 +276,7 @@ func (b *Box) readEvents() {
 	b.mutex.Lock()
 	known := b.events
 	b.mutex.Unlock()
-	// Przy starcie cały miesiąc od nowa: nowa wersja może rozumieć wpisy, które poprzednia pominęła.
+	// The whole month again at startup: a new version may understand entries the previous one skipped.
 	first := !b.readOnce
 	if !first && len(known) > 0 {
 		from = known[len(known)-1].Time.Add(-eventsOverlap)
@@ -305,7 +305,7 @@ func (b *Box) readEvents() {
 	b.announce(known, merged, time.Now())
 }
 
-// forget usuwa stare nagrania. Najnowszy ze starych spisów zostaje, bo opisuje stan na początku historii.
+// forget removes old recordings. The newest of the old snapshots stays, because it describes the state at the start of the history.
 func (b *Box) forget() {
 	if err := b.samples.Forget(time.Now().AddDate(0, 0, -b.settings.Get().Keep)); err != nil {
 		log.Printf("Cleanup: %v", err)
@@ -322,7 +322,7 @@ func (b *Box) forget() {
 	}
 }
 
-// Apply wprowadza zmienione ustawienia od razu, bez czekania na kolejny kwadrans.
+// Apply puts changed settings into effect right away, without waiting for the next quarter of an hour.
 func (b *Box) Apply(before, after settings.Settings) {
 	if after.EventLog && !before.EventLog {
 		go b.readEvents()
@@ -351,7 +351,7 @@ func (b *Box) Apply(before, after settings.Settings) {
 	}
 }
 
-// Erase usuwa całą historię. Ustawienia zostają, a nagrywanie zaczyna się od nowa.
+// Erase deletes the whole history. Settings stay and recording starts anew.
 func (b *Box) Erase() error {
 	b.inventing.Lock()
 	defer b.inventing.Unlock()
@@ -377,7 +377,7 @@ func (b *Box) Erase() error {
 	return err
 }
 
-// Size podaje, ile miejsca zajmuje historia.
+// Size says how much space the history takes.
 func (b *Box) Size() int64 {
 	var total int64
 	for _, name := range []string{"samples", "snapshots"} {
@@ -422,7 +422,7 @@ func (b *Box) load(at time.Time) (inventory.Snapshot, error) {
 	return snapshot, err
 }
 
-// replace podmienia plik w całości, więc przerwany zapis nie zostawia połowy treści.
+// replace swaps the whole file, so an interrupted write doesn't leave half the content.
 func replace(path string, content []byte) error {
 	temporary := path + ".new"
 	if err := os.WriteFile(temporary, content, 0o600); err != nil {

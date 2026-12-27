@@ -65,7 +65,7 @@ func TestGuardLeavesQuietly(t *testing.T) {
 	}
 }
 
-// Prawdziwe dwa procesy: test uruchamia sam siebie jako strażnika, a potem przestaje się odzywać.
+// Two real processes: the test runs itself as the guard and then stops talking.
 func TestGuardIsAnotherProcess(t *testing.T) {
 	mark := os.Getenv("BLACKBOX_GUARD_MARK")
 	if mark != "" {

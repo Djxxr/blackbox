@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Read podaje na Linuksie same dyski, bez SMART: jądro nie daje go zwykłemu kontu. Stan przynosi Deep scan przez smartctl.
+// Read gives only the disks themselves on Linux, without SMART: the kernel doesn't give it to a standard account. The state comes from Deep scan through smartctl.
 func Read() ([]Health, error) {
 	disks := []Health{}
 	blocks, _ := filepath.Glob("/sys/block/*")

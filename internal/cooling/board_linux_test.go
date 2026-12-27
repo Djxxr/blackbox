@@ -17,7 +17,7 @@ func TestSysfs(t *testing.T) {
 	for name, value := range map[string]string{
 		"hwmon0/name": "amdgpu", "hwmon0/pwm1": "100", "hwmon0/pwm1_enable": "2",
 		"hwmon1/name": "nct6798", "hwmon1/pwm1": "120", "hwmon1/pwm1_enable": "5", "hwmon1/fan1_input": "800",
-		"hwmon1/pwm2": "150", "hwmon1/pwm2_enable": "5", "hwmon1/fan2_input": "1200", "hwmon1/pwm3": "90", // bez enable
+		"hwmon1/pwm2": "150", "hwmon1/pwm2_enable": "5", "hwmon1/fan2_input": "1200", "hwmon1/pwm3": "90", // no enable
 	} {
 		put(name, value)
 	}
@@ -38,7 +38,7 @@ func TestSysfs(t *testing.T) {
 	if board.Set("amdgpu:pwm1", 40) == nil || board.Set("nct6798:pwm9", 40) == nil {
 		t.Error("ruszone obce złącze")
 	}
-	os.Rename(filepath.Join(root, "hwmon1"), filepath.Join(root, "hwmon7")) // po uśpieniu numery potrafią się zmienić
+	os.Rename(filepath.Join(root, "hwmon1"), filepath.Join(root, "hwmon7")) // numbers may change after sleep
 	if err := restoreSysfs(root, board.origin); err != nil || read("hwmon7/pwm1_enable") != "5" || read("hwmon7/pwm1") != "120" {
 		t.Error(err, read("hwmon7/pwm1_enable"))
 	}

@@ -15,8 +15,8 @@ import (
 	"blackbox/internal/shell"
 )
 
-// Deep scan robi osobny proces z prawami administratora. Zna tylko port i jednorazowy token,
-// a wynik oddaje tą samą lokalną drogą, więc nie zapisuje żadnego pliku jako administrator.
+// A Deep scan is done by a separate process with administrator rights. It knows only the port and a one-time token,
+// and returns the result the same local way, so it writes no file as administrator.
 
 const (
 	deepLimit  = 3 * time.Minute
@@ -24,18 +24,18 @@ const (
 	deepHeader = "X-Blackbox-Token"
 )
 
-// job to praca osobnego procesu z prawami administratora. Token jest ważny tylko dla tej jednej pracy.
+// job is the work of a separate process with administrator rights. The token is valid only for this one job.
 type job struct {
 	mutex   sync.Mutex
 	token   string
 	running bool
 	failure string
-	pulse   time.Time // ostatni znak życia
+	pulse   time.Time // the last sign of life
 	percent int
 	name    string
 }
 
-// begin rozpoczyna pracę albo zwraca pusty token, gdy poprzednia jeszcze trwa.
+// begin starts a job, or returns an empty token when the previous one is still going on.
 func (j *job) begin(name string) string {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
@@ -46,7 +46,7 @@ func (j *job) begin(name string) string {
 	return j.token
 }
 
-// end kończy pracę o podanym tokenie. Spóźniona wiadomość o wcześniejszej nic już nie zmieni.
+// end ends the job with the given token. A late message about an earlier one changes nothing any more.
 func (j *job) end(token, failure string) bool {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
@@ -91,7 +91,7 @@ func (s *Server) startDeep(w http.ResponseWriter, _ *http.Request) {
 	reply(w, true, nil)
 }
 
-// readAllDisks czyta same dyski, za jedną zgodą i bez zaglądania do Settings.
+// readAllDisks reads only the disks, with one approval and without going to Settings.
 func (s *Server) readAllDisks(w http.ResponseWriter, _ *http.Request) {
 	s.scanAsAdmin([]string{string(deep.Smart)})
 	reply(w, true, nil)
@@ -123,11 +123,11 @@ func (s *Server) receiveDeep(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		failure = err.Error()
 	}
-	s.scan.end(token, failure) // dopiero teraz, żeby okno zobaczyło koniec razem z wynikiem
+	s.scan.end(token, failure) // only now, so that the window sees the end together with the result
 	reply(w, true, err)
 }
 
-// SendDeep działa po drugiej stronie, w procesie z prawami administratora: czyta i oddaje wynik.
+// SendDeep runs on the other side, in the process with administrator rights: it reads and returns the result.
 func SendDeep(port int, token string, names []string) error {
 	var sources []deep.Source
 	for _, name := range names {
@@ -136,7 +136,7 @@ func SendDeep(port int, token string, names []string) error {
 	return hand(port, token, "deep", deep.Collect(sources))
 }
 
-// hand oddaje coś działającemu Blackboxowi z procesu z prawami administratora.
+// hand hands something to the running Blackbox from a process with administrator rights.
 func hand(port int, token, path string, value any) error {
 	content, err := json.Marshal(value)
 	if err != nil {

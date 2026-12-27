@@ -23,7 +23,7 @@ func TestEventsBecomeNames(t *testing.T) {
 	binary.LittleEndian.PutUint32(disk[48:], 77)
 	d.add(diskIO, opDiskRead, 10_000_000, disk)
 	d.add(diskIO, opDiskRead, 10_000_000, disk[:20])
-	d.add(perfInfo, opDPC, 5, dpc) // koniec przed początkiem
+	d.add(perfInfo, opDPC, 5, dpc) // end before the beginning
 	c.stall(start.Add(500*time.Millisecond), start.Add(900*time.Millisecond))
 	report := c.report(start.Add(time.Minute))
 	if len(report.Drivers) != 1 || report.Drivers[0].Name != "nvlddmkm.sys" || report.Drivers[0].Longest != 5 || report.Disks[0].Program != "gra.exe" || report.Disks[0].Longest != 600 {

@@ -16,7 +16,7 @@ func TestReadingNeverFails(t *testing.T) {
 	t.Log(listBatteries())
 }
 
-// Pamięć współdzielona pod tą samą nazwą, którą tworzy HWiNFO.
+// Shared memory under the same name that HWiNFO creates.
 func TestHwinfoSharedMemory(t *testing.T) {
 	sample := hwinfoSample(time.Now())
 	name, _ := syscall.UTF16PtrFromString(`Global\HWiNFO_SENS_SM2`)

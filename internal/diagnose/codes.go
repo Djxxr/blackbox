@@ -2,7 +2,7 @@ package diagnose
 
 import "strings"
 
-// stopCode opisuje stop code. Nazwy są oficjalne, więc można je wyszukać w sieci.
+// stopCode describes a stop code. The names are official, so they can be searched for online.
 type stopCode struct {
 	name    string
 	meaning string
@@ -45,7 +45,7 @@ var stopCodes = map[string]stopCode{
 	"0xf7":  {"DRIVER_OVERRAN_STACK_BUFFER", "A driver wrote data outside the space it was given.", driver},
 }
 
-// exceptions tłumaczy kody, z jakimi kończą się programy na Windowsie i Linuksie.
+// exceptions explains the codes programs end with on Windows and Linux.
 var exceptions = map[string]string{
 	"0xc0000005": "the program accessed memory it had no right to",
 	"0xc0000006": "part of the program couldn't be read from the disk",
@@ -66,13 +66,13 @@ var exceptions = map[string]string{
 	"SIGTRAP":    "the program stopped at a breakpoint, a spot used for finding bugs",
 }
 
-// Początki nazw plików, z których składają się sterowniki kart graficznych.
+// Beginnings of the names of files that graphics drivers are made of.
 var graphicsModules = []string{
 	"nvwgf", "nvoglv", "nvd3d", "nvlddmkm", "nvcuda", "nvgpucomp", "atidxx", "atikmd", "amdxx", "amdxc", "amdvlk", "atio6",
 	"igd", "igxel", "igvk", "libnvidia", "radeonsi", "libvulkan",
 }
 
-// systemModules to pliki, w których kończy wiele zupełnie różnych błędów. Samo trafienie w nie nic nie mówi.
+// systemModules are files where many completely different errors end. Hitting one says nothing by itself.
 var systemModules = []string{"ntdll.dll", "kernelbase.dll", "kernel32.dll", "ucrtbase.dll", "unknown", "combase.dll"}
 
 func graphicsModule(module string) bool {

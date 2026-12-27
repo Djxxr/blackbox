@@ -10,16 +10,16 @@ import (
 	"strings"
 )
 
-// Freed to wynik zwalniania cache.
+// Freed is the result of freeing caches.
 type Freed struct {
 	Freed    int64    `json:"freed"`
-	Kept     int64    `json:"kept"` // rzeczy, które ktoś właśnie trzyma otwarte
+	Kept     int64    `json:"kept"` // things someone is holding open right now
 	Failures []string `json:"failures"`
 }
 
 const asideName = " (Blackbox)"
 
-// Free przenosi do kosza cache wybranych programów. Bierze tylko to, co znalazł skan. running mówi, co teraz działa.
+// Free moves the caches of the chosen programs to the bin. It takes only what the scan found. running says what is working now.
 func (s *Storage) Free(ids []string, running func() map[string]bool, put func(string) error) (Freed, error) {
 	result := Freed{Failures: []string{}}
 	known := s.State().Spares
@@ -59,13 +59,13 @@ func (s *Storage) Free(ids []string, running func() map[string]bool, put func(st
 	return result, nil
 }
 
-// Busy mówi, czy działa program, który trzyma ten cache.
+// Busy says whether a program that holds this cache is running.
 func (s Spare) Busy(names map[string]bool) bool {
 	return slices.ContainsFunc(s.Close, func(name string) bool { return names[strings.TrimSuffix(strings.ToLower(name), ".exe")] })
 }
 
-// setAside przekłada zawartość do osobnego folderu obok i dopiero jego oddaje do kosza. Dzięki temu otwarte pliki zostają na miejscu,
-// a sam katalog dalej istnieje, więc program nie zauważy różnicy.
+// setAside moves the content to a separate folder next to it and gives only that one to the bin. That way open files stay in place,
+// and the folder itself still exists, so the program won't notice a difference.
 func setAside(path string, put func(string) error) (size, kept int64, err error) {
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -105,7 +105,7 @@ func setAside(path string, put func(string) error) (size, kept int64, err error)
 	size, _ = measure(place{path: aside})
 	if err := put(aside); err != nil {
 		var failures []error
-		for _, name := range moved { // kosz odmówił, więc wszystko wraca na miejsce
+		for _, name := range moved { // the bin refused, so everything goes back to its place
 			failures = append(failures, os.Rename(filepath.Join(aside, name), filepath.Join(path, name)))
 		}
 		os.Remove(aside)
@@ -114,7 +114,7 @@ func setAside(path string, put func(string) error) (size, kept int64, err error)
 	return size, kept, nil
 }
 
-// shrink poprawia sumy po zwolnieniu. Drzewo jest nowe, bo stare może być właśnie wysyłane do okna.
+// shrink corrects the sums after freeing. The tree is new, because the old one may be on its way to the window right now.
 func (s *Storage) shrink(path string, by int64) {
 	if by <= 0 {
 		return
@@ -128,7 +128,7 @@ func (s *Storage) shrink(path string, by int64) {
 		copied.Size, copied.Free = max(0, copied.Size-by), max(0, copied.Free-by)
 		copied.Children = []*Folder{}
 		for _, child := range folder.Children {
-			if !inside(path, child.Path) { // środek cache właśnie zniknął
+			if !inside(path, child.Path) { // the inside of the cache has just disappeared
 				copied.Children = append(copied.Children, smaller(child))
 			}
 		}

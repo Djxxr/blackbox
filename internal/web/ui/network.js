@@ -1,4 +1,4 @@
-// Network: czy zawodzi sieć, czy komputer, i na którym odcinku.
+// Network: whether the network or the computer is failing, and in which section.
 
 import { enter } from "./motion.js";
 import { LOCALE, ask, button, count, duration, group, make, plural, program, segments, send, share, speed, when } from "./words.js";
@@ -86,7 +86,7 @@ function render({ on, state, verdict, base, points, episodes, measured }, say, p
   place.scrollTop = top;
 }
 
-/** Droga od komputera do internetu. Odcinek, na którym coś się psuje, jest pomarańczowy. */
+/** The way from the computer to the internet. The section where something breaks is orange. */
 function route({ culprit, link, speed: fast, signal, router, internet, dns }, base) {
   const way = make("div", "", "way");
   const stop = (name, value, note, bad) => {
@@ -209,7 +209,7 @@ function letter(episodes, measured) {
   return [`Internet problems beyond the router: ${outer.length}`, `Measured every few seconds, ${duration(measured)} in total. The router responded normally during that time, while 1.1.1.1 and 8.8.8.8 did not.`, "", ...lines].join("\n");
 }
 
-/** Liczba połączeń bywa ważniejsza od transferu: gdy skończą się porty, nowe połączenia nie działają. */
+/** The number of connections may matter more than the transfer: when ports run out, new connections don't work. */
 async function programs(place, token) {
   const { programs: list, used, limit } = await ask("connections");
   if (shown !== token) return;

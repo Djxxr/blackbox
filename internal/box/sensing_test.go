@@ -61,7 +61,7 @@ func TestAlertsAreRareAndObeySettings(t *testing.T) {
 	now := time.Now()
 	old := []events.Event{{Time: now.Add(-48 * time.Hour), Type: events.BlueScreen, Title: "stary"}}
 	fresh := append(old, events.Event{Time: now.Add(-time.Hour), Type: events.BlueScreen, Title: "nowy"}, events.Event{Time: now.Add(-time.Minute), Type: events.AppCrash, Title: "crash"})
-	box.announce(nil, fresh, now) // pierwsze czytanie dziennika
+	box.announce(nil, fresh, now) // the first reading of the log
 	box.announce(fresh, fresh, now)
 	if len(got) != 0 {
 		t.Fatalf("%+v", got)
@@ -71,7 +71,7 @@ func TestAlertsAreRareAndObeySettings(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	choices := box.settings.Get()
-	box.announce(fresh[:2], fresh, now) // sam crash programu, a domyślnie tylko ważne
+	box.announce(fresh[:2], fresh, now) // a program crash alone, and only the important ones by default
 	choices.Alert = "all"
 	box.settings.Set(choices)
 	box.announce(fresh[:2], fresh, now)

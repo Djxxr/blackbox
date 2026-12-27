@@ -14,7 +14,7 @@ var (
 	deviceText    = configManager.NewProc("CM_Get_DevNode_Registry_PropertyW")
 )
 
-// brokenDevices pyta Windowsa o to samo, co Menedżer urządzeń zaznacza wykrzyknikiem. Tylko podłączone urządzenia.
+// brokenDevices asks Windows about the same thing that Device Manager marks with an exclamation mark. Only connected devices.
 func brokenDevices() []Device {
 	const presentOnly, hasProblem = 0x100, 0x400
 	const noDriver, disabled, gone, restart = 28, 22, 45, 14

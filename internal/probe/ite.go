@@ -2,12 +2,12 @@ package probe
 
 type iteModel struct {
 	name string
-	gain float64 // V na jednostkę przetwornika
+	gain float64 // V per unit of the converter
 	fans int
-	echo bool // układ potwierdza wybrany rejestr, więc widać, gdy ktoś go zmienił w trakcie
+	echo bool // the chip confirms the chosen register, so it shows when someone changed it in the meantime
 }
 
-// Układy z bankami, które trzeba przełączać, są celowo pominięte.
+// Chips with banks that have to be switched are skipped on purpose.
 var ites = map[uint16]iteModel{
 	0x8613: {"ITE IT8613E", 0.012, 5, true},
 	0x8620: {"ITE IT8620E", 0.012, 5, true},
@@ -62,7 +62,7 @@ func (i *ite) read() (raw, bool) {
 			result.degrees[n] = float64(int8(value))
 		}
 	}
-	modes, _ := i.get(0x0c) // wentylatory od czwartego można w układzie wyłączyć
+	modes, _ := i.get(0x0c) // fans from the fourth on can be turned off in the chip
 	enabled := []bool{true, true, true, modes&(1<<4) != 0, modes&(1<<5) != 0, modes&(1<<2) != 0}
 	low, high := []byte{0x0d, 0x0e, 0x0f, 0x80, 0x82, 0x4c}, []byte{0x18, 0x19, 0x1a, 0x81, 0x83, 0x4d}
 	for n := range i.model.fans {

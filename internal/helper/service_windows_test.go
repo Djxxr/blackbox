@@ -8,7 +8,7 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// Prawdziwa pamięć współdzielona i prawdziwy brak sterownika. Usługa ma wtedy powiedzieć, co jest nie tak.
+// Real shared memory and a real lack of the driver. The service then has to say what is wrong.
 func TestPublishingWithoutDriver(t *testing.T) {
 	if driverVersion() != "" {
 		t.Skip("na tym komputerze jest sterownik")
@@ -36,7 +36,7 @@ func TestPublishingWithoutDriver(t *testing.T) {
 	t.Logf("%+v %+v", shared, Identify())
 }
 
-// Pełna droga usługi. Zmienia system, więc działa tylko na wyraźne życzenie, np. w Wine.
+// The full way of the service. It changes the system, so it runs only on clear request, e.g. in Wine.
 func TestServiceLifecycle(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SERVICE") == "" {
 		t.Skip("ustaw BLACKBOX_TEST_SERVICE=1")
@@ -46,7 +46,7 @@ func TestServiceLifecycle(t *testing.T) {
 		t.Fatal("wpis nie przetrwał")
 	}
 	definition.Forget(guardValue)
-	t.Log(definition.Install(), Status(definition.Status())) // plik testu nie umie być usługą, więc samo uruchomienie się nie uda
+	t.Log(definition.Install(), Status(definition.Status())) // the test file can't be a service, so only the start itself will fail
 	if Status(definition.Status()) == Missing {
 		t.Error("usługi nie ma na liście")
 	}

@@ -18,8 +18,8 @@ func TestUsageIsTheDifferenceBetweenReadings(t *testing.T) {
 		diskBusy: map[string]uint64{"a": 1100, "b": 100, "nowy": 999999},
 		processes: map[processID]process{
 			{1, 1}: {"game", 500, 1 << 30, 8 << 20},
-			{3, 7}: {"game", 100, 1 << 30, 0}, // drugi proces tego samego programu
-			{2, 9}: {"inny", 50, 0, 0},        // ten sam numer, ale to już inny proces
+			{3, 7}: {"game", 100, 1 << 30, 0}, // a second process of the same program
+			{2, 9}: {"inny", 50, 0, 0},        // the same number, but already another process
 		},
 	}
 	got := compare(before, after, 2*time.Second)

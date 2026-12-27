@@ -1,4 +1,4 @@
-// Package shell łączy Blackboxa z pulpitem: okno, ikona przy zegarze, start razem z systemem.
+// Package shell connects Blackbox with the desktop: the window, the icon next to the clock, starting with the system.
 package shell
 
 import (
@@ -10,10 +10,10 @@ import (
 
 const windowSize = "--window-size=1320,880"
 
-// ErrDeclined znaczy, że człowiek nie zgodził się na większe uprawnienia. To nie awaria.
+// ErrDeclined means that a person didn't agree to higher rights. It isn't a failure.
 var ErrDeclined = errors.New("administrator access wasn't approved")
 
-// Tray to czynności z menu ikony.
+// Tray is the actions from the icon's menu.
 type Tray struct {
 	Open         func()
 	Quit         func()
@@ -21,8 +21,8 @@ type Tray struct {
 	SetAutostart func(bool) error
 }
 
-// OpenWindow pokazuje program w osobnym oknie, bez pasków przeglądarki. Własny profil sprawia,
-// że okno nie miesza się z kartami, historią ani dodatkami użytkownika.
+// OpenWindow shows the program in a separate window, without the browser's bars. Thanks to its own profile
+// the window doesn't mix with the user's tabs, history or extensions.
 func OpenWindow(address, directory string) error {
 	for _, browser := range browsers() {
 		command := exec.Command(browser, "--app="+address, windowSize,

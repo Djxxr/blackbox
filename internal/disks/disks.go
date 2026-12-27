@@ -1,4 +1,4 @@
-// Package disks czyta stan dysków, pamięta go i mówi, co się w nim pogarsza. Mierzy też prędkość.
+// Package disks reads the state of disks, remembers it and says what is getting worse. It measures speed too.
 package disks
 
 import (
@@ -13,42 +13,42 @@ import (
 	"time"
 )
 
-// Health to jeden odczyt SMART. Wskaźnik pusty znaczy, że dysk tego nie podaje, a nie że jest dobrze.
+// Health is one SMART reading. An empty pointer means that the disk doesn't give it, not that all is well.
 type Health struct {
 	Name     string `json:"name"`
 	Kind     string `json:"kind"` // NVMe, SSD, HDD
 	Size     int64  `json:"size"`
-	Critical uint8  `json:"critical"` // bity ostrzeżeń NVMe
-	Failing  bool   `json:"failing"`  // dysk sam zgłasza, że się psuje
+	Critical uint8  `json:"critical"` // NVMe warning bits
+	Failing  bool   `json:"failing"`  // the disk itself reports that it is failing
 
 	Temperature *int     `json:"temperature"`
-	Wear        *int     `json:"wear"`  // zużycie w procentach, może przekroczyć 100
-	Spare       *int     `json:"spare"` // zapasowe bloki w procentach
+	Wear        *int     `json:"wear"`  // wear in percent, may go over 100
+	Spare       *int     `json:"spare"` // spare blocks in percent
 	SpareLeast  *int     `json:"spareLeast"`
 	Hours       *int64   `json:"hours"`
 	Written     *float64 `json:"written"` // TB
 	Read        *float64 `json:"read"`
-	Errors      *int64   `json:"errors"`  // błędy danych, których dysk nie naprawił
-	Unsafe      *int64   `json:"unsafe"`  // nagłe wyłączenia
-	Moved       *int64   `json:"moved"`   // przeniesione sektory
-	Cable       *int64   `json:"cable"`   // błędy przesyłania między dyskiem a płytą
-	Pending     *int64   `json:"pending"` // sektory czekające na przeniesienie
+	Errors      *int64   `json:"errors"`  // data errors the disk didn't repair
+	Unsafe      *int64   `json:"unsafe"`  // sudden power-offs
+	Moved       *int64   `json:"moved"`   // reallocated sectors
+	Cable       *int64   `json:"cable"`   // transfer errors between the disk and the board
+	Pending     *int64   `json:"pending"` // sectors waiting to be reallocated
 
-	Reason string `json:"reason,omitempty"` // czemu nawet administrator nie dostał odczytu
+	Reason string `json:"reason,omitempty"` // why even the administrator got no reading
 }
 
-// Known mówi, czy dysk cokolwiek o sobie powiedział. Sama temperatura to jeszcze nie stan.
+// Known says whether the disk told anything about itself. Temperature alone isn't a state.
 func (h Health) Known() bool {
 	return h.Failing || h.Wear != nil || h.Hours != nil || h.Errors != nil || h.Moved != nil || h.Pending != nil
 }
 
-// Record to odczyt z datą.
+// Record is a reading with a date.
 type Record struct {
 	At time.Time `json:"at"`
 	Health
 }
 
-// Tone mówi, jak poważna jest uwaga.
+// Tone says how serious a note is.
 type Tone string
 
 const (
@@ -61,28 +61,28 @@ type Note struct {
 	Text string `json:"text"`
 }
 
-// View to dysk razem z historią i uwagami.
+// View is a disk with its history and notes.
 type View struct {
 	Record
 	History []Record `json:"history"`
 	Notes   []Note   `json:"notes"`
-	Outlook string   `json:"outlook"` // ile zostało przy obecnym tempie, puste gdy nie wiadomo
+	Outlook string   `json:"outlook"` // how much is left at the current rate, empty when not known
 }
 
 const (
 	historyFile = "disks.json"
 	keepRecords = 800
 	recordEvery = 12 * time.Hour
-	newLook     = 30 * 24 * time.Hour // tyle wstecz szuka się pogorszenia
-	outlookFrom = 14 * 24 * time.Hour // krócej tempo zużycia jest przypadkowe
+	newLook     = 30 * 24 * time.Hour // worsening is looked for this far back
+	outlookFrom = 14 * 24 * time.Hour // over a shorter time the rate of wear is random
 )
 
-// Book prowadzi historię w katalogu programu.
+// Book keeps the history in the program's folder.
 type Book struct {
 	mutex   sync.Mutex
 	path    string
 	records map[string][]Record
-	latest  []Record // przy każdym dysku ostatni odczyt, który coś powiedział, albo sama nazwa
+	latest  []Record // for each disk the last reading that said something, or just the name
 	read    time.Time
 	failure string
 }
@@ -92,7 +92,7 @@ func Open(directory string) *Book {
 	if content, err := os.ReadFile(book.path); err == nil && json.Unmarshal(content, &book.records) != nil {
 		book.records = map[string][]Record{}
 	}
-	for key, list := range book.records { // wersja 1.0 dopisywała też puste odczyty
+	for key, list := range book.records { // version 1.0 added empty readings too
 		if list = slices.DeleteFunc(list, func(one Record) bool { return !one.Known() }); len(list) > 0 {
 			book.records[key] = list
 		} else {
@@ -102,7 +102,7 @@ func Open(directory string) *Book {
 	return book
 }
 
-// Refresh czyta dyski i dopisuje odczyt do historii, jeśli poprzedni jest już stary albo coś się pogorszyło.
+// Refresh reads the disks and adds a reading to the history if the previous one is old or something got worse.
 func (b *Book) Refresh() []Note {
 	disks, err := Read()
 	b.mutex.Lock()
@@ -114,7 +114,7 @@ func (b *Book) Refresh() []Note {
 	return b.Add(disks, time.Now())
 }
 
-// Add dokłada odczyty z dowolnego źródła, także z Deep scan. Zwraca nowe ostrzeżenia.
+// Add adds readings from any source, also from Deep scan. It returns new warnings.
 func (b *Book) Add(disks []Health, now time.Time) []Note {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -147,7 +147,7 @@ func (b *Book) Add(disks []Health, now time.Time) []Note {
 	return fresh
 }
 
-// show zapamiętuje odczyt do pokazania. Pusty nie zasłania wcześniejszego, bo zwykłe konto nie widzi tego, co przeczytał administrator.
+// show remembers a reading to display. An empty one doesn't hide an earlier one, because a standard account can't see what the administrator read.
 func (b *Book) show(now Record, list []Record) {
 	at := slices.IndexFunc(b.latest, func(one Record) bool { return one.key() == now.key() })
 	if at < 0 {
@@ -186,7 +186,7 @@ func worse(before, after Health) bool {
 	return before.Critical != after.Critical || before.Failing != after.Failing || grown(before.Errors, after.Errors) > 0 || grown(before.Moved, after.Moved) > 0 || grown(before.Pending, after.Pending) > 0
 }
 
-// judge czyta historię i mówi, co jest nie tak. Każde zdanie to fakt z odczytu, a nie przewidywanie daty awarii.
+// judge reads the history and says what is wrong. Every sentence is a fact from a reading, not a prediction of the date of failure.
 func judge(list []Record) []Note {
 	notes := []Note{}
 	if len(list) == 0 {
@@ -239,7 +239,7 @@ func judge(list []Record) []Note {
 	return notes
 }
 
-// outlook liczy, kiedy przy obecnym tempie zapisu skończy się zapas przewidziany przez producenta.
+// outlook works out when, at the current rate of writing, the reserve planned by the manufacturer runs out.
 func outlook(list []Record) string {
 	if len(list) < 2 {
 		return ""
@@ -260,7 +260,7 @@ func outlook(list []Record) string {
 	return fmt.Sprintf("At this rate of writing the rated endurance will run out in about %.0f years.", max(1, left))
 }
 
-// Views zwraca dyski z historią, ostatni odczyt i powód, jeśli czegoś nie udało się przeczytać.
+// Views returns disks with history, the last reading and the reason if something couldn't be read.
 func (b *Book) Views() ([]View, time.Time, string) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()

@@ -13,7 +13,7 @@ func userAutostart() string {
 	return filepath.Join(base, "autostart")
 }
 
-// startup łączy wpisy systemowe i użytkownika. Plik użytkownika o tej samej nazwie zastępuje systemowy.
+// startup joins the entries of the system and of the user. A user's file of the same name replaces the system one.
 func startup() []StartupItem {
 	found := map[string]StartupItem{}
 	for _, directory := range []string{systemAutostart, userAutostart()} {
@@ -46,7 +46,7 @@ func desktopField(content, name string) string {
 	return ""
 }
 
-// setStartup zapisuje kopię wpisu w katalogu użytkownika. Plików systemowych nie rusza.
+// setStartup saves a copy of the entry in the user's folder. It doesn't touch system files.
 func setStartup(item StartupItem, on bool) error {
 	own := filepath.Join(userAutostart(), item.ID)
 	content, err := os.ReadFile(own)

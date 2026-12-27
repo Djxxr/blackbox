@@ -70,11 +70,11 @@ func route() Route {
 				found.Link = record.Cable
 			}
 		}
-		if speed := adapter.receiveSpeed / 1_000_000; speed < 1_000_000 { // brak danych to same jedynki
+		if speed := adapter.receiveSpeed / 1_000_000; speed < 1_000_000 { // no data is all ones
 			found.Speed = int(speed)
 		}
 	}
-	if row.next != 0 && row.kind == 4 { // 4 to trasa przez router, a nie wprost do sieci
+	if row.next != 0 && row.kind == 4 { // 4 is a route through a router, not straight to the network
 		var bytes [4]byte
 		binary.LittleEndian.PutUint32(bytes[:], row.next)
 		found.Router = netip.AddrFrom4(bytes)

@@ -16,22 +16,22 @@ const (
 
 var Parts = []Part{CPU, RAM, GPU}
 
-// Lengths to długości testu do wyboru, w minutach.
+// Lengths is the test lengths to choose from, in minutes.
 var Lengths = []int{10, 30, 120}
 
-// Phase to jeden etap testu.
+// Phase is one stage of the test.
 type Phase struct {
 	ID      string        `json:"id"`
 	Title   string        `json:"title"`
 	Note    string        `json:"note"`
 	Length  time.Duration `json:"length"` // w JSON-ie nanosekundy
-	Window  bool          `json:"window"` // etap, w którym GPU obciąża samo okno
+	Window  bool          `json:"window"` // a stage in which the window itself loads the GPU
 	work    string
 	weight  int
-	Outcome string `json:"outcome"` // puste przed końcem, potem "done", "bad" albo "skipped"
+	Outcome string `json:"outcome"` // empty before the end, then "done", "bad" or "skipped"
 }
 
-// Plan układa etapy. Osobno, żeby było wiadomo, co zawiodło, a na końcu razem, bo wtedy najwięcej bierze zasilacz.
+// Plan arranges the stages. Separately, so as to know what failed, and together at the end, because then the power supply gives the most.
 func Plan(parts []Part, minutes int) ([]Phase, error) {
 	if len(parts) == 0 {
 		return nil, errors.New("choose at least one part")

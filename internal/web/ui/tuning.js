@@ -1,5 +1,5 @@
-// Tuning: ustawienia systemu z opisem, uczciwym efektem i cofaniem.
-// Zmiany najpierw się zbierają, a zapisują razem, więc Windows pyta o zgodę najwyżej raz.
+// Tuning: system settings with a description, an honest effect and undo.
+// Changes are gathered first and saved together, so Windows asks for approval at most once.
 
 import { enter } from "./motion.js";
 import { LOCALE, ask, button, choice, group, make, plural, segments, send, share, toggle, when } from "./words.js";
@@ -49,7 +49,7 @@ function render(show, alive, state) {
         pending.clear();
         redraw(fresh);
       } catch (error) {
-        // Część zmian mogła się udać, więc lista jest czytana na nowo.
+        // Some of the changes may have succeeded, so the list is read again.
         const fresh = await ask("tune");
         pending.clear();
         redraw(fresh);

@@ -24,7 +24,7 @@ func quietly(arguments []string) bool {
 	return slices.Contains(arguments, "/quiet") || slices.Contains(arguments, "--quiet") || slices.Contains(arguments, "/S")
 }
 
-// installer obsługuje `install` i `uninstall`, także z Ustawień Windowsa, winget i terminala.
+// installer handles `install` and `uninstall`, also from Windows Settings, winget and the terminal.
 func installer(command string, arguments []string) error {
 	shell.AttachConsole()
 	asAdmin := func(command string, arguments ...string) error {
@@ -47,7 +47,7 @@ func installer(command string, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	settings.Open(directory) // pytanie ma być w wybranym języku
+	settings.Open(directory) // the question has to be in the chosen language
 	goOn, data := setup.AskRemove()
 	if quietly(arguments) {
 		goOn, data = true, false
@@ -56,7 +56,7 @@ func installer(command string, arguments []string) error {
 	if !goOn {
 		return nil
 	}
-	if running, err := connect(directory); err == nil { // nagrywa z tego konta
+	if running, err := connect(directory); err == nil { // records from this account
 		if err := running.stop(filepath.Join(directory, instanceFile)); err != nil {
 			return err
 		}
@@ -72,7 +72,7 @@ func installer(command string, arguments []string) error {
 	return err
 }
 
-// startInstalled uruchamia zainstalowany program na zwykłym koncie. Zastąpi on ten, który działa.
+// startInstalled runs the installed program on the standard account. It replaces the one that is running.
 func startInstalled() error {
 	program, err := setup.Program()
 	if err != nil {
@@ -83,7 +83,7 @@ func startInstalled() error {
 	return command.Start()
 }
 
-// setupAsAdmin działa w procesie administratora.
+// setupAsAdmin runs in the administrator process.
 func setupAsAdmin(command string, arguments []string) error {
 	switch command {
 	case setup.CommandInstall:
@@ -112,8 +112,8 @@ func setupAsAdmin(command string, arguments []string) error {
 	return errors.New("unknown command")
 }
 
-// updateAsAdmin sprawdza podpis i sumę jeszcze raz, na treści, którą naprawdę zainstaluje. Plik leży w katalogu użytkownika,
-// więc między pobraniem a zgodą mógł go podmienić każdy program z tego konta.
+// updateAsAdmin checks the signature and the sum once more, on the very content it is about to install. The file is in the user's folder,
+// so any program on this account could have swapped it between the download and the approval.
 func updateAsAdmin(path, description string) error {
 	read := func(path string, most int64) ([]byte, error) {
 		file, err := os.Open(path)

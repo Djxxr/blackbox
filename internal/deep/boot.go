@@ -13,7 +13,7 @@ import (
 
 const (
 	mostBoots  = 10
-	sameBoot   = 3 * time.Minute // wpisy o jednym starcie powstają razem
+	sameBoot   = 3 * time.Minute // entries about one boot are made together
 	bootEvent  = 100
 	mostSlow   = 12
 	worthNoted = 500 // milisekundy
@@ -21,7 +21,7 @@ const (
 
 var slowKinds = map[int]string{101: "program", 102: "driver", 103: "service", 109: "device"}
 
-// parseBoots czyta dziennik Diagnostics-Performance.
+// parseBoots reads the Diagnostics-Performance log.
 func parseBoots(output []byte) []BootRun {
 	var boots []BootRun
 	type part struct {
@@ -46,7 +46,7 @@ func parseBoots(output []byte) []BootRun {
 			if err == io.EOF {
 				break
 			}
-			break // urwany koniec nie unieważnia tego, co już przeczytane
+			break // a cut end doesn't invalidate what has already been read
 		}
 		fields := map[string]string{}
 		for _, data := range item.Data {

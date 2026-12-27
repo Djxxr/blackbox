@@ -16,7 +16,7 @@ import (
 
 const (
 	desktopFile = "blackbox.desktop"
-	oldName     = "czarna-skrzynka" // nazwa do wersji 0.3
+	oldName     = "czarna-skrzynka" // the name up to version 0.3
 )
 
 func browsers() []string {
@@ -31,7 +31,7 @@ func browsers() []string {
 
 func openAnywhere(address string) error { return exec.Command("xdg-open", address).Run() }
 
-// Directory to miejsce na nagrania.
+// Directory is the place for recordings.
 func Directory() (string, error) {
 	if base := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(base) {
 		return filepath.Join(base, "blackbox"), nil
@@ -40,13 +40,13 @@ func Directory() (string, error) {
 	return filepath.Join(home, ".local/share/blackbox"), err
 }
 
-// OldDirectory to miejsce na nagrania, gdy program nazywał się Czarna skrzynka.
+// OldDirectory is the place for recordings from when the program was called Czarna skrzynka.
 func OldDirectory() string {
 	directory, _ := Directory()
 	return filepath.Join(filepath.Dir(directory), oldName)
 }
 
-// AdoptAutostart zamienia wpis starej wersji na nowy, ale tylko jeśli tamten istniał.
+// AdoptAutostart changes the entry of the old version to the new one, but only if that one existed.
 func AdoptAutostart() error {
 	path, err := autostartPath()
 	if err != nil {
@@ -59,7 +59,7 @@ func AdoptAutostart() error {
 	return errors.Join(SetAutostart(true), os.Remove(old))
 }
 
-// Elevate uruchamia ten sam program przez pkexec. Hasło wpisuje się w oknie systemu, Blackbox go nie widzi.
+// Elevate runs the same program through pkexec. The password is typed in the system's window, Blackbox doesn't see it.
 func Elevate(arguments ...string) error {
 	program, err := os.Executable()
 	if err != nil {
@@ -77,7 +77,7 @@ func Elevate(arguments ...string) error {
 	return err
 }
 
-// Notify pokazuje powiadomienie pulpitu. Kliknięcie obsługują tylko nowsze wersje notify-send.
+// Notify shows a desktop notification. Only newer versions of notify-send support clicking.
 func Notify(title, text string, open func()) {
 	title, text = language.T(title), language.T(text)
 	go func() {
@@ -92,7 +92,7 @@ func Notify(title, text string, open func()) {
 	}()
 }
 
-// OpenPath pokazuje katalog w menedżerze plików.
+// OpenPath shows a folder in the file manager.
 func OpenPath(path string) error { return exec.Command("xdg-open", path).Start() }
 
 var errWindowsOnly = errors.New("this only works on Windows")
@@ -107,7 +107,7 @@ func OpenStartupSettings() error {
 	return errors.New("on Linux all entries can be changed in Blackbox")
 }
 
-// Run czeka na zakończenie. Na Linuksie okno otwiera się z menu programów, bez ikony przy zegarze.
+// Run waits for the end. On Linux the window opens from the program menu, without an icon next to the clock.
 func Run(tray Tray) {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
@@ -147,7 +147,7 @@ func SetAutostart(on bool) error {
 	return writeLauncher(path, " run")
 }
 
-// AddToMenu dodaje program do menu programów.
+// AddToMenu adds the program to the program menu.
 func AddToMenu(icon []byte) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -171,7 +171,7 @@ func writeLauncher(path, arguments string) error {
 	return errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(entry), 0o644))
 }
 
-// MoveAutostart przepisuje autostart na ten program, jeśli był włączony dla innego pliku Blackboxa.
+// MoveAutostart points autostart to this program if it was on for another Blackbox file.
 func MoveAutostart() error {
 	if !Autostart() {
 		return nil

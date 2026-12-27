@@ -1,8 +1,8 @@
-// Package sensors czyta temperatury, napięcia, wentylatory, pobór mocy i baterię.
+// Package sensors reads temperatures, voltages, fans, power draw and the battery.
 //
-// Linux udostępnia je sam. Windows bez sterownika działającego w jądrze podaje tylko GPU i baterię.
-// Resztę daje usługa Blackbox Sensors ze sterownikiem PawnIO, jeśli użytkownik ją zainstalował,
-// albo LibreHardwareMonitor lub HWiNFO, jeśli któryś z nich właśnie działa.
+// Linux makes them available itself. Windows without a driver in the kernel gives only the GPU and the battery.
+// The rest comes from the Blackbox Sensors service with the PawnIO driver, if the user installed it,
+// or from LibreHardwareMonitor or HWiNFO, if one of them is running.
 package sensors
 
 import (
@@ -22,14 +22,14 @@ const (
 	Temperature Kind = "temperature" // °C
 	Voltage     Kind = "voltage"     // V
 	Fan         Kind = "fan"         // RPM
-	Speed       Kind = "speed"       // procent mocy wentylatora
+	Speed       Kind = "speed"       // percent of the fan's power
 	Power       Kind = "power"       // W
 	Clock       Kind = "clock"       // MHz
-	Level       Kind = "level"       // procent, np. naładowanie
-	Flag        Kind = "flag"        // 1, gdy coś się dzieje, np. throttling
+	Level       Kind = "level"       // percent, e.g. charge
+	Flag        Kind = "flag"        // 1 when something is happening, e.g. throttling
 )
 
-// Part to ta sama część komputera, którą pokazuje schemat w oknie.
+// Part is the same part of the computer that the diagram in the window shows.
 type Part string
 
 const (
@@ -49,7 +49,7 @@ type Reading struct {
 	Value  float64 `json:"value"`
 }
 
-// Nazwy, na których opiera się reszta programu.
+// Names the rest of the program relies on.
 const (
 	Throttling = "Thermal throttling"
 	Charge     = "Charge"
@@ -58,11 +58,11 @@ const (
 
 const (
 	separator = "|"
-	longest   = 60 // znaków w jednej nazwie
+	longest   = 60 // characters in one name
 	mostAll   = 200
 )
 
-// ID opisuje czujnik na tyle dokładnie, że z samego nagrania wiadomo, co to było.
+// ID describes a sensor precisely enough to tell from the recording alone what it was.
 func (r Reading) ID() string {
 	return strings.Join([]string{string(r.Kind), string(r.Part), clean(r.Device), clean(r.Name)}, separator)
 }
@@ -95,7 +95,7 @@ func clean(text string) string {
 	return text
 }
 
-// Source mówi, skąd wzięły się dodatkowe czujniki.
+// Source says where the additional sensors came from.
 type Source string
 
 const (
@@ -107,17 +107,17 @@ const (
 	retryIn        = time.Minute
 )
 
-// Reader pamięta uchwyty i to, że zewnętrznego programu nie ma, żeby nie pytać go bez przerwy.
+// Reader remembers handles, and also that the external program isn't there, so as not to ask it all the time.
 type Reader struct {
 	native  *native
 	silent  time.Time
-	address string // do podmiany w testach
+	address string // to be replaced in tests
 }
 
 func New() *Reader { return &Reader{native: newNative(), address: libreAddress} }
 
-// Read zwraca wszystkie dostępne odczyty. `outside` pozwala zajrzeć do LibreHardwareMonitor i HWiNFO,
-// ale tylko wtedy, gdy nie ma własnej usługi.
+// Read returns all available readings. `outside` allows a look into LibreHardwareMonitor and HWiNFO,
+// but only when our own service isn't there.
 func (r *Reader) Read(outside bool) ([]Reading, Source) {
 	own := r.native.read()
 	source := None
@@ -140,17 +140,17 @@ func (r *Reader) Read(outside bool) ([]Reading, Source) {
 	return merge(own, others), source
 }
 
-// Wake każe spytać zewnętrzny program od razu, np. gdy użytkownik właśnie go włączył.
+// Wake makes the external program be asked right away, e.g. when the user has just started it.
 func (r *Reader) Wake() { r.silent = time.Time{} }
 
-// Progi ustawione w układach i odczyty osobnych rdzeni to szum: byłoby ich kilkadziesiąt.
+// Thresholds set in the chips and readings of single cores are noise: there would be dozens of them.
 var (
 	thresholds = regexp.MustCompile(`(?i)distance|limit|warning|critical|threshold|resolution|tjmax|\bVID\b`)
 	oneCore    = regexp.MustCompile(`(?i)^(cpu )?([pe]-?)?core #? ?\d+`)
 	hotSpot    = regexp.MustCompile(`(?i)hot ?spot|memory`)
 )
 
-// merge łączy źródła. Własny pomiar ma pierwszeństwo, bo jest zawsze, a obcy tylko go uzupełnia.
+// merge joins the sources. Our own measurement comes first, because it is always there, and the other only completes it.
 func merge(own, others []Reading) []Reading {
 	type place struct {
 		kind Kind
@@ -166,7 +166,7 @@ func merge(own, others []Reading) []Reading {
 	result := []Reading{}
 	for i, reading := range append(slices.Clone(own), others...) {
 		foreign := i >= len(own)
-		if foreign && reading.Part == GPU && discrete && graphics.Inside(reading.Device) { // obok mocnej karty wbudowana tylko by myliła
+		if foreign && reading.Part == GPU && discrete && graphics.Inside(reading.Device) { // next to a strong card an integrated one would only confuse
 			continue
 		}
 		if foreign && known[place{reading.Kind, reading.Part}] && !hotSpot.MatchString(reading.Name) {
@@ -187,12 +187,12 @@ func merge(own, others []Reading) []Reading {
 
 var mainRail = regexp.MustCompile(`(?i)^\+?12 ?v$`)
 
-// Rail podaje dopuszczalny zakres linii 12 V z zasilacza: 5% w każdą stronę, tak jak w normie ATX.
+// Rail gives the allowed range of the 12 V line from the power supply: 5% each way, as in the ATX standard.
 func (r Reading) Rail() (least, most float64, ok bool) {
 	return 11.4, 12.6, r.Kind == Voltage && r.Part == Board && mainRail.MatchString(r.Name)
 }
 
-// sensible odrzuca wartości, które podają niepodłączone czujniki.
+// sensible rejects values given by sensors that aren't connected.
 func (r Reading) sensible() bool {
 	value := r.Value
 	if math.IsNaN(value) || math.IsInf(value, 0) {

@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/frames"
 )
 
-// Games: FPS bez dotykania gry i profil każdej gry.
+// Games: FPS without touching the game, and a profile for each game.
 
 const (
 	logsBack    = 60 * 24 * time.Hour
@@ -57,7 +57,7 @@ func (s *Server) forgetGame(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// gameFans wybiera profil wentylatorów na czas gry. Pusty tekst znaczy bez zmian.
+// gameFans chooses the fan profile for the time of a game. Empty text means no change.
 func (s *Server) gameFans(w http.ResponseWriter, r *http.Request) {
 	var change struct {
 		Game    string          `json:"game"`
@@ -83,7 +83,7 @@ func (s *Server) gameFans(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, err)
 }
 
-// measureGames mierzy raz, w procesie administratora, aż do zatrzymania. Nic po sobie nie zostawia.
+// measureGames measures once, in the administrator process, until stopped. It leaves nothing behind.
 func (s *Server) measureGames(w http.ResponseWriter, r *http.Request) {
 	var on bool
 	if !read(w, r, &on) {
@@ -104,7 +104,7 @@ func (s *Server) measureGames(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, nil)
 }
 
-// allowGames prosi o stałą zgodę: Windows dopisuje konto do grupy, która może słuchać takich zdarzeń.
+// allowGames asks for a lasting approval: Windows adds the account to the group that may listen to such events.
 func (s *Server) allowGames(w http.ResponseWriter, r *http.Request) {
 	var on bool
 	if !read(w, r, &on) {
@@ -152,7 +152,7 @@ func (s *Server) receiveGame(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, s.box.KeepGame(result.Session))
 }
 
-// RunFrames działa w procesie administratora: mierzy albo zmienia stałą zgodę.
+// RunFrames runs in the administrator process: it measures or changes the lasting approval.
 func RunFrames(arguments []string) error {
 	if len(arguments) != 2 {
 		return http.ErrNotSupported

@@ -1,7 +1,7 @@
-// Package tune zmienia ustawienia systemu, ale tylko te z zamkniętej listy i tylko na wyraźne polecenie.
+// Package tune changes system settings, but only those from a closed list and only on a clear command.
 //
-// Każde ustawienie opisuje, co robi, ile naprawdę daje i co się traci. Przed zmianą zapamiętywana jest
-// poprzednia wartość, więc wszystko da się cofnąć. Rzeczy, które osłabiają ochronę komputera, celowo tu nie trafiają.
+// Each setting describes what it does, how much it really gives and what is lost. Before a change the previous value
+// is remembered, so everything can be undone. Things that weaken the computer's protection are left out on purpose.
 package tune
 
 import (
@@ -10,14 +10,14 @@ import (
 	"strings"
 )
 
-// Effect mówi uczciwie, czego się spodziewać.
+// Effect says honestly what to expect.
 type Effect string
 
 const (
-	Real   Effect = "real"   // da się zmierzyć albo poczuć
-	Small  Effect = "small"  // mierzalne tylko w niektórych sytuacjach
-	Taste  Effect = "taste"  // kwestia gustu, nie szybkości
-	Steady Effect = "steady" // chodzi o stabilność, a nie o szybkość
+	Real   Effect = "real"   // can be measured or felt
+	Small  Effect = "small"  // measurable only in some situations
+	Taste  Effect = "taste"  // a matter of taste, not speed
+	Steady Effect = "steady" // this is about stability, not speed
 )
 
 type Option struct {
@@ -25,36 +25,36 @@ type Option struct {
 	Label string `json:"label"`
 }
 
-// Item to jedno ustawienie tak, jak widzi je okno.
+// Item is one setting as the window sees it.
 type Item struct {
 	ID        string   `json:"id"`
 	Group     string   `json:"group"`
 	Title     string   `json:"title"`
 	Note      string   `json:"note"`
-	Cost      string   `json:"cost"` // co się traci, pusty tekst gdy nic
+	Cost      string   `json:"cost"` // what is lost, empty text when nothing
 	Effect    Effect   `json:"effect"`
 	Options   []Option `json:"options"`
 	Current   string   `json:"current"`
-	Suggested string   `json:"suggested"` // wartość, którą warto rozważyć, pusty tekst gdy bez wskazania
+	Suggested string   `json:"suggested"` // a value worth considering, empty text without a suggestion
 	Admin     bool     `json:"admin"`
-	Needs     string   `json:"needs"` // "restart" albo "logout", jeśli zmiana nie działa od razu
+	Needs     string   `json:"needs"` // "restart" or "logout" if the change doesn't work right away
 }
 
-// tweak to ustawienie razem ze sposobem czytania i zapisywania.
+// tweak is a setting together with the way of reading and writing it.
 type tweak struct {
 	Item
 	read  func() (string, error)
 	write func(value string) error
-	exact bool // umie przywrócić też wartość spoza listy
+	exact bool // can also restore a value from outside the list
 }
 
-// Command to komenda, z którą Blackbox uruchamia sam siebie jako administrator, żeby zapisać ustawienia.
+// Command is the command with which Blackbox starts itself as administrator to save settings.
 const Command = "tune"
 
-// raw poprzedza wartość spoza listy, np. ustawioną innym programem. Pozwala ją potem dokładnie przywrócić.
+// raw comes before a value from outside the list, e.g. set by another program. It lets us restore it exactly later.
 const raw = "raw:"
 
-// Items czyta wszystkie ustawienia, które istnieją na tym komputerze.
+// Items reads all the settings that exist on this computer.
 func Items() []Item {
 	var items []Item
 	for _, tweak := range catalog() {
@@ -75,7 +75,7 @@ func (t tweak) accepts(value string) bool {
 	return t.exact && strings.HasPrefix(value, raw)
 }
 
-// Change to jedna zmiana do zrobienia.
+// Change is one change to make.
 type Change struct {
 	ID    string `json:"id"`
 	Value string `json:"value"`
@@ -92,7 +92,7 @@ func Parse(text string) (Change, error) {
 	return Change{id, value}, nil
 }
 
-// plan sprawdza zmiany i łączy je z ustawieniami. Jedna zła zmiana zatrzymuje całość, zanim cokolwiek się stanie.
+// plan checks changes and joins them with settings. One bad change stops everything before anything happens.
 func plan(changes []Change) ([]tweak, error) {
 	known := map[string]tweak{}
 	for _, tweak := range catalog() {
@@ -109,7 +109,7 @@ func plan(changes []Change) ([]tweak, error) {
 	return tweaks, nil
 }
 
-// Write zapisuje zmiany w tym procesie. `admin` wybiera te, które wymagają administratora, albo te pozostałe.
+// Write saves changes in this process. `admin` picks those that need an administrator, or the remaining ones.
 func Write(changes []Change, admin bool) error {
 	tweaks, err := plan(changes)
 	if err != nil {
@@ -127,7 +127,7 @@ func Write(changes []Change, admin bool) error {
 	return failures
 }
 
-// NeedsAdmin wybiera zmiany, których nie zrobi zwykłe konto.
+// NeedsAdmin picks the changes a standard account can't make.
 func NeedsAdmin(changes []Change) ([]Change, error) {
 	tweaks, err := plan(changes)
 	var admin []Change
@@ -139,7 +139,7 @@ func NeedsAdmin(changes []Change) ([]Change, error) {
 	return admin, err
 }
 
-// value czyta jedno ustawienie na nowo.
+// value reads one setting again.
 func value(id string) (string, bool) {
 	for _, tweak := range catalog() {
 		if tweak.ID == id {

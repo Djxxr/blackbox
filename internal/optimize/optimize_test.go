@@ -27,7 +27,7 @@ func TestCleaningTouchesOnlyOldFilesInItsPlace(t *testing.T) {
 	write(t, filepath.Join(inside, "mieszane/nowy.tmp"), time.Hour)
 	write(t, filepath.Join(outside, "wazne.txt"), 100*week)
 	os.Symlink(outside, filepath.Join(inside, "skrot"))
-	_, missing := os.Lstat(filepath.Join(inside, "skrot")) // Wine i Windows bez uprawnień nie robią dowiązań
+	_, missing := os.Lstat(filepath.Join(inside, "skrot")) // Wine and Windows without rights don't make links
 
 	place := place{path: inside, older: week}
 	if _, count := measure(place); count != 2 {

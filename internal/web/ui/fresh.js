@@ -1,4 +1,4 @@
-// Fresh install: zapis komputera do jednego pliku przed formatem i postawienie go z powrotem.
+// Fresh install: saving the computer to one file before a format and putting it back.
 
 import { bar, pickRow } from "./apps.js";
 import { asIs, ask, button, bytes, confirm, count, element, group, make, plural, send, toggle, when } from "./words.js";
@@ -9,7 +9,7 @@ const NOW = { waiting: "waiting", working: "running", done: "done", failed: "fai
 
 let polling = 0;
 const wanted = { apps: true, tuning: true, startup: true, own: true };
-let folders = null; // ścieżka → czy zaznaczona
+let folders = null; // path → whether ticked
 
 export const hideFresh = () => clearTimeout(polling);
 
@@ -23,7 +23,7 @@ export async function fresh(show, alive) {
   if (answer.state.running || answer.save.running) polling = setTimeout(() => again()?.catch?.(() => {}), POLL_MS);
 }
 
-/* Bez planu: zapis, wczytanie albo zestaw */
+/* Without a plan: save, load or a set */
 
 function start(show, { sets, folders: suggested, targets, found, save }, again) {
   folders ??= new Map(suggested.map((path) => [path, true]));
@@ -103,7 +103,7 @@ function saving(targets, save, again) {
   return box;
 }
 
-/** Po programach zostaje to, czego żaden menedżer pakietów nie załatwi. */
+/** After the programs there is what no package manager will take care of. */
 function rest() {
   const row = make("div", "", "toggle");
   const text = make("span");

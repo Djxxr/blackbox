@@ -49,7 +49,7 @@ func TestKernelSensors(t *testing.T) {
 			t.Errorf("miało być %+v, jest %+v", want, reading)
 		}
 	}
-	if len(got) != 9 { // powyższe i napięcie baterii
+	if len(got) != 9 { // the above and the battery voltage
 		t.Errorf("%d readings: %+v", len(got), got)
 	}
 }

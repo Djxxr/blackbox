@@ -10,37 +10,37 @@ import (
 	"blackbox/internal/record"
 )
 
-// Culprit to odcinek, na którym coś się zepsuło.
+// Culprit is the section where something broke.
 type Culprit string
 
 const (
 	Fine     Culprit = ""
-	Home     Culprit = "home"     // między komputerem a routerem
-	Internet Culprit = "internet" // za routerem
+	Home     Culprit = "home"     // between the computer and the router
+	Internet Culprit = "internet" // beyond the router
 	DNS      Culprit = "dns"
-	Unplug   Culprit = "link"     // komputer w ogóle nie jest połączony
-	Unclear  Culprit = "unclear"  // router nie odpowiada na pingi, więc nie da się rozdzielić
-	Computer Culprit = "computer" // pomiar spóźnił się przez sam komputer
+	Unplug   Culprit = "link"     // the computer isn't connected at all
+	Unclear  Culprit = "unclear"  // the router doesn't answer pings, so the two can't be told apart
+	Computer Culprit = "computer" // the measurement was late because of the computer itself
 )
 
-// Base to zwykłe czasy z tego łącza. Bez nich nie wiadomo, co jest dla niego wolne.
+// Base is the ordinary times of this link. Without them we don't know what is slow for it.
 type Base struct {
-	Router   int  `json:"router"` // dziesiąte milisekundy, zero gdy nieznane
+	Router   int  `json:"router"` // tenths of a millisecond, zero when not known
 	Internet int  `json:"internet"`
-	Talks    bool `json:"talks"` // czy router w ogóle odpowiada na pingi
+	Talks    bool `json:"talks"` // whether the router answers pings at all
 }
 
 const (
 	slowRouter   = 300 // 30 ms
 	slowInternet = 800 // 80 ms
 	slowDNS      = 10_000
-	talksShare   = 10 // procent odpowiedzi, od którego milczenie routera coś znaczy
+	talksShare   = 10 // the percentage of answers from which the router's silence means something
 
 	joinGap    = 30_000 // milisekundy
 	joinDNS    = 95_000
 	leastBad   = 3
 	recentSpan = 60_000
-	leastNow   = 2 // jedna zgubiona odpowiedź jeszcze nic nie znaczy
+	leastNow   = 2 // one lost answer means nothing yet
 )
 
 func Baseline(nets []record.Net) Base {
@@ -68,7 +68,7 @@ func median(values []int) int {
 	return values[len(values)/2]
 }
 
-// Judge ocenia jedną próbę.
+// Judge assesses one attempt.
 func (b Base) Judge(net record.Net) Culprit {
 	late := func(value uint16, usual, least int) bool {
 		return value <= record.Slowest && int(value) > max(3*usual, usual+least/2, least)
@@ -98,22 +98,22 @@ func (b Base) Judge(net record.Net) Culprit {
 	return Fine
 }
 
-// Episode to okres, w którym połączenie było złe.
+// Episode is a period in which the connection was bad.
 type Episode struct {
 	From    int64   `json:"from"`
 	To      int64   `json:"to"`
 	Culprit Culprit `json:"culprit"`
 	WiFi    bool    `json:"wifi"`
-	Lost    int     `json:"lost"`  // prób bez odpowiedzi z internetu
-	Tried   int     `json:"tried"` // wszystkich złych prób
-	Worst   int     `json:"worst"` // najwolniejsza odpowiedź, dziesiąte milisekundy
-	Own     int     `json:"own"`   // średni ruch tego komputera w KB/s
-	Busy    bool    `json:"busy"`  // ten ruch był blisko największego, jaki tu widziano
+	Lost    int     `json:"lost"`  // attempts without an answer from the internet
+	Tried   int     `json:"tried"` // all bad attempts
+	Worst   int     `json:"worst"` // the slowest answer, tenths of a millisecond
+	Own     int     `json:"own"`   // average traffic of this computer in KB/s
+	Busy    bool    `json:"busy"`  // this traffic was close to the highest ever seen here
 
 	votes map[Culprit]int
 }
 
-// Episodes łączy złe próby w okresy. Pojedyncza zgubiona odpowiedź to normalna rzecz i nic nie znaczy.
+// Episodes joins bad attempts into periods. A single lost answer is a normal thing and means nothing.
 func (b Base) Episodes(nets []record.Net) []Episode {
 	found := []Episode{}
 	var current *Episode
@@ -159,7 +159,7 @@ func (b Base) Episodes(nets []record.Net) []Episode {
 	return found
 }
 
-// State to połączenie z ostatniej minuty.
+// State is the connection in the last minute.
 type State struct {
 	Known    bool    `json:"known"`
 	Culprit  Culprit `json:"culprit"`
@@ -171,16 +171,16 @@ type State struct {
 	DNS      Answer  `json:"dns"`
 }
 
-// Answer streszcza odpowiedzi jednego rozmówcy.
+// Answer sums up the answers of one party.
 type Answer struct {
 	Asked int `json:"asked"`
 	Lost  int `json:"lost"`
-	Time  int `json:"time"` // mediana, dziesiąte milisekundy
+	Time  int `json:"time"` // median, tenths of a millisecond
 }
 
 var links = map[record.Link]string{record.NoLink: "none", record.Cable: "cable", record.WiFi: "wifi", record.Tunnel: "tunnel"}
 
-// Now streszcza ostatnie próby. Winny jest dopiero wtedy, gdy zła była co najmniej co czwarta.
+// Now sums up the last attempts. There is a culprit only when at least one in four was bad.
 func (b Base) Now(recent []record.Net, route Route) State {
 	state := State{Known: len(recent) > 0, Link: links[route.Link], Speed: route.Speed, Signal: route.Signal}
 	votes := map[Culprit]int{}
@@ -221,7 +221,7 @@ func (b Base) Now(recent []record.Net, route Route) State {
 	return state
 }
 
-// Verdict to odpowiedź zwykłym językiem: fakty osobno, przyczyny osobno.
+// Verdict is an answer in plain language: facts separately, causes separately.
 type Verdict struct {
 	Title   string           `json:"title"`
 	Text    string           `json:"text"`
@@ -230,12 +230,12 @@ type Verdict struct {
 	Unknown string           `json:"unknown"`
 }
 
-// Context to to, co o tej samej chwili wiadomo z reszty Blackboxa.
+// Context is what the rest of Blackbox knows about the same moment.
 type Context struct {
-	Struggles bool // komputer sam nie nadąża
-	Busy      bool // ten komputer zajmuje łącze
+	Struggles bool // the computer itself can't keep up
+	Busy      bool // this computer fills the link
 	Own       int  // KB/s
-	Ports     int  // procent zajętych portów wychodzących
+	Ports     int  // percent of outgoing ports in use
 	Hog       string
 }
 
@@ -249,7 +249,7 @@ func (s State) Verdict(context Context) Verdict {
 	switch s.Culprit {
 	case Fine:
 		verdict.Title, verdict.Text = "The internet works well", "The router, the internet and DNS respond normally. If something is lagging now, it's probably not the connection."
-		if s.Router.Asked == s.Router.Lost { // milczący router nie może „odpowiadać normalnie”
+		if s.Router.Asked == s.Router.Lost { // a silent router can't "answer normally"
 			verdict.Text = "The internet and DNS respond normally. If something is lagging now, it's probably not the connection."
 		}
 		if context.Struggles {
@@ -312,7 +312,7 @@ func (s State) Verdict(context Context) Verdict {
 	return verdict
 }
 
-// Recent zostawia próby z ostatniej minuty.
+// Recent keeps the attempts from the last minute.
 func Recent(nets []record.Net, now time.Time) []record.Net {
 	return slices.DeleteFunc(slices.Clone(nets), func(net record.Net) bool { return now.UnixMilli()-net.Time > recentSpan })
 }

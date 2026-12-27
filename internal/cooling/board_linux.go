@@ -14,16 +14,16 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// Na Linuksie układ rozpoznaje jądro. Lista jest zamknięta, bo nie każdy plik pwm steruje wentylatorem:
-// amdgpu ma własny sposób, a w laptopach pwm potrafi należeć do firmware'u.
+// On Linux the kernel recognizes the chip. The list is closed, because not every pwm file controls a fan:
+// amdgpu has its own way, and in laptops pwm may belong to the firmware.
 var driven = regexp.MustCompile(`^(nct6\d{3}|it8\d{3,4}|f718\d{2}[a-z]*|nzxtsmart2|corsaircpro|corsairpsu|d5next|quadro|octo|w836\d{2}[a-z]*)$`)
 
 type sysfs struct {
 	root     string
 	reader   func() []sensors.Reading
-	chips    map[string]string // nazwa układu → katalog
+	chips    map[string]string // chip name → folder
 	channels []Channel
-	origin   map[string][2]string // złącze → pierwotne pwm_enable i pwm
+	origin   map[string][2]string // header → original pwm_enable and pwm
 }
 
 func openBoard() (Board, error) { return openSysfs("/sys/class/hwmon", nativeReadings) }
@@ -54,7 +54,7 @@ func openSysfs(root string, reader func() []sensors.Reading) (*sysfs, error) {
 				continue
 			}
 			enable := content(chip + "/pwm" + match[1] + "_enable")
-			if enable == "" { // bez tego pliku nie byłoby jak oddać sterowania
+			if enable == "" { // without this file there would be no way to hand control back
 				continue
 			}
 			label := content(chip + "/fan" + match[1] + "_label")
@@ -63,7 +63,7 @@ func openSysfs(root string, reader func() []sensors.Reading) (*sysfs, error) {
 			}
 			id := name + ":pwm" + match[1]
 			role := guess(label)
-			if role == RoleOther && match[1] == "2" && strings.HasPrefix(name, "nct6") { // tu producenci zwykle podłączają CPU
+			if role == RoleOther && match[1] == "2" && strings.HasPrefix(name, "nct6") { // manufacturers usually connect the CPU here
 				role = RoleCPU
 			}
 			s.channels = append(s.channels, Channel{ID: id, Name: label, Role: role, Graphics: hasCard})
@@ -91,7 +91,7 @@ func (s *sysfs) Name() string {
 }
 func (s *sysfs) Channels() []Channel { return s.channels }
 
-// file prowadzi do pliku złącza. Identyfikator pochodzi z listy, którą zrobił ten sam proces.
+// file leads to the header's file. The identifier comes from a list made by the same process.
 func (s *sysfs) file(id, suffix string) (string, error) {
 	name, pwm, _ := strings.Cut(id, ":")
 	if _, known := s.origin[id]; !known {
@@ -143,7 +143,7 @@ func (s *sysfs) Memory() []byte {
 	return text
 }
 
-// restoreSysfs szuka układów po nazwie, bo numer hwmon mógł się w międzyczasie zmienić.
+// restoreSysfs looks chips up by name, because the hwmon number may have changed in the meantime.
 func restoreSysfs(root string, origin map[string][2]string) error {
 	chips, _ := filepath.Glob(root + "/hwmon*")
 	var errs []error
@@ -160,11 +160,11 @@ func restoreSysfs(root string, origin map[string][2]string) error {
 		}
 		path := chips[at] + "/" + pwm
 		if content(path+"_enable") == state[0] && state[0] != "1" {
-			continue // nietknięte
+			continue // untouched
 		}
 		os.WriteFile(path, []byte(state[1]), 0)
 		if err := os.WriteFile(path+"_enable", []byte(state[0]), 0); err != nil {
-			// Lepszy jest wyjący wentylator niż stojący.
+			// A howling fan is better than a stopped one.
 			errs = append(errs, err, os.WriteFile(path, []byte("255"), 0))
 		}
 	}

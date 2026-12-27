@@ -61,7 +61,7 @@ func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 	}
 }
 
-// Strażnik nie zna Drive usługi, ma tylko zapis stanu i własne połączenie.
+// The guard doesn't know the service's Drive, it has only the record of the state and its own connection.
 func TestGuardRestoresFromMemory(t *testing.T) {
 	hardware, probe := gigabyte(0x8689)
 	before := maps.Clone(hardware.registers)
@@ -100,7 +100,7 @@ func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
 	}
 	hardware, probe := gigabyte(0x8689)
 	drive, _ := probe.Drive()
-	hardware.driven = false // układ, który ignoruje zapisy
+	hardware.driven = false // a chip that ignores writes
 	if drive.Set(0, 10) == nil {
 		t.Error("zapis nie wszedł, a program tego nie zauważył")
 	}

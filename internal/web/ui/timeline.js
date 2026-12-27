@@ -1,4 +1,4 @@
-// Timeline: taśma, najważniejszy issue i odczyt wskazanej chwili.
+// Timeline: the tape, the most important issue and the reading of the chosen moment.
 
 import { gather, isTrouble, logEntry } from "./marks.js";
 import { Tape } from "./tape.js";
@@ -6,9 +6,9 @@ import { ask, duration, element, exactClock, make, memory, program, share, speed
 
 const HOUR = 3_600_000;
 const YOUNG = 3 * HOUR;
-const CALM_REFRESH = 30_000;   // na długiej osi kilka sekund i tak nie robi różnicy
-const AROUND = 10_000;          // pojedyncza chwila to średnia z kilku pomiarów
-const NEARBY_BEFORE = 3 * HOUR; // przyczyna zwykle jest wcześniej niż skutek
+const CALM_REFRESH = 30_000;   // on a long axis a few seconds make no difference anyway
+const AROUND = 10_000;          // a single moment is the average of a few samples
+const NEARBY_BEFORE = 3 * HOUR; // the cause is usually earlier than the effect
 const NEARBY_AFTER = 10 * 60_000;
 const MOST_NEARBY = 12;
 const MOST_PROGRAMS = 12;
@@ -21,14 +21,14 @@ const WHAT = {
 
 const tape = new Tape(element("tape"), { onPick: pick, onView: view });
 let hours = 24;
-let span = null;      // własny zakres po przybliżeniu, null to ostatnie `hours` godzin
+let span = null;      // own range after zooming in, null is the last `hours` hours
 let troubles = [];
-let chosen = -1;      // numer kłopotu opisanego w nagłówku
+let chosen = -1;      // number of the issue described in the header
 let requested = 0;
 let zooming = 0;
 let loaded = 0;
 
-/** Z issue przychodzi się tu od razu do właściwej chwili, zapisanej jako „od-do”. */
+/** From an issue one comes here straight to the right moment, written as "from-to". */
 export async function showTimeline(target) {
   const [from, to] = (target ?? "").split("-").map(Number);
   if (from && to) {
@@ -43,7 +43,7 @@ export async function showTimeline(target) {
   }
   const first = !loaded;
   await load();
-  // Blackbox, który dopiero ruszył, na osi całej doby zostawiłby samą kreskę przy brzegu.
+  // A Blackbox that has only just started would leave just a dash at the edge of a day-long axis.
   if (first && Date.now() - tape.data.since < YOUNG) {
     hours = 1;
     document.querySelector('#range [value="1"]').checked = true;
@@ -53,7 +53,7 @@ export async function showTimeline(target) {
   if (!tape.picked) readNow();
 }
 
-/** Odświeża tylko wtedy, gdy oglądana jest teraźniejszość. */
+/** Refreshes only when the present is being watched. */
 export async function refreshTimeline() {
   if (span || tape.picked || (hours > 1 && Date.now() - loaded < CALM_REFRESH)) return;
   await load();
@@ -82,10 +82,10 @@ function view(from, to) {
   tape.data = { ...tape.data, from, to, buckets: stretch(tape.data, from, to) };
   tape.draw();
   clearTimeout(zooming);
-  zooming = setTimeout(load, 120); // dokładne dane dociera chwilę po ruchu kółka
+  zooming = setTimeout(load, 120); // exact data comes a moment after the wheel moves
 }
 
-/** Do czasu nowych danych pokazuje te, które już są, w nowej skali. */
+/** Until new data comes, it shows the data it already has, in the new scale. */
 function stretch({ from, to, buckets }, newFrom, newTo) {
   return buckets.map((_, i) => {
     const time = newFrom + ((i + 0.5) / buckets.length) * (newTo - newFrom);
@@ -107,7 +107,7 @@ function describe(data) {
   else finding.textContent = "Everything worked during this time";
 }
 
-/** Najgorszy kłopot: najpierw nagłe wyłączenia i sprzęt, potem najdłuższe zamulenie, na końcu awarie programów. */
+/** The worst issue: first sudden power-offs and hardware, then the longest slow period, and program crashes last. */
 function worst() {
   const weight = ({ episode, mark }) =>
     episode ? 1e6 + episode.to - episode.from : { power: 1e12, hardware: 1e11, crash: 1 }[mark.kind];

@@ -6,30 +6,30 @@ import (
 	"time"
 )
 
-// Display to jeden monitor. Best to najszybsze odświeżanie, jakie umie w obecnej rozdzielczości.
+// Display is one monitor. Best is the fastest refresh rate it can do at the current resolution.
 type Display struct {
 	Name          string
 	Width, Height int
 	Now, Best     int // Hz
 }
 
-// Stick to jedna kość RAM.
+// Stick is one RAM stick.
 type Stick struct {
 	Slot  string
 	Size  int // MB
-	Speed int // MT/s, z jaką naprawdę działa
-	Rated int // MT/s, na ile pozwala według własnego opisu
-	Basic int // MT/s, od których zwykle zaczyna się profil XMP albo EXPO; 0 dla starszych typów
+	Speed int // MT/s at which it really runs
+	Rated int // MT/s it allows by its own description
+	Basic int // MT/s from which an XMP or EXPO profile usually begins; 0 for older types
 }
 
-// Device to urządzenie, które według Windowsa nie działa jak trzeba.
+// Device is a device that according to Windows doesn't work as it should.
 type Device struct {
 	Name     string
 	NoDriver bool
-	Code     int // ten sam numer co w Menedżerze urządzeń
+	Code     int // the same number as in Device Manager
 }
 
-// Facts to wszystko, na czym opiera się Check. Zero albo nil znaczy, że nie udało się tego sprawdzić.
+// Facts is everything Check is based on. Zero or nil means that it couldn't be checked.
 type Facts struct {
 	Displays        []Display
 	Sticks          []Stick
@@ -42,35 +42,35 @@ type Facts struct {
 	MemoryIntegrity *bool
 	GameDriverAge   time.Duration
 	Broken          []Device
-	Updated         time.Time // ostatnia aktualizacja Windowsa
+	Updated         time.Time // the last Windows update
 
-	// To dokłada Blackbox z własnych nagrań.
-	Free         float64 // część wolnego miejsca na dysku systemowym
-	Hardware     int     // poważne issues sprzętowe z ostatnich 2 tygodni
+	// Blackbox adds this from its own recordings.
+	Free         float64 // the share of free space on the system disk
+	Hardware     int     // serious hardware issues from the last 2 weeks
 	Hot          []string
-	FreezeDays   int // w ilu dniach z ostatnich 7 był freeze
+	FreezeDays   int // on how many of the last 7 days there was a freeze
 	IdleStartup  []string
-	IdleMemory   int // MB zajmowane przez programy z IdleStartup
-	UsualMemory  int // promile RAM-u, zwykle
+	IdleMemory   int // MB taken by the programs from IdleStartup
+	UsualMemory  int // per mille of RAM, usually
 	KnownStartup bool
 }
 
 type Tone string
 
 const (
-	First  Tone = "first"  // tym zająć się najpierw
-	Advice Tone = "advice" // warto poprawić
-	Info   Tone = "info"   // dobrze wiedzieć
+	First  Tone = "first"  // deal with this first
+	Advice Tone = "advice" // worth improving
+	Info   Tone = "info"   // good to know
 	Good   Tone = "good"
 )
 
-// Finding to jeden sprawdzony punkt.
+// Finding is one checked point.
 type Finding struct {
 	ID    string `json:"id"`
 	Tone  Tone   `json:"tone"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Link  string `json:"link"` // miejsce w oknie albo nazwa ekranu Ustawień systemu
+	Link  string `json:"link"` // a place in the window or the name of a system Settings screen
 	Label string `json:"label"`
 }
 
@@ -85,7 +85,7 @@ const (
 	longNoUpdate = 45 * 24 * time.Hour
 )
 
-// Check zamienia fakty na listę: co poprawić, a co jest w porządku.
+// Check turns facts into a list: what to improve and what is fine.
 func (f Facts) Check() []Finding {
 	var findings []Finding
 	add := func(id string, tone Tone, title, text, link, label string) {
@@ -202,10 +202,10 @@ func (f Facts) memory(add func(id string, tone Tone, title, text, link, label st
 	}
 }
 
-// basicSpeed to najwyższa prędkość bez profilu XMP albo EXPO, z jaką zwykle startują kości danego typu (kody SMBIOS).
+// basicSpeed is the highest speed without an XMP or EXPO profile at which sticks of a given type usually start (SMBIOS codes).
 var basicSpeed = map[byte]int{0x1a: 2666, 0x22: 4800}
 
-// parseSticks czyta opis kości z tabel SMBIOS (struktury typu 17).
+// parseSticks reads the description of sticks from SMBIOS tables (structures of type 17).
 func parseSticks(data []byte) (sticks []Stick, slots int) {
 	for len(data) >= 4 {
 		kind, length := data[0], int(data[1])
@@ -213,7 +213,7 @@ func parseSticks(data []byte) (sticks []Stick, slots int) {
 			return sticks, slots
 		}
 		body, rest := data[:length], data[length:]
-		// Po strukturze stoją teksty zakończone zerem, a na końcu drugie zero.
+		// After the structure stand texts ended with zero, and a second zero at the end.
 		var texts []string
 		for {
 			end := strings.IndexByte(string(rest), 0)

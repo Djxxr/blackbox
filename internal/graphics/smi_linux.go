@@ -13,17 +13,17 @@ import (
 	"time"
 )
 
-// NVIDIA nie podaje niczego przez jądro. Jedyną drogą bez własnej biblioteki jest nvidia-smi, część sterownika.
+// NVIDIA gives nothing through the kernel. The only way without its library is nvidia-smi, a part of the driver.
 //
-// Na komputerze stacjonarnym jeden proces podaje wynik co 2 sekundy. W laptopie takie pytanie nie pozwalałoby karcie zasnąć, więc Blackbox
-// pyta rzadko, tylko gdy karta nie śpi, a po chwili bezczynności daje jej spokój.
+// On a desktop one process gives a result every 2 seconds. In a laptop such asking wouldn't let the card fall asleep, so Blackbox
+// asks rarely, only when the card isn't asleep, and leaves it alone after a moment of idling.
 
 const (
 	smiEvery   = 2 * time.Second
 	smiStale   = 15 * time.Second
-	smiFirst   = 3 * time.Second // tyle wolno czekać na pierwszy wynik
+	smiFirst   = 3 * time.Second // this long may be waited for the first result
 	smiRetry   = 5 * time.Minute
-	smiUnused  = time.Minute // nikt nie pyta, więc proces się kończy
+	smiUnused  = time.Minute // nobody asks, so the process ends
 	laptopAsk  = 10 * time.Second
 	laptopRest = time.Minute
 	idleAsks   = 3
@@ -34,9 +34,9 @@ type smiReader struct {
 	mutex   sync.Mutex
 	state   State
 	known   bool
-	at      time.Time // kiedy przyszedł wynik
-	asked   time.Time // kiedy ktoś o niego pytał
-	next    time.Time // wcześniej nie próbuj
+	at      time.Time // when the result came
+	asked   time.Time // when someone asked for it
+	next    time.Time // don't try earlier
 	idle    int
 	running bool
 	first   chan struct{}
@@ -44,7 +44,7 @@ type smiReader struct {
 
 var smi smiReader
 
-// smiPath szuka tylko w katalogach, do których pisze administrator, bo usługa działa z jego prawami.
+// smiPath looks only in folders the administrator writes to, because the service runs with its rights.
 func smiPath() string {
 	for _, path := range []string{"/usr/bin/nvidia-smi", "/usr/local/bin/nvidia-smi", "/opt/bin/nvidia-smi", "/run/current-system/sw/bin/nvidia-smi"} {
 		if _, err := os.Stat(path); err == nil {
@@ -82,7 +82,7 @@ func (s *smiReader) read(bus string) (State, bool) {
 }
 
 func (s *smiReader) stream(path, bus string, first chan struct{}) {
-	// Pdeathsig zabija proces razem z wątkiem, który go uruchomił, więc ten wątek musi zostać do końca.
+	// Pdeathsig kills the process together with the thread that started it, so this thread has to stay until the end.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	command := exec.Command(path, "--query-gpu="+smiFields, "--format=csv,noheader,nounits", "-i", bus, "-l", strconv.Itoa(int(smiEvery.Seconds())))
@@ -93,7 +93,7 @@ func (s *smiReader) stream(path, bus string, first chan struct{}) {
 		s.mutex.Lock()
 		s.running, s.known, s.next = false, false, time.Now().Add(smiRetry)
 		if time.Since(s.asked) > smiUnused {
-			s.next = time.Time{} // skończył się, bo nikt nie pytał, a nie przez błąd
+			s.next = time.Time{} // it ended because nobody asked, not because of an error
 		}
 		s.mutex.Unlock()
 		once()
@@ -150,7 +150,7 @@ func (s *smiReader) readLaptop(bus string) (State, bool) {
 	return s.state, true
 }
 
-// parseSMI czyta wiersz z nvidia-smi. Czego karta nie podaje, to stoi w nawiasach kwadratowych, np. „[N/A]”.
+// parseSMI reads a row from nvidia-smi. What the card doesn't give stands in square brackets, e.g. "[N/A]".
 func parseSMI(line string) (State, bool) {
 	fields := strings.Split(strings.TrimSpace(line), ",")
 	if len(fields) < 6 {
@@ -163,7 +163,7 @@ func parseSMI(line string) (State, bool) {
 	load, err := strconv.ParseFloat(strings.TrimSpace(fields[0]), 64)
 	state := State{Load: min(load, 100), Temperature: number(1), Fan: number(2), FanPercent: !strings.Contains(fields[2], "["), Power: number(3), Clock: number(4), MemoryUsed: number(5)}
 	if len(fields) > 6 {
-		const thermal = 0x20 | 0x40 // powody zwalniania zegarów w NVML: temperatura
+		const thermal = 0x20 | 0x40 // reasons for slowing clocks in NVML: temperature
 		reasons, failed := strconv.ParseUint(strings.TrimPrefix(strings.TrimSpace(fields[6]), "0x"), 16, 64)
 		state.Throttled = failed == nil && reasons&thermal != 0
 	}

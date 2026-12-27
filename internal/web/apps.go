@@ -25,7 +25,7 @@ import (
 	"blackbox/internal/tune"
 )
 
-// Apps: instalowanie, aktualizacje i usuwanie programów oraz przenoszenie komputera przez format.
+// Apps: installing, updating and removing programs, and carrying the computer through a format.
 
 const (
 	maxApps    = 256 << 10
@@ -53,7 +53,7 @@ func (s *Server) prepareApps() {
 	})
 }
 
-// Resume kończy odtwarzanie przerwane restartem.
+// Resume finishes a restore interrupted by a restart.
 func (s *Server) Resume() { s.fresh.Resume() }
 
 func (s *Server) apps(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +94,7 @@ func (s *Server) changeApps(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Let the restore from Fresh install finish first.", http.StatusConflict)
 		return
 	}
-	if change.Operation == apps.Remove { // okno nie zna folderów, a bez nich nie wiadomo, co zostało
+	if change.Operation == apps.Remove { // the window doesn't know the folders, and without them we don't know what was left
 		list, _, err := s.queue.Apps(false)
 		if err != nil {
 			reply(w, nil, err)
@@ -124,14 +124,14 @@ func (s *Server) cleanApps(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// report to wiadomość od procesu administratora. Numer -1 znaczy, że skończył, a -2 to sam znak życia.
+// report is a message from the administrator process. Number -1 means that it has finished, and -2 is just a sign of life.
 type report struct {
 	Index   int         `json:"index"`
 	Status  apps.Status `json:"status"`
 	Problem string      `json:"problem"`
 }
 
-var hearing struct { // kto słucha wiadomości; naraz pracuje najwyżej jeden taki proces
+var hearing struct { // who listens to messages; at most one such process works at a time
 	sync.Mutex
 	tell func(report) bool
 }
@@ -172,7 +172,7 @@ func (s *Server) appsAsAdmin(ctx context.Context, operation apps.Operation, list
 				}
 				return err
 			}
-			s.batch.touch(token) // zgoda jest, od teraz liczą się znaki życia
+			s.batch.touch(token) // the approval is there, from now on signs of life count
 			launched = nil
 		case <-ticker.C:
 			if launched == nil && s.batch.quiet() > silence {
@@ -218,7 +218,7 @@ func (s *Server) receiveApp(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, nil)
 }
 
-// RunApps działa w procesie administratora: robi wszystko po kolei i melduje o każdym programie.
+// RunApps runs in the administrator process: it does everything in order and reports on each program.
 func RunApps(port int, token, operation string, names []string) error {
 	apps.Trust()
 	var list []apps.App
@@ -236,7 +236,7 @@ func RunApps(port int, token, operation string, names []string) error {
 		return hand(port, token, "apps", report{index, status, problem})
 	}
 	for i, app := range list {
-		if err := tell(i, apps.Working, ""); err != nil { // zły token albo użytkownik zatrzymał kolejkę
+		if err := tell(i, apps.Working, ""); err != nil { // a wrong token, or the user stopped the queue
 			break
 		}
 		done := make(chan error, 1)
@@ -259,7 +259,7 @@ func RunApps(port int, token, operation string, names []string) error {
 	return tell(-1, "", "")
 }
 
-// installAll wykonuje programy z planu tą samą kolejką, którą widać w Apps.
+// installAll does the programs from the plan with the same queue that is visible in Apps.
 func (s *Server) installAll(list []apps.App, tell func(string, apps.Status, string)) error {
 	finished := make(chan struct{})
 	s.queue.Report = func(task apps.Task) { tell(task.App.String(), task.Status, task.Problem) }
@@ -272,7 +272,7 @@ func (s *Server) installAll(list []apps.App, tell func(string, apps.Status, stri
 	return nil
 }
 
-// adopt przyjmuje ustawienia Blackboxa z profilu. Oba magazyny same odrzucają wartości spoza zakresu.
+// adopt takes Blackbox's settings from a profile. Both stores reject values out of range themselves.
 func (s *Server) adopt(name string, content json.RawMessage) error {
 	switch name {
 	case "settings":
@@ -282,7 +282,7 @@ func (s *Server) adopt(name string, content json.RawMessage) error {
 			return errors.New("the entry in the profile is damaged")
 		}
 		after.Setup, after.Offered = before.Setup, before.Offered
-		after.Network = before.Network // tylko to wychodzi do internetu, więc zawsze wymaga osobnej zgody
+		after.Network = before.Network // only this goes out to the internet, so it always needs a separate approval
 		if err := s.desk.Settings.Set(after); err != nil {
 			return err
 		}
@@ -293,7 +293,7 @@ func (s *Server) adopt(name string, content json.RawMessage) error {
 		if err := json.Unmarshal(content, &config); err != nil {
 			return errors.New("the entry in the profile is damaged")
 		}
-		config.On = false // pierwszy zapis w sprzęcie wymaga kliknięcia Enable
+		config.On = false // the first write to the hardware needs a click on Enable
 		_, err := cooling.Send(config)
 		if errors.Is(err, cooling.ErrMissing) {
 			return errors.New("install fan control in Hardware, Cooling first, then try again")
@@ -309,7 +309,7 @@ func (s *Server) adopt(name string, content json.RawMessage) error {
 	return errors.New("this version of Blackbox doesn't know this")
 }
 
-// packing to zapis profilu, który trwa w tle.
+// packing is saving a profile, which goes on in the background.
 type packing struct {
 	mutex   sync.Mutex
 	Running bool         `json:"running"`
@@ -425,7 +425,7 @@ func (s *Server) loadFresh(w http.ResponseWriter, r *http.Request) {
 	reply(w, s.fresh.State(), err)
 }
 
-// uploadFresh przyjmuje plik wybrany w oknie. Przeglądarka nie zdradza, gdzie leży, więc trzeba go skopiować.
+// uploadFresh takes a file chosen in the window. The browser doesn't reveal where it is, so it has to be copied.
 func (s *Server) uploadFresh(w http.ResponseWriter, r *http.Request) {
 	if s.fresh.State().Running {
 		http.Error(w, "The previous plan is still running.", http.StatusConflict)
@@ -446,7 +446,7 @@ func (s *Server) uploadFresh(w http.ResponseWriter, r *http.Request) {
 func (s *Server) pickFresh(w http.ResponseWriter, r *http.Request) {
 	var chosen []apps.App
 	if readUpTo(w, r, maxApps, &chosen) {
-		if len(chosen) == 0 { // pusty wybór zamyka skończony plan
+		if len(chosen) == 0 { // an empty choice closes a finished plan
 			reply(w, true, s.fresh.Forget())
 			return
 		}
@@ -463,7 +463,7 @@ func (s *Server) pickFresh(w http.ResponseWriter, r *http.Request) {
 func (s *Server) startFresh(w http.ResponseWriter, r *http.Request) {
 	var start struct {
 		Steps  []int `json:"steps"`
-		Finish bool  `json:"finish"` // włącz autostart, żeby po restarcie dokończyć bez otwierania okna
+		Finish bool  `json:"finish"` // turn on autostart, so as to finish after a restart without opening the window
 	}
 	if !readUpTo(w, r, maxApps, &start) {
 		return

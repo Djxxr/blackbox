@@ -1,4 +1,4 @@
-// Issues: lista po lewej, po prawej wyjaśnienie. Fakty i przypuszczenia zawsze stoją osobno.
+// Issues: the list on the left, the explanation on the right. Facts and assumptions always stand apart.
 
 import { technical as raw } from "./look.js";
 import { animate, enter, glide } from "./motion.js";
@@ -9,13 +9,13 @@ export const WEIGHTS = { serious: "Serious", notable: "Worth checking", minor: "
 export const STRENGTHS = { strong: ["Strong lead", 3], possible: ["Possible", 2], weak: ["Weak lead", 1] };
 const COPIED_MS = 2000;
 
-let answer = null;  // ostatnia odpowiedź Blackboxa
+let answer = null;  // Blackbox's last answer
 let days = 30;
-let area = "";      // pusty to wszystkie rodzaje
+let area = "";      // empty means all kinds
 let selected = "";
 let requested = 0;
-let opened = "";    // kłopot, który jest teraz po prawej
-let place = null;   // gdzie na liście stało zaznaczenie
+let opened = "";    // the issue that is on the right now
+let place = null;   // where the selection stood on the list
 const marker = make("span", "", "marker");
 
 export async function fetchIssues(period) {
@@ -23,7 +23,7 @@ export async function fetchIssues(period) {
   return ask("issues", { from: to - period * DAY, to });
 }
 
-/** Licznik przy zakładce. Drobne rzeczy się nie liczą, bo są prawie zawsze. */
+/** The counter next to the tab. Minor things don't count, because there are almost always some. */
 export async function countIssues(diagnosis) {
   const { issues } = diagnosis ?? (await fetchIssues(30)).diagnosis;
   element("open-issues").textContent = issues.filter(({ weight }) => weight !== "minor").length || "";
@@ -31,7 +31,7 @@ export async function countIssues(diagnosis) {
 
 export async function showIssues(target) {
   if (target) {
-    // Issue otwarty z innego widoku musi być na liście, nawet jeśli filtr by go ukrył.
+    // An issue opened from another view has to be on the list, even if the filter would hide it.
     if (target !== selected && !answer?.diagnosis.issues.some(({ id, area: kind }) => id === target && (!area || kind === area))) [area, days] = ["", 30];
     selected = target;
   }
@@ -150,7 +150,7 @@ function deepLink() {
   return link;
 }
 
-/** Najważniejsze na początek, ale bez udawania, że wiadomo więcej niż wiadomo. */
+/** The most important first, but without pretending to know more than is known. */
 function glance(causes) {
   const strong = causes.filter(({ strength }) => strength === "strong");
   return strong.length ? `Strongest lead: ${strong[0].text}.` : "Nothing clearly points to a single cause.";
@@ -162,7 +162,7 @@ function block(title, ...content) {
   return result;
 }
 
-/** Od kiedy to się dzieje i co zmieniło się tuż przedtem, z argumentami w obie strony. */
+/** Since when this has been happening and what changed just before, with arguments both ways. */
 function began({ at, quiet, after, days: lasting, suspects, note }) {
   const lead = make("p", `First seen ${when(at, true)}, after at least ${plural(quiet, "quiet day", "quiet days")}. Since then ${plural(after, "time", "times")} in ${plural(lasting, "day", "days")}.`);
   const rows = suspects.map((suspect) => {
@@ -235,7 +235,7 @@ element("copy").addEventListener("click", async ({ target }) => {
   try {
     await navigator.clipboard.writeText(text.value);
     target.textContent = "Copied";
-  } catch { // przeglądarka może odmówić, wtedy zostaje zaznaczenie i Ctrl+C
+  } catch { // the browser may refuse, then the selection and Ctrl+C remain
     text.select();
     target.textContent = "Press Ctrl+C";
   }

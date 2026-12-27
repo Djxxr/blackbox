@@ -1,4 +1,4 @@
-// Blackbox pamięta, co działo się z komputerem, i pomaga dojść, czemu coś poszło źle.
+// Blackbox remembers what was happening with the computer and helps to find out why something went wrong.
 package main
 
 import (
@@ -43,13 +43,13 @@ const (
 	instanceFile = "instance.json"
 	logFile      = "log.txt"
 	maxLog       = 1 << 20
-	startLimit   = 25 * time.Second // start może czekać na zamknięcie poprzedniej wersji
+	startLimit   = 25 * time.Second // the start may wait until the previous version closes
 )
 
 //go:embed assets/icon.svg
 var icon []byte
 
-// instance to wizytówka działającego Blackboxa. Plik może przeczytać tylko jej użytkownik.
+// instance is the calling card of a running Blackbox. Only its user can read the file.
 type instance struct {
 	Port   int    `json:"port"`
 	Secret string `json:"secret"`
@@ -99,7 +99,7 @@ func main() {
 	}
 }
 
-// elevated wykonuje komendy procesów pomocniczych, głównie tych z prawami administratora. Nie dotykają one katalogu użytkownika.
+// elevated runs the commands of helper processes, mainly those with administrator rights. They don't touch the user's folder.
 func elevated(command string, arguments []string) (bool, error) {
 	if command == "deep" || setup.Known(command) || command == trace.Command || command == frames.Command || command == maintain.Command || command == tune.Command || helper.Known(command) || cooling.Known(command) {
 		shell.CleanEnvironment()
@@ -115,7 +115,7 @@ func elevated(command string, arguments []string) (bool, error) {
 		return true, web.RunFrames(arguments)
 	case command == trace.Command:
 		return true, traceFreeze(arguments)
-	case command == apps.Command: // instalatory potrzebują zwykłego środowiska konta, więc zostaje
+	case command == apps.Command: // installers need the ordinary environment of the account, so it stays
 		return true, appsAsAdmin(arguments)
 	case command == cooling.CommandService:
 		return true, cooling.Serve(version)
@@ -125,7 +125,7 @@ func elevated(command string, arguments []string) (bool, error) {
 		return true, cooling.Command(command, arguments)
 	case command == tune.Command:
 		return true, tuneAsAdmin(arguments)
-	case command == stress.Command: // zwykłe konto, tylko w osobnym procesie
+	case command == stress.Command: // a standard account, only in a separate process
 		return true, stress.Work(arguments, os.Stdin, os.Stdout)
 	case command == helper.CommandService:
 		return true, helper.Serve(version)
@@ -135,17 +135,17 @@ func elevated(command string, arguments []string) (bool, error) {
 	return false, nil
 }
 
-// open pokazuje okno, a jeśli Blackbox jeszcze nie działa, najpierw go uruchamia.
+// open shows the window, and if Blackbox isn't running yet, starts it first.
 func open(directory string) error {
 	running, err := connect(directory)
 	outdated := err == nil && running.Build != build()
 	installed := setup.Now()
-	if installed.Here { // autostart mógł jeszcze wskazywać plik sprzed instalacji
+	if installed.Here { // autostart may still have pointed to the file from before installing
 		shell.MoveAutostart()
-	} else if update.Newer(installed.Version, version) { // stary plik nie może wyrzucić nowszej, zainstalowanej wersji
+	} else if update.Newer(installed.Version, version) { // an old file can't push out a newer, installed version
 		return startInstalled()
 	}
-	if outdated { // w tle działa inna wersja programu, więc ta ją zastępuje
+	if outdated { // another version of the program is running in the background, so this one replaces it
 		if err := running.stop(filepath.Join(directory, instanceFile)); err != nil {
 			return err
 		}
@@ -176,7 +176,7 @@ func open(directory string) error {
 	return shell.OpenWindow(windowAddress(running.Port, answer.Ticket), directory)
 }
 
-// record nagrywa w tle do zakończenia programu.
+// record records in the background until the program ends.
 func record(directory string) error {
 	if _, err := connect(directory); err == nil {
 		return errors.New("Blackbox is already running")
@@ -230,7 +230,7 @@ func record(directory string) error {
 		close(stop)
 		select {
 		case <-stopped:
-		case <-time.After(3 * time.Second): // trwający spis nie może zatrzymać zamykania systemu
+		case <-time.After(3 * time.Second): // a snapshot in progress can't hold up shutting the system down
 		}
 		os.Remove(path)
 		log.Print("Recording ended")
@@ -266,7 +266,7 @@ func record(directory string) error {
 	return nil
 }
 
-// work przygotowuje osobny proces, który obciąża komputer podczas testu stabilności.
+// work prepares a separate process that loads the computer during a stability test.
 func work(kind string, megabytes, seconds int) *exec.Cmd {
 	program, err := os.Executable()
 	if err != nil {
@@ -275,7 +275,7 @@ func work(kind string, megabytes, seconds int) *exec.Cmd {
 	return run.Hidden(context.Background(), program, stress.Command, kind, strconv.Itoa(megabytes), strconv.Itoa(seconds))
 }
 
-// deepScan czyta źródła wymagające administratora i oddaje je działającemu Blackboxowi.
+// deepScan reads the sources that need an administrator and hands them to the running Blackbox.
 func deepScan(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -287,7 +287,7 @@ func deepScan(arguments []string) error {
 	return web.SendDeep(port, arguments[1], strings.Split(arguments[2], ","))
 }
 
-// maintenance wykonuje jedno zadanie z zamkniętej listy.
+// maintenance does one task from a closed list.
 func maintenance(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -299,7 +299,7 @@ func maintenance(arguments []string) error {
 	return web.RunMaintenance(port, arguments[1], arguments[2])
 }
 
-// traceFreeze słucha zdarzeń jądra przez parę minut.
+// traceFreeze listens to kernel events for a few minutes.
 func traceFreeze(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -315,7 +315,7 @@ func traceFreeze(arguments []string) error {
 	return web.RunTrace(port, arguments[1], minutes)
 }
 
-// appsAsAdmin instaluje albo usuwa wybrane programy za jedną zgodą.
+// appsAsAdmin installs or removes the chosen programs with one approval.
 func appsAsAdmin(arguments []string) error {
 	if len(arguments) < 4 {
 		return errors.New("Blackbox runs this command by itself")
@@ -327,7 +327,7 @@ func appsAsAdmin(arguments []string) error {
 	return web.RunApps(port, arguments[1], arguments[2], arguments[3:])
 }
 
-// tuneAsAdmin zapisuje ustawienia z zamkniętej listy, do których zwykłe konto nie ma praw.
+// tuneAsAdmin saves settings from a closed list that a standard account has no rights to.
 func tuneAsAdmin(arguments []string) error {
 	var changes []tune.Change
 	for _, argument := range arguments {
@@ -340,7 +340,7 @@ func tuneAsAdmin(arguments []string) error {
 	return tune.Write(changes, true)
 }
 
-// build odróżnia od siebie kolejne kompilacje, także te z tym samym numerem wersji.
+// build tells builds apart, also those with the same version number.
 func build() string {
 	program, err := os.Executable()
 	if err != nil {
@@ -353,7 +353,7 @@ func build() string {
 	return fmt.Sprintf("%s-%d-%d", version, info.Size(), info.ModTime().Unix())
 }
 
-// stop kończy nagrywanie i czeka, aż program naprawdę się zamknie.
+// stop ends recording and waits until the program really closes.
 func (i instance) stop(card string) error {
 	var done bool
 	if err := i.call("stop", &done); err != nil {
@@ -393,7 +393,7 @@ func (i instance) call(action string, answer any) error {
 		return err
 	}
 	request.Header.Set("X-Blackbox", i.Secret)
-	request.Header.Set("X-Skrzynka", i.Secret) // tak nazywał się nagłówek do wersji 0.3
+	request.Header.Set("X-Skrzynka", i.Secret) // the header was called this up to version 0.3
 	client := http.Client{Timeout: 3 * time.Second}
 	response, err := client.Do(request)
 	if err != nil {

@@ -39,7 +39,7 @@ var (
 const (
 	getMouse, setMouse         = 0x0003, 0x0004
 	getAnimation, setAnimation = 0x1042, 0x1043
-	saveAndTell                = 3 // zapisz w profilu i powiadom programy
+	saveAndTell                = 3 // save in the profile and notify programs
 
 	gameBar     = `Software\Microsoft\GameBar`
 	gameStore   = `System\GameConfigStore`
@@ -54,7 +54,7 @@ const (
 	services    = `SYSTEM\CurrentControlSet\Services\`
 )
 
-// number to jedna wartość DWORD w rejestrze. Brak wartości znaczy tyle co `usual`.
+// number is one DWORD value in the registry. No value means the same as `usual`.
 type number struct {
 	root       syscall.Handle
 	path, name string
@@ -81,7 +81,7 @@ func (n number) exists() bool {
 	return ok
 }
 
-// set usuwa wpis, gdy ma wrócić zwykła wartość. Rejestr zostaje wtedy taki, jak przed zmianą.
+// set removes the entry when the ordinary value is to come back. The registry is then the same as before the change.
 func (n number) set(value uint32, always bool) error {
 	if value == n.usual && !always {
 		return winreg.DeleteValue(n.root, n.path, n.name)
@@ -89,7 +89,7 @@ func (n number) set(value uint32, always bool) error {
 	return winreg.SetNumber(n.root, n.path, n.name, value)
 }
 
-// registry robi ustawienie z wartości w rejestrze. Kilka wartości naraz zawsze zmienia się razem.
+// registry makes a setting out of a registry value. Several values always change together.
 func registry(item Item, meaning map[string]uint32, always bool, numbers ...number) tweak {
 	return tweak{Item: item, exact: true,
 		read: func() (string, error) {
@@ -100,7 +100,7 @@ func registry(item Item, meaning map[string]uint32, always bool, numbers ...numb
 				}
 				for _, other := range numbers[1:] {
 					if other.get() != value {
-						return raw + strconv.Itoa(int(now)), nil // ustawione tylko w połowie
+						return raw + strconv.Itoa(int(now)), nil // set only halfway
 					}
 				}
 				return name, nil
@@ -163,7 +163,7 @@ var catalog = func() []tweak {
 		tweaks = slices.Insert(tweaks, 2, windowedGames())
 	}
 	hags := number{machine, graphicsKey, "HwSchMode", 0}
-	if hags.exists() { // wpis tworzy sterownik karty, która to umie
+	if hags.exists() { // the entry is made by the driver of a card that can do this
 		tweaks = append(tweaks, registry(Item{ID: "hags", Group: "Games", Title: "Hardware-accelerated GPU scheduling", Effect: Small, Admin: true, Needs: "restart", Options: onOff("On", "Off"),
 			Note: "The GPU arranges its own work queue. DLSS Frame Generation needs it. On older cards it usually gives nothing and sometimes causes stutters."},
 			map[string]uint32{"on": 2, "off": 1}, true, hags))
@@ -206,7 +206,7 @@ func windowedGames() tweak {
 			return "off", nil
 		},
 		write: func(value string) error {
-			// W tym samym wpisie są też inne ustawienia grafiki, więc zmienia się tylko jeden fragment.
+			// The same entry holds other graphics settings too, so only one piece changes.
 			var parts []string
 			for part := range strings.SplitSeq(read(), ";") {
 				if part != "" && !strings.HasPrefix(part, flag+"=") {
@@ -243,7 +243,7 @@ func mouse() tweak {
 		write: func(value string) error {
 			values := [3]int32{0, 0, 0}
 			if value == "on" {
-				values = [3]int32{6, 10, 1} // zwykłe wartości Windowsa
+				values = [3]int32{6, 10, 1} // ordinary Windows values
 			}
 			return parameters(setMouse, 0, unsafe.Pointer(&values), saveAndTell)
 		},
@@ -325,7 +325,7 @@ func plans() tweak {
 	}
 }
 
-// ActivePlan zwraca identyfikator bieżącego planu zasilania.
+// ActivePlan returns the identifier of the current power plan.
 func ActivePlan() string {
 	var id *syscall.GUID
 	if activePlan.Find() != nil {
@@ -338,7 +338,7 @@ func ActivePlan() string {
 	return guidText(*id)
 }
 
-// SetPlan włącza plan, ale tylko taki, który już istnieje w systemie.
+// SetPlan turns on a plan, but only one that already exists in the system.
 func SetPlan(plan string) error {
 	id, ok := listPlans()[plan]
 	if !ok {
@@ -350,7 +350,7 @@ func SetPlan(plan string) error {
 	return nil
 }
 
-// FastPlan to plan na czas gry.
+// FastPlan is the plan for the time of a game.
 func FastPlan() string { return "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }
 
 func nameOf(id syscall.GUID) string {
@@ -402,7 +402,7 @@ func system32() string {
 	return syscall.UTF16ToString(path[:])
 }
 
-// knownService to usługa, którą da się wyłączyć bez psucia Windowsa. Pozostałych Blackbox nie rusza.
+// knownService is a service that can be turned off without breaking Windows. Blackbox doesn't touch the others.
 type knownService struct {
 	name, title, note, cost string
 	effect                  Effect
@@ -470,12 +470,12 @@ func configure(name string, start uint32) error {
 	}
 	if start == disabled {
 		var status [7]uint32
-		controlService.Call(service, controlStop, uintptr(unsafe.Pointer(&status))) // zatrzymana usługa nie musi czekać na restart
+		controlService.Call(service, controlStop, uintptr(unsafe.Pointer(&status))) // a stopped service doesn't have to wait for a restart
 	}
 	return nil
 }
 
-// firmware czyta tabele, w których płyta opisuje swoje części, np. kości RAM.
+// firmware reads the tables in which the board describes its parts, e.g. RAM sticks.
 func firmware() []byte {
 	const provider = 0x52534d42 // RSMB
 	table := kernel32.NewProc("GetSystemFirmwareTable")

@@ -17,12 +17,12 @@ var (
 	tickCount      = kernel32.NewProc("GetTickCount64")
 )
 
-// politely ustępuje reszcie programów, żeby okno dalej działało i dało się przerwać test. Nie pozwala też komputerowi zasnąć.
+// politely gives way to other programs, so that the window keeps working and the test can be stopped. It also keeps the computer from falling asleep.
 func politely() {
 	const belowNormal, keep, system = 0x4000, 0x80000000, 1
 	self, _ := syscall.GetCurrentProcess()
 	setPriority.Call(uintptr(self), belowNormal)
-	runtime.LockOSThread() // ta prośba żyje razem z wątkiem
+	runtime.LockOSThread() // this request lives together with the thread
 	executionState.Call(keep | system)
 }
 
@@ -33,7 +33,7 @@ func pin(core int) {
 	}
 }
 
-// Memory podaje cały i dostępny RAM w MB.
+// Memory gives total and available RAM in MB.
 func Memory() (total, free int) {
 	var status struct {
 		length, load                                                          uint32
@@ -44,7 +44,7 @@ func Memory() (total, free int) {
 	return int(status.total >> 20), int(status.free >> 20)
 }
 
-// Booted zwraca chwilę ostatniego startu komputera.
+// Booted returns the moment the computer last started.
 func Booted() time.Time {
 	milliseconds, _, _ := tickCount.Call()
 	return time.Now().Add(-time.Duration(milliseconds) * time.Millisecond)

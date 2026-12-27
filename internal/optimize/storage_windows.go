@@ -11,11 +11,11 @@ import (
 )
 
 const (
-	offline = 0x1000   // plik jest w chmurze, na dysku go nie ma
-	recall  = 0x400000 // tak samo, np. OneDrive „tylko online”
+	offline = 0x1000   // the file is in the cloud, it isn't on the disk
+	recall  = 0x400000 // the same, e.g. OneDrive "online-only"
 	reparse = 0x400
 
-	noConfirm = 1 // pyta o zgodę już okno Blackboxa, razem z rozmiarem
+	noConfirm = 1 // the Blackbox window already asks for confirmation, together with the size
 	noDialog  = 2
 	noSound   = 4
 )
@@ -80,7 +80,7 @@ func clearTrash() error {
 
 const caseless = true
 
-// Volumes podaje dyski, które da się przeskanować. Sieciowych i płyt nie ma.
+// Volumes gives the disks that can be scanned. Network drives and discs aren't there.
 func Volumes() []string {
 	kind := syscall.NewLazyDLL("kernel32.dll").NewProc("GetDriveTypeW")
 	volumes := []string{systemRoot()}

@@ -119,7 +119,7 @@ func TestBatchReportsEveryProgram(t *testing.T) {
 		report(0, Done, "")
 		report(1, Working, "")
 		report(1, Failed, "brak miejsca")
-		report(7, Done, "") // obcy numer nie może nic zepsuć
+		report(7, Done, "") // a foreign number can't break anything
 		return nil
 	}}
 	if err := queue.Start(Install, []App{{ID: "a", Source: "x"}, {ID: "b", Source: "x"}}, true); err != nil {

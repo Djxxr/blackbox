@@ -14,12 +14,12 @@ import (
 const (
 	slowdownBack  = 2 * time.Minute
 	usualBack     = 7 * 24 * time.Hour
-	usualLife     = 15 * time.Minute // średnia z tygodnia nie zmienia się z minuty na minutę
-	enoughUsual   = 900              // pomiarów, czyli około pół godziny
+	usualLife     = 15 * time.Minute // a week's average doesn't change from minute to minute
+	enoughUsual   = 900              // samples, that is about half an hour
 	mostSlowTimes = 60
 )
 
-// Slowdown sprawdza ostatnie 2 minuty.
+// Slowdown checks the last 2 minutes.
 func (b *Box) Slowdown() (diagnose.Slowdown, error) {
 	now := time.Now()
 	from, to := now.Add(-slowdownBack).UnixMilli(), now.UnixMilli()
@@ -53,7 +53,7 @@ func (b *Box) Slowdown() (diagnose.Slowdown, error) {
 	return load.Explain(usual, readings, free, runtime.NumCPU()), nil
 }
 
-// usual liczy, ile zwykle zajmują programy i cały komputer.
+// usual counts how much programs and the whole computer normally take.
 func (b *Box) usual(now time.Time) (diagnose.Usual, error) {
 	b.usualMutex.Lock()
 	defer b.usualMutex.Unlock()
@@ -76,7 +76,7 @@ func (b *Box) usual(now time.Time) (diagnose.Usual, error) {
 	return usual, err
 }
 
-// SlowTimes zwraca chwile, w których komputer nie nadążał, od najnowszej.
+// SlowTimes returns the moments when the computer couldn't keep up, from the newest.
 func (b *Box) SlowTimes(from, to time.Time) ([]slow.Episode, error) {
 	found, err := b.slowTime(from, to)
 	episodes := slices.Clone(found.episodes)

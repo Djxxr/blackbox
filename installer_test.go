@@ -14,7 +14,7 @@ import (
 	"blackbox/internal/update"
 )
 
-// Pełna droga instalacji zmienia system, więc działa tylko na wyraźne życzenie, np. w kontenerze albo w Wine.
+// The full way of installing changes the system, so it runs only on clear request, e.g. in a container or in Wine.
 func TestInstallUpdateRemove(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SETUP") == "" {
 		t.Skip("ustaw BLACKBOX_TEST_SETUP=1")

@@ -14,7 +14,7 @@ const (
 	smallMemory                          = 1 << 30
 )
 
-// Portable mówi, czy komputer ma baterię.
+// Portable says whether the computer has a battery.
 var Portable = sync.OnceValue(func() bool {
 	batteries, _ := filepath.Glob("/sys/class/power_supply/BAT*")
 	return len(batteries) > 0
@@ -22,7 +22,7 @@ var Portable = sync.OnceValue(func() bool {
 
 var listed = sync.OnceValue(func() []Card { return find("/sys/bus/pci/devices") })
 
-// find szuka kart wśród urządzeń PCI. Dzięki temu widać także NVIDIĘ, której sterownik nie zawsze pokazuje się w /sys/class/drm.
+// find looks for cards among PCI devices. That way NVIDIA is visible too, whose driver doesn't always show up in /sys/class/drm.
 func find(root string) []Card {
 	devices, _ := filepath.Glob(root + "/*")
 	var cards []Card
@@ -31,7 +31,7 @@ func find(root string) []Card {
 			continue
 		}
 		if driver, err := os.Readlink(device + "/driver"); err == nil && strings.HasPrefix(filepath.Base(driver), "vfio") {
-			continue // oddana maszynie wirtualnej
+			continue // handed over to a virtual machine
 		}
 		vendor := text(device + "/vendor")
 		memory, _ := strconv.ParseUint(text(device+"/mem_info_vram_total"), 10, 64)
@@ -39,7 +39,7 @@ func find(root string) []Card {
 		switch vendor {
 		case vendorNVIDIA:
 		case vendorAMD:
-			// Tylko układy połączone z procesorem mierzą napięcie jego mostka północnego.
+			// Only chips joined with the processor measure the voltage of its northbridge.
 			labels, _ := filepath.Glob(device + "/hwmon/hwmon*/in*_label")
 			for _, label := range labels {
 				card.Inside = card.Inside || text(label) == "vddnb"
@@ -86,7 +86,7 @@ func nameOf(device, vendor string) string {
 	return maker + " GPU"
 }
 
-// lookUp czyta spis urządzeń PCI. Nazwa handlowa stoi w nim w nawiasie: „Navi 23 [Radeon RX 6600]”.
+// lookUp reads the list of PCI devices. The trade name stands in brackets in it: "Navi 23 [Radeon RX 6600]".
 func lookUp(lines *bufio.Scanner, vendor, device string) string {
 	within := false
 	for lines.Scan() {
@@ -109,12 +109,12 @@ func lookUp(lines *bufio.Scanner, vendor, device string) string {
 	return ""
 }
 
-// Reader mierzy główną kartę.
+// Reader measures the main card.
 type Reader struct{}
 
 func NewReader() *Reader { return &Reader{} }
 
-// Own mówi, czy czujniki z tego katalogu hwmon należą do głównej karty.
+// Own says whether the sensors from this hwmon folder belong to the main card.
 func Own(chip string) bool {
 	cards := Cards()
 	if len(cards) == 0 {
@@ -128,13 +128,13 @@ func Own(chip string) bool {
 	return err != nil || device == main
 }
 
-// NVIDIA mówi, czy główną kartę mierzy sterownik NVIDII, a nie jądro.
+// NVIDIA says whether the main card is measured by the NVIDIA driver and not by the kernel.
 func NVIDIA() bool {
 	cards := Cards()
 	return len(cards) > 0 && nvidia(cards[0].Name)
 }
 
-// Read zwraca stan głównej karty. Gdy nie da się go odczytać, mówi to wprost, a nie podstawia innej karty.
+// Read returns the state of the main card. When it can't be read, it says so instead of putting another card in its place.
 func (*Reader) Read(bool) (State, bool) {
 	cards := Cards()
 	if len(cards) == 0 {
@@ -142,7 +142,7 @@ func (*Reader) Read(bool) (State, bool) {
 	}
 	card := cards[0]
 	if text(card.id+"/power/runtime_status") == "suspended" {
-		return State{}, true // śpi, więc nic nie robi, a pytanie by ją obudziło
+		return State{}, true // asleep, so it does nothing, and asking would wake it up
 	}
 	if nvidia(card.Name) {
 		return smi.read(filepath.Base(card.id))

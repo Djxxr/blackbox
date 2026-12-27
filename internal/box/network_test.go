@@ -15,7 +15,7 @@ func TestNetworkBlamesOwnDownload(t *testing.T) {
 		at := start + i*5000
 		net := record.Net{Time: at, Link: record.Cable, Router: 10, Internet: 150, DNS: record.NotAsked}
 		sample := record.Sample{Time: at, NetIn: 100, GPU: record.NoGPU}
-		if i >= 300 && i < 330 { // pobieranie na całe łącze
+		if i >= 300 && i < 330 { // a download using the whole link
 			net.Internet, sample.NetIn = 3000, 90_000
 		}
 		if err := box.samples.Append(sample); err != nil {

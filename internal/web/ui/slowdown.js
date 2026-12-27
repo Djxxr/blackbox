@@ -1,4 +1,4 @@
-// Slowdown: czemu komputer muli teraz i kiedy mulił ostatnio.
+// Slowdown: why the computer is slow now and when it was slow recently.
 
 import { STRENGTHS } from "./issues.js";
 import { LOCALE, asIs, ask, button, count, duration, make, plural, program, segments, send, when } from "./words.js";
@@ -38,7 +38,7 @@ export async function showSlowdown(show, alive) {
         if (!alive()) return;
         document.getElementById("advice").textContent = fresh.title;
         render(box, fresh);
-      } catch { /* o zamkniętym Blackboxie mówi już nagłówek */ }
+      } catch { /* the header already says that Blackbox is closed */ }
     }
     polling = setTimeout(again, POLL_MS);
   };
@@ -50,7 +50,7 @@ function render(box, { meaning, checks, culprits, causes, steps, unknown }) {
   const parts = [make("p", meaning, "meaning")];
   if (checks.length) {
     const table = make("div", "", "checks");
-    // Paski zostają te same między odświeżeniami, więc zmiana jest ruchem, a nie mignięciem.
+    // The bars stay the same between refreshes, so a change is a motion, not a flicker.
     const old = box.querySelector(".checks");
     table.append(...checks.map((check, i) => row(check, old?.children[i])));
     parts.push(table);
@@ -134,7 +134,7 @@ function history(box, times) {
   }
 }
 
-/* Złap freeze */
+/* Catch a freeze */
 
 const small = (value) => value.toLocaleString(LOCALE, { maximumFractionDigits: value < 10 ? 1 : 0 });
 

@@ -16,7 +16,7 @@ import (
 	"blackbox/internal/winreg"
 )
 
-// Zapytania do Podglądu zdarzeń. Numery nic nie znaczą bez źródła, bo różne programy używają tych samych.
+// Queries for the Event Viewer. The numbers mean nothing without the source, because different programs use the same ones.
 var queries = map[string]string{
 	"System": `Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41
 		or Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and (EventID=1001 or EventID=1019)
@@ -33,7 +33,7 @@ var queries = map[string]string{
 
 const (
 	atMost  = "3000"
-	warning = 3 // poziom ostrzeżenia w dzienniku Windowsa
+	warning = 3 // the warning level in the Windows log
 )
 
 type entry struct {
@@ -71,7 +71,7 @@ func collect(from time.Time) ([]Event, error) {
 
 func parse(output []byte) []Event {
 	var found []Event
-	decoder := xml.NewDecoder(bytes.NewReader(output)) // wpisy stoją jeden za drugim, bez wspólnego korzenia
+	decoder := xml.NewDecoder(bytes.NewReader(output)) // entries stand one after another, without a common root
 	decoder.Strict = false
 	for {
 		var item entry
@@ -94,7 +94,7 @@ func parse(output []byte) []Event {
 	}
 }
 
-// fields zachowuje cały wpis. Wartości bez nazw dostają numery, bo liczy się ich kolejność.
+// fields keeps the whole entry. Values without names get numbers, because their order counts.
 func (e entry) fields() []Field {
 	var fields []Field
 	for i, data := range e.Data {
@@ -106,7 +106,7 @@ func (e entry) fields() []Field {
 }
 
 func describe(item entry) (Event, bool) {
-	// Starsze programy zapisują wartości bez nazw, wtedy liczy się kolejność.
+	// Older programs write values without names, then the order counts.
 	value := func(name string, index int) string {
 		for _, data := range item.Data {
 			if data.Name == name && name != "" {
@@ -176,7 +176,7 @@ func describe(item entry) (Event, bool) {
 	return Event{}, false
 }
 
-// hexadecimal sprowadza kod do jednej postaci, bo ten sam błąd system podaje raz jako 307, a raz jako 0x00000133.
+// hexadecimal brings a code to one form, because the system gives the same error once as 307 and once as 0x00000133.
 func hexadecimal(text string) string {
 	number, err := strconv.ParseUint(text, 0, 64)
 	if err != nil {
@@ -185,7 +185,7 @@ func hexadecimal(text string) string {
 	return fmt.Sprintf("0x%x", number)
 }
 
-// installs podaje ostatnią zmianę wpisu każdego programu, czyli instalację albo aktualizację.
+// installs gives the last change of each program's entry, that is an installation or an update.
 func installs() []Event {
 	const path = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
 	var found []Event

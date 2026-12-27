@@ -1,5 +1,5 @@
-// Package events wyciąga z dziennika systemu to, co tłumaczy kłopoty: awarie, zaniki prądu,
-// błędy sprzętu, aktualizacje. Dziennik sięga wstecz, więc widać też czas sprzed instalacji.
+// Package events takes from the system log what explains issues: crashes, power losses,
+// hardware errors, updates. The log reaches back, so the time before installing is visible too.
 package events
 
 import (
@@ -11,20 +11,20 @@ import (
 type Kind string
 
 const (
-	Crash    Kind = "crash"    // program się zamknął albo zawiesił
-	Hardware Kind = "hardware" // dysk, pamięć, karta graficzna
-	Power    Kind = "power"    // nagłe wyłączenie, niebieski ekran
-	Update   Kind = "update"   // instalacja albo aktualizacja
-	Boot     Kind = "boot"     // zwykłe włączenie
+	Crash    Kind = "crash"    // a program closed or hung
+	Hardware Kind = "hardware" // disk, memory, graphics card
+	Power    Kind = "power"    // sudden power-off, Blue Screen
+	Update   Kind = "update"   // installation or update
+	Boot     Kind = "boot"     // an ordinary boot
 )
 
-// Type mówi dokładnie, co zapisał system. Na nim opierają się wyjaśnienia w pakiecie diagnose.
+// Type says exactly what the system recorded. The explanations in package diagnose are based on it.
 type Type string
 
 const (
 	PowerLoss     Type = "power-loss"
 	BlueScreen    Type = "blue-screen"
-	Suspect       Type = "suspect" // sterownik, który Windows sam powiązał z niebieskim ekranem
+	Suspect       Type = "suspect" // a driver that Windows itself linked with a Blue Screen
 	AppCrash      Type = "app-crash"
 	AppHang       Type = "app-hang"
 	ServiceCrash  Type = "service-crash"
@@ -34,7 +34,7 @@ const (
 	DiskErrors    Type = "disk-errors"
 	FilesDamaged  Type = "files-damaged"
 	HardwareError Type = "hardware-error"
-	HardwareFixed Type = "hardware-fixed" // błąd, który sprzęt sam naprawił
+	HardwareFixed Type = "hardware-fixed" // an error the hardware corrected by itself
 	UpdateFailed  Type = "update-failed"
 	Updated       Type = "updated"
 	ServiceAdded  Type = "service-added"
@@ -49,10 +49,10 @@ type Event struct {
 	Detail string    `json:"detail,omitempty"`
 
 	Program string  `json:"program,omitempty"`
-	Module  string  `json:"module,omitempty"` // plik, w którym program się wywrócił
-	Code    string  `json:"code,omitempty"`   // kod błędu, szesnastkowo
-	Source  string  `json:"source,omitempty"` // skąd pochodzi wpis
-	Raw     []Field `json:"raw,omitempty"`    // wpis tak, jak zapisał go system
+	Module  string  `json:"module,omitempty"` // the file in which the program crashed
+	Code    string  `json:"code,omitempty"`   // error code, hexadecimal
+	Source  string  `json:"source,omitempty"` // where the entry comes from
+	Raw     []Field `json:"raw,omitempty"`    // the entry as the system wrote it
 }
 
 type Field struct {
@@ -60,7 +60,7 @@ type Field struct {
 	Value string `json:"value"`
 }
 
-// Field zwraca surową wartość z wpisu albo pusty tekst.
+// Field returns a raw value from the entry or empty text.
 func (e Event) Field(name string) string {
 	for _, field := range e.Raw {
 		if field.Name == name {
@@ -70,8 +70,8 @@ func (e Event) Field(name string) string {
 	return ""
 }
 
-// Since zwraca zdarzenia od podanej chwili, od najstarszego. Błąd znaczy, że dziennika systemu
-// nie dało się przeczytać, więc brak zdarzeń nie jest dowodem na spokój.
+// Since returns events from the given moment, from the oldest. An error means that the system log
+// couldn't be read, so no events don't prove that all was quiet.
 func Since(from time.Time) ([]Event, error) {
 	found, err := collect(from)
 	found = slices.DeleteFunc(found, func(event Event) bool { return event.Time.Before(from) })
@@ -82,8 +82,8 @@ func compare(a, b Event) int {
 	return cmp.Or(a.Time.Compare(b.Time), cmp.Compare(a.Title, b.Title), cmp.Compare(a.Detail, b.Detail))
 }
 
-// Merge dokłada nowe zdarzenia do znanych. Chwila odczytana ponownie zastępuje to, co było o niej wiadomo,
-// bo nowsza wersja programu potrafi wyciągnąć z wpisu więcej i inaczej go nazwać.
+// Merge adds new events to the known ones. A moment read again replaces what was known about it,
+// because a newer version of the program may get more out of an entry and call it differently.
 func Merge(known, fresh []Event) []Event {
 	type occasion struct {
 		time int64

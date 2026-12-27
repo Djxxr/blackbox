@@ -11,7 +11,7 @@ import (
 	"blackbox/internal/meter"
 )
 
-// CanQuiet: na Linuksie zwykłe konto może obniżyć pierwszeństwo, ale nie może go już przywrócić.
+// CanQuiet: on Linux a standard account may lower the priority but can't restore it any more.
 const CanQuiet = false
 
 var untouchable = names("systemd", "init", "(sd-pam)", "dbus-daemon", "dbus-broker", "dbus-broker-launch", "login", "sddm", "gdm", "lightdm",

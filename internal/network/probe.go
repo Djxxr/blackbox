@@ -1,7 +1,7 @@
-// Package network odpowiada na pytanie „net czy komp?”.
+// Package network answers the question "network or computer?".
 //
-// Co kilka sekund pyta osobno router, internet i DNS, więc wiadomo, na którym odcinku coś się psuje.
-// Wysyła tylko puste pingi i pytanie o adres example.com. Działa dopiero po włączeniu w oknie.
+// Every few seconds it asks the router, the internet and DNS separately, so it is known in which section something breaks.
+// It sends only empty pings and a question for the address of example.com. It works only after being turned on in the window.
 package network
 
 import (
@@ -16,33 +16,33 @@ import (
 	"blackbox/internal/record"
 )
 
-// Dwa niezależne adresy, Cloudflare i Google. Awaria jednego z nich to jeszcze nie awaria internetu.
+// Two independent addresses, Cloudflare and Google. When one of them fails, the internet hasn't failed yet.
 var outside = []netip.Addr{netip.AddrFrom4([4]byte{1, 1, 1, 1}), netip.AddrFrom4([4]byte{8, 8, 8, 8})}
 
 const (
 	patience  = 1500 * time.Millisecond
 	dnsEvery  = 30 * time.Second
 	dnsLimit  = 3 * time.Second
-	dnsName   = "example.com" // nazwa zarezerwowana do takich celów
+	dnsName   = "example.com" // a name reserved for such purposes
 	lateAfter = time.Second
 )
 
-// errCannot znaczy, że system nie pozwala pingować. To co innego niż brak odpowiedzi.
+// errCannot means that the system doesn't allow pinging. That is something else than no answer.
 var errCannot = errors.New("the system doesn't allow pinging")
 
-// Route to droga do internetu: czym i przez jaki router.
+// Route is the way to the internet: by what and through which router.
 type Route struct {
 	Link   record.Link
-	Router netip.Addr // pusty, gdy go nie ma albo nie da się go zapytać
-	Speed  int        // Mb/s, zero gdy nie wiadomo
-	Signal int        // procent dla Wi-Fi, zero gdy nie wiadomo
+	Router netip.Addr // empty when there isn't one or it can't be asked
+	Speed  int        // Mb/s, zero when not known
+	Signal int        // percent for Wi-Fi, zero when not known
 }
 
 type Prober struct {
 	askedDNS time.Time
 }
 
-// Probe pyta wszystkich naraz, więc trwa tyle, co najwolniejsza odpowiedź.
+// Probe asks everyone at once, so it takes as long as the slowest answer.
 func (p *Prober) Probe(due time.Time) (record.Net, Route) {
 	started := time.Now()
 	route := route()
@@ -63,7 +63,7 @@ func (p *Prober) Probe(due time.Time) (record.Net, Route) {
 	for i, address := range outside {
 		ask(func() {
 			if answers[i] = measure(address); answers[i] >= record.NotAsked {
-				answers[i] = knock(address) // niektóre sieci wycinają pingi, a internet działa
+				answers[i] = knock(address) // some networks cut out pings while the internet works
 			}
 		})
 	}
@@ -73,7 +73,7 @@ func (p *Prober) Probe(due time.Time) (record.Net, Route) {
 	}
 	group.Wait()
 	result.Internet = min(answers[0], answers[1])
-	// Zamrożony komputer też gubi odpowiedzi, ale to nie wina sieci.
+	// A frozen computer loses answers too, but that isn't the network's fault.
 	if time.Since(started) > 2*patience+dnsLimit+lateAfter {
 		result.Late = true
 	}
@@ -105,7 +105,7 @@ func knock(address netip.Addr) uint16 {
 	return tenths(time.Since(started))
 }
 
-// askDNS pyta serwer DNS wprost, z pominięciem pamięci systemu, bo ta odpowiedziałaby nawet bez sieci.
+// askDNS asks the DNS server directly, bypassing the system's cache, because that would answer even without a network.
 func askDNS() uint16 {
 	ctx, cancel := context.WithTimeout(context.Background(), dnsLimit)
 	defer cancel()
@@ -118,7 +118,7 @@ func askDNS() uint16 {
 	return tenths(time.Since(started))
 }
 
-// Describe mówi, co widać na tym komputerze bez wysyłania czegokolwiek poza sieć domową.
+// Describe says what can be seen on this computer without sending anything beyond the home network.
 func Describe() string {
 	found := route()
 	text := fmt.Sprintf("connection %s, %d Mb/s, signal %d%%", links[found.Link], found.Speed, found.Signal)

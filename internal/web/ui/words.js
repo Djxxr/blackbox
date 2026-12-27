@@ -1,4 +1,4 @@
-// Liczby, daty i nazwy po ludzku.
+// Numbers, dates and names for people.
 
 import { LOCALE, asIs } from "./language.js";
 
@@ -41,7 +41,7 @@ export function when(time, inside = false) {
 
 export const plural = (n, one, many) => `${count(n)}\u00a0${n === 1 ? one : many}`; // the number never stays alone at the end of a line
 
-// Programy systemowe, których nazwa nic nie mówi komuś, kto akurat szuka, co zajmowało komputer.
+// System programs whose name says nothing to someone looking for what kept the computer busy.
 const KNOWN = {
   "MsMpEng.exe": "Windows Defender",
   "System": "Windows kernel",
@@ -71,7 +71,7 @@ const KNOWN = {
   "gnome-shell": "GNOME desktop",
 };
 
-/** Nazwa programu i, jeśli się różni, nazwa pliku. */
+/** The name of a program and, if it differs, the name of the file. */
 export function program(name) {
   if (!name) return ["Unknown program", ""];
   if (KNOWN[name]) return [KNOWN[name], KNOWN[name] === name ? "" : asIs(name)];
@@ -105,7 +105,7 @@ export async function send(path, body) {
 
 export const bytes = (value) => memory(value / 1024 ** 2);
 
-/** Pyta przed czymś, czego nie da się cofnąć. Bezpieczna odpowiedź ma fokus od razu. */
+/** Asks before something that can't be undone. The safe answer has the focus right away. */
 export function confirm(title, text, yes) {
   const dialog = element("confirm");
   element("confirm-title").textContent = title;
@@ -116,7 +116,7 @@ export function confirm(title, text, yes) {
   return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "yes"), { once: true }));
 }
 
-/** Przełącznik z nazwą i wyjaśnieniem. Gdy zapis się nie uda, wraca do poprzedniego stanu i mówi dlaczego. */
+/** A switch with a name and an explanation. When saving fails, it goes back to the previous state and says why. */
 export function toggle(title, note, on, change) {
   const label = make("label", "", "toggle");
   const input = make("input");
@@ -142,7 +142,7 @@ export function toggle(title, note, on, change) {
   return label;
 }
 
-/** Nagłówek z opisem i tym, co pod nim. */
+/** A heading with a description and what is under it. */
 export function group(title, note, ...rows) {
   const result = make("article");
   result.append(make("h2", title));
@@ -151,7 +151,7 @@ export function group(title, note, ...rows) {
   return result;
 }
 
-/** Przycisk, który na czas pracy się blokuje, a po błędzie mówi, co poszło nie tak. */
+/** A button that is locked during the work, and after an error says what went wrong. */
 export function button(text, action, name = "") {
   const node = make("button", text, name);
   node.type = "button";
@@ -169,7 +169,7 @@ export function button(text, action, name = "") {
   return node;
 }
 
-/** Kilka wartości obok siebie, z których wybrana jest jedna. */
+/** Several values next to each other, one of them chosen. */
 export function choice(title, note, name, options, chosen, change) {
   const row = make("fieldset", "", "toggle");
   const text = make("span");

@@ -1,4 +1,4 @@
-// Package settings trzyma wybory użytkownika: jak często mierzyć, ile pamiętać i co wolno czytać.
+// Package settings keeps the user's choices: how often to measure, how much to remember and what may be read.
 package settings
 
 import (
@@ -16,17 +16,17 @@ import (
 
 const file = "settings.json"
 
-// Interval i Keep mają stałe listy, bo od tych wartości zależy rozpoznawanie zacięć i rozmiar historii.
+// Interval and Keep have fixed lists, because recognizing freezes and the size of the history depend on these values.
 var (
-	Intervals = []int{2, 5}      // sekundy
-	Keeps     = []int{7, 30, 90} // dni
+	Intervals = []int{2, 5}      // seconds
+	Keeps     = []int{7, 30, 90} // days
 	Motions   = []string{"full", "reduced"}
 	Styles    = []string{"plain", "technical"}
 	Languages = []string{"auto", "en", "pl", "de"}
 	Modes     = []string{"simple", "full"}
 	Texts     = []string{"normal", "large"}
 	Starts    = []string{"overview", "issues", "timeline", "hardware/sensors"}
-	Slows     = []string{"low", "normal", "high"} // jak łatwo uznać chwilę za freeze
+	Slows     = []string{"low", "normal", "high"} // how easily a moment counts as a freeze
 	Alerts    = []string{"off", "serious", "all"}
 )
 
@@ -34,29 +34,29 @@ type Settings struct {
 	Interval int    `json:"interval"`
 	Keep     int    `json:"keep"`
 	Motion   string `json:"motion"`
-	Style    string `json:"style"`   // zwykły język albo surowe wpisy
-	Mode     string `json:"mode"`    // prosty pokazuje najważniejsze miejsca, pełny wszystkie
-	Updates  bool   `json:"updates"` // raz na dobę pytaj o nową wersję
+	Style    string `json:"style"`   // plain language or raw entries
+	Mode     string `json:"mode"`    // simple shows the most important places, full shows all of them
+	Updates  bool   `json:"updates"` // ask about a new version once a day
 	Text     string `json:"text"`
 	Language string `json:"language"`
-	Card     string `json:"card"`  // nazwa głównej karty graficznej, puste znaczy automatycznie
-	Start    string `json:"start"` // widok po otwarciu okna
+	Card     string `json:"card"`  // name of the main graphics card, empty means automatic
+	Start    string `json:"start"` // the view after the window opens
 	Slow     string `json:"slow"`
-	Alert    string `json:"alert"`   // o czym powiadamiać
-	Setup    bool   `json:"setup"`   // czy konfigurator został już pokazany
-	Asked    bool   `json:"asked"`   // czy padło pytanie o sprawdzanie nowych wersji
-	Offered  bool   `json:"offered"` // czy padło pytanie o sterownik czujników
+	Alert    string `json:"alert"`   // what to notify about
+	Setup    bool   `json:"setup"`   // whether setup has been shown already
+	Asked    bool   `json:"asked"`   // whether the question about checking for new versions was asked
+	Offered  bool   `json:"offered"` // whether the question about the sensor driver was asked
 
-	// Dostęp podstawowy, na zwykłym koncie.
+	// Basic access, on a standard account.
 	EventLog  bool `json:"eventLog"`
 	Inventory bool `json:"inventory"`
-	Window    bool `json:"window"` // nazwa programu na pierwszym planie
+	Window    bool `json:"window"` // name of the program in the foreground
 	Sensors   bool `json:"sensors"`
-	Outside   bool `json:"outside"` // czujniki od LibreHardwareMonitor i HWiNFO na tym komputerze
-	Frames    bool `json:"frames"`  // FPS w grach
-	Network   bool `json:"network"` // pingi do routera i internetu; jedyne, co wychodzi z komputera, więc domyślnie wyłączone
+	Outside   bool `json:"outside"` // sensors from LibreHardwareMonitor and HWiNFO on this computer
+	Frames    bool `json:"frames"`  // FPS in games
+	Network   bool `json:"network"` // pings to the router and the internet; the only thing that leaves the computer, so off by default
 
-	// Dostęp głębszy. Działa tylko podczas Deep scan, za zgodą systemu i za każdym razem od nowa.
+	// Deeper access. It works only during a Deep scan, with the system's approval and anew each time.
 	Smart bool `json:"smart"`
 	Dumps bool `json:"dumps"`
 	Boot  bool `json:"boot"`
@@ -83,20 +83,20 @@ func (s Settings) valid() error {
 	return nil
 }
 
-// apply ustawia to, z czego korzysta cały program.
+// apply sets what the whole program uses.
 func (s Settings) apply() {
 	language.Use(s.Language)
 	graphics.Use(s.Card)
 }
 
-// Store oddaje aktualne ustawienia wielu wątkom naraz.
+// Store gives the current settings to many threads at once.
 type Store struct {
 	path    string
 	mutex   sync.RWMutex
 	current Settings
 }
 
-// Open czyta ustawienia. Brakujące pola dostają wartości domyślne, a uszkodzony plik nie blokuje startu.
+// Open reads the settings. Missing fields get default values, and a damaged file doesn't block the start.
 func Open(directory string) (*Store, error) {
 	store := &Store{path: filepath.Join(directory, file), current: Default()}
 	content, err := os.ReadFile(store.path)
@@ -106,11 +106,11 @@ func Open(directory string) (*Store, error) {
 	}
 	read := Default()
 	read.Language = "auto" // versions before the choice of language followed the system
-	read.Mode = "full"     // kto używał wersji bez trybów, ma dalej wszystko
+	read.Mode = "full"     // whoever used a version without modes still has everything
 	if err == nil {
 		err = json.Unmarshal(content, &read)
 	}
-	if read.Start == "system/sensors" { // do 0.8 Sensors były w System
+	if read.Start == "system/sensors" { // up to 0.8 Sensors were in System
 		read.Start = "hardware/sensors"
 	}
 	if err == nil {

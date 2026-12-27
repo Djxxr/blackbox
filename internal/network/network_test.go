@@ -76,7 +76,7 @@ func TestEpisodes(t *testing.T) {
 	broken := good()
 	broken.Internet = lost
 	nets := series(0, 60, good())
-	nets[5].Internet = lost // jedna zgubiona odpowiedź to nie awaria
+	nets[5].Internet = lost // one lost answer isn't an outage
 	nets = append(nets, series(300_000, 12, broken)...)
 	nets = append(nets, series(360_000, 60, good())...)
 	base := Baseline(nets)

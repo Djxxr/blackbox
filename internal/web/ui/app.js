@@ -1,4 +1,4 @@
-import { t } from "./language.js"; // pierwszy, bo reszta czeka na słownik
+import { t } from "./language.js"; // first, because the rest waits for the dictionary
 import { countIssues, showIssues } from "./issues.js";
 import { applyLook } from "./look.js";
 import { calm, enter } from "./motion.js";
@@ -24,12 +24,12 @@ const VIEWS = {
 
 let shown = "";
 let shownTab = "";
-const last = {}; // gdzie się ostatnio było w każdej zakładce
-const scrolled = new Map(); // przewinięcie w każdym miejscu, z którego można wrócić
+const last = {}; // the last place in each tab
+const scrolled = new Map(); // scroll position of every place one can come back from
 let back = false;
-let depth = 0; // ile kroków można cofnąć, nie wychodząc z okna
+let depth = 0; // how many steps can be taken back without leaving the window
 
-/** Kreska pod zakładką przejeżdża do wybranej. Settings stoi z boku, więc wtedy znika. */
+/** The line under the tab slides to the chosen one. Settings stands aside, so then it disappears. */
 function moveTab() {
   const link = document.querySelector("header nav a[aria-current]");
   const { style } = element("tab");
@@ -50,7 +50,7 @@ async function open() {
   for (const link of document.querySelectorAll("header a")) {
     const here = link.dataset.tab === tab;
     link.toggleAttribute("aria-current", here);
-    // Zakładka wraca tam, gdzie się skończyło, a kliknięta drugi raz prowadzi na swój początek.
+    // A tab comes back to where it was left, and a second click leads to its beginning.
     link.href = here ? `#${tab}` : last[link.dataset.tab] || `#${link.dataset.tab}`;
   }
   moveTab();
@@ -61,7 +61,7 @@ async function open() {
   [shown, shownTab] = [view, tab];
   const place = spot();
   await guarded(() => VIEWS[view](target));
-  if (place !== spot()) return; // ktoś zdążył pójść dalej
+  if (place !== spot()) return; // someone has already gone further
   const marks = back ? scrolled.get(place) : null;
   for (const [id, top] of marks ?? []) if (element(id)) element(id).scrollTop = top;
 }
@@ -76,20 +76,20 @@ function say(text, off = false) {
 async function status() {
   const now = await ask("now");
   const late = now.time > 0 && Date.now() - now.time > STALE_MS;
-  // Zaraz po starcie nie ma jeszcze żadnego pomiaru i to nie jest awaria.
+  // Right after the start there is no sample yet, and that isn't a failure.
   if (!now.time) setTimeout(() => guarded(status), STARTING_MS);
   say(late ? "Measurements have stopped" : now.time ? "Recording" : "Starting to record", late);
   element("recorder").title = `Measured every ${now.interval} s. The data stays on this computer.`;
 }
 
-/** Nowa wersja ma być widoczna w każdym miejscu okna, a nie dopiero w Settings. */
+/** A new version should be visible everywhere in the window, not only in Settings. */
 async function news() {
   const { fresh } = await ask("setup");
   element("news").hidden = !fresh;
   element("news").textContent = fresh ? `Update to ${fresh}` : "";
 }
 
-/** Zamknięty Blackbox to nie błąd do ukrycia: okno musi powiedzieć, że nic już nie nagrywa. */
+/** A closed Blackbox isn't an error to hide: the window has to say that nothing is being recorded any more. */
 async function guarded(action) {
   try {
     await action();
@@ -122,7 +122,7 @@ document.addEventListener("scroll", ({ target }) => {
   if (!scrolled.has(spot())) scrolled.set(spot(), new Map());
   scrolled.get(spot()).set(target.id, target.scrollTop);
 }, { capture: true, passive: true });
-// Każdy wpis historii pamięta swoją głębokość, więc przycisk wie, czy jest dokąd wracać, także po Alt+←.
+// Every history entry remembers its depth, so the button knows whether there is a place to go back to, also after Alt+←.
 addEventListener("hashchange", () => {
   back = history.state?.depth !== undefined;
   if (!back) history.replaceState({ depth: ++depth }, "");
@@ -131,7 +131,7 @@ addEventListener("hashchange", () => {
   open();
 });
 addEventListener("resize", moveTab);
-new ResizeObserver(moveTab).observe(document.querySelector("header nav")); // licznik przy Issues przesuwa resztę
+new ResizeObserver(moveTab).observe(document.querySelector("header nav")); // the counter next to Issues moves the rest
 document.fonts.ready.then(moveTab);
 
 setInterval(() => {
@@ -147,13 +147,13 @@ guarded(status);
 guarded(news);
 setInterval(() => document.hidden || guarded(news), NEWS_MS);
 addEventListener("news", () => guarded(news));
-guarded(watchStability); // test GPU trwa w oknie, także po jego ponownym otwarciu
+guarded(watchStability); // the GPU test runs in the window, also after it is opened again
 guarded(async () => {
   const { settings } = await ask("settings");
   applyLook(settings);
-  // Widok startowy działa tylko wtedy, gdy adres nie wskazuje żadnego, np. z powiadomienia.
+  // The start view works only when the address doesn't point to any, e.g. from a notification.
   if (!location.hash && settings.start !== "overview") history.replaceState({ depth: 0 }, "", `#${settings.start}`);
-  if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues); // Overview liczy je sam
+  if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues); // Overview counts them itself
   await open();
   if (sessionStorage.getItem("setup") || !settings.setup) {
     sessionStorage.removeItem("setup");

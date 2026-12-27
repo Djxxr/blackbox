@@ -10,7 +10,7 @@ import (
 	"blackbox/internal/slow"
 )
 
-// Krótsze obciążenie to zwykła praca, np. uruchamianie gry, chyba że komputer przestał wtedy nadążać.
+// A shorter load is ordinary work, e.g. starting a game, unless the computer stopped keeping up then.
 const shortestLoad = 60_000
 
 func episodeKey(episode slow.Episode) (string, bool) {

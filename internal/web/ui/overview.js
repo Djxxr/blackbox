@@ -1,4 +1,4 @@
-// Overview: schemat komputera na żywo. Części pokazują, ile pracują i przy czym coś się stało.
+// Overview: a live diagram of the computer. Parts show how hard they work and where something happened.
 
 import { countIssues, fetchIssues } from "./issues.js";
 import { Trace } from "./live.js";
@@ -36,14 +36,14 @@ const trace = new Trace();
 const flows = [...document.querySelectorAll("#wires .flow")];
 
 let timers = [];
-let data = null;     // issues z ostatnich 30 dni
+let data = null;     // issues from the last 30 days
 let hardware = {};
 let now = null;
 let sensed = { readings: [], source: "" };
 let selected = "";
-let past = null;     // wybrany dzień: { issue, moment }
+let past = null;     // the chosen day: { issue, moment }
 let requested = 0;
-let painted = "";    // co jest w panelu, żeby odświeżanie nie powtarzało wjazdu
+let painted = "";    // what is in the panel, so that refreshing doesn't repeat the entrance
 let played = "";
 
 export async function showOverview(target) {
@@ -67,7 +67,7 @@ export function hideOverview() {
   trace.stop();
 }
 
-/** Schemat ma stały układ, więc do okna dopasowuje się cały, razem z tekstem. */
+/** The diagram has a fixed layout, so it fits the window as a whole, text included. */
 function fit() {
   const stage = element("stage");
   const [least, most] = SCALES;
@@ -109,7 +109,7 @@ async function measure() {
   try {
     [now, sensed] = await Promise.all([ask("now"), ask("parts")]);
   } catch {
-    return; // o zamkniętym Blackboxie mówi już nagłówek
+    return; // the header already says that Blackbox is closed
   }
   if (!now.time) return;
   trace.add(now);
@@ -122,7 +122,7 @@ async function measure() {
 const issuesOf = (part) => data?.diagnosis.issues.filter((issue) => issue.part === part) ?? [];
 const important = ({ weight }) => weight !== "minor";
 
-/** Część z najważniejszym issue z tego tygodnia, a gdy jest spokój, po prostu CPU. */
+/** The part with the most important issue of this week, and when all is quiet, simply the CPU. */
 function worstPart() {
   const weekAgo = Date.now() - WEEK * DAY;
   return data.diagnosis.issues.find((issue) => important(issue) && issue.times[0] >= weekAgo)?.part ?? "cpu";
@@ -154,7 +154,7 @@ function renderHeadline() {
 function renderMachine() {
   const source = past ? (past.moment.samples ? past.moment : null) : now?.time ? now : null;
   const space = data?.volumes[0];
-  // W przeszłości czujniki zna tylko System, Sensors, więc schemat pokazuje je tylko dla teraz.
+  // Only System, Sensors knows past sensor readings, so the diagram shows them only for now.
   const readings = past ? [] : sensed.readings;
   const degrees = (part) => (warmest(readings, part) ? `${count(warmest(readings, part))}°C` : "");
   const battery = readings.find(({ name }) => name === "Charge");
@@ -169,7 +169,7 @@ function renderMachine() {
     system: ["", hardware.system],
     power: ["", battery ? `Battery ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],
   };
-  // W przeszłości liczy się tylko wybrany dzień, a teraz ostatni tydzień.
+  // In the past only the chosen day counts, and now the last week.
   const [from, to] = past ? [past.start, past.end] : [Date.now() - WEEK * DAY, Infinity];
   for (const node of machine.querySelectorAll(".part")) {
     const { part } = node.dataset;
@@ -178,7 +178,7 @@ function renderMachine() {
     const worst = past?.issue.part === part ? past.issue : fresh[0];
     node.href = `#overview/${part}`;
     if (node.querySelector("b")) node.querySelector("b").textContent = large;
-    // Przy częściach bez pomiaru ważniejsze jest, co się stało, niż ich nazwa.
+    // With parts that aren't measured, what happened matters more than their name.
     node.querySelector("em").textContent = !large && worst ? past ? worst.title : `${worst.title}, ${day(worst.times[0])}` : small ?? "";
     node.classList.toggle("serious", worst?.weight === "serious");
     node.classList.toggle("notable", worst?.weight === "notable");
@@ -186,7 +186,7 @@ function renderMachine() {
   }
   machine.querySelector(".fill i").style.transform = `scaleY(${source ? source.mem / 1000 : 0})`;
   machine.classList.toggle("quiet", !source);
-  // Im większe obciążenie, tym szybciej płyną dane. Zmiana tempa nie przeskakuje, bo animacja się nie zaczyna od nowa.
+  // The higher the load, the faster the data flows. A change of pace doesn't jump, because the animation doesn't start anew.
   const pace = (load) => 0.25 + 3.5 * (Math.max(0, load) / 1000);
   for (const flow of flows) flow.getAnimations()[0]?.updatePlaybackRate(source ? pace(source[flow.dataset.by]) : 0);
   machine.querySelector(".fan").getAnimations()[0]?.updatePlaybackRate(source ? pace(source.gpu) : 0);
@@ -244,7 +244,7 @@ function card(issue) {
   return box;
 }
 
-/** Druga połowa panelu: co ta część robi w tej chwili. */
+/** The other half of the panel: what this part is doing at the moment. */
 function live(alone) {
   const { key, by } = PARTS[selected];
   const parts = [];
@@ -314,7 +314,7 @@ function renderLive() {
   }
 }
 
-/** Pasek 30 dni. Drobne rzeczy są prawie codziennie i zasłoniłyby resztę, więc ich tu nie ma. */
+/** A bar of 30 days. Minor things happen almost every day and would hide the rest, so they aren't here. */
 function renderDays() {
   const issues = data.diagnosis.issues.filter(important);
   const state = issues.map(({ id, count: size }) => id + size).join() + (past?.start ?? "");
@@ -325,7 +325,7 @@ function renderDays() {
   tell("");
   element("days").replaceChildren(...Array.from({ length: DAYS }, (_, i) => {
     const start = new Date(today);
-    start.setDate(start.getDate() - (DAYS - 1 - i)); // przez zmianę czasu doba nie zawsze ma 24 godziny
+    start.setDate(start.getDate() - (DAYS - 1 - i)); // because of clock changes a day doesn't always have 24 hours
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     const [from, to] = [start.getTime(), end.getTime()];
@@ -357,7 +357,7 @@ function tell(caption) {
   element("that-day").classList.toggle("told", Boolean(caption));
 }
 
-/** Cofa schemat do dnia, w którym coś się stało, razem z pomiarami sprzed tej chwili, jeśli są. */
+/** Takes the diagram back to the day when something happened, with the samples from before that moment, if there are any. */
 async function rewind([start, end], issue) {
   const request = ++requested;
   const moment = await ask("moment", { from: issue.time - AROUND, to: issue.time });
@@ -381,7 +381,7 @@ element("present").addEventListener("click", () => {
 machine.addEventListener("click", (event) => {
   const node = event.target.closest(".part");
   if (!node) return;
-  event.preventDefault(); // wybór części nie jest osobnym krokiem w historii, więc Wstecz wraca do poprzedniego widoku
+  event.preventDefault(); // choosing a part isn't a separate step in the history, so Back returns to the previous view
   history.replaceState(history.state, "", node.hash);
   choose(node.dataset.part);
 });

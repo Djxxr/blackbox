@@ -11,7 +11,7 @@ import (
 	"blackbox/internal/apps"
 )
 
-// Cała droga przez proces administratora: zgoda, meldunki o każdym programie i koniec. Pakiety nie istnieją, więc nic się nie zainstaluje.
+// The whole way through the administrator process: approval, reports on each program and the end. The packages don't exist, so nothing gets installed.
 func TestAppsThroughTheAdministrator(t *testing.T) {
 	managers := apps.Managers()
 	if runtime.GOOS == "windows" || len(managers) == 0 {

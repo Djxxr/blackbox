@@ -7,7 +7,7 @@ import (
 	"blackbox/internal/winreg"
 )
 
-// Test zapisuje do prawdziwego rejestru, więc każdą wartość zaraz przywraca. Ustawienia administratora pomija, gdy nie ma praw.
+// The test writes to the real registry, so it restores every value right away. It skips administrator settings when it has no rights.
 func TestEverySettingCanBeChangedAndRestored(t *testing.T) {
 	for _, tweak := range catalog() {
 		before, err := tweak.read()

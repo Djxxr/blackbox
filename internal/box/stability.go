@@ -8,15 +8,15 @@ import (
 	"blackbox/internal/stress"
 )
 
-const logDelay = 5 * time.Second // system dopisuje błędy sprzętu z opóźnieniem
+const logDelay = 5 * time.Second // the system adds hardware errors late
 
-// Hurry każe czytać czujniki co 2 sekundy, bo w trakcie testu temperatura rośnie szybko.
+// Hurry makes the sensors be read every 2 seconds, because the temperature rises fast during a test.
 func (b *Box) Hurry(on bool) {
 	b.hurry.Store(on)
 	b.Wake()
 }
 
-// HardwareErrors czyta dziennik na nowo i liczy błędy sprzętu z podanego okresu.
+// HardwareErrors reads the log again and counts hardware errors from the given period.
 func (b *Box) HardwareErrors(from, to time.Time) (bad, fixed int) {
 	if !b.settings.Get().EventLog {
 		return 0, 0
@@ -39,13 +39,13 @@ func (b *Box) HardwareErrors(from, to time.Time) (bad, fixed int) {
 	return bad, fixed
 }
 
-// Tested powiadamia o wyniku testu stabilności.
+// Tested notifies about the result of a stability test.
 func (b *Box) Tested(result stress.Result, _ bool) {
 	verdict := result.Verdict()
 	b.tell(Alert{Serious: result.Bad() || result.Outcome == stress.Hot, Title: verdict.Title, Text: "Click to see the stability test result.", Place: "hardware/stability"})
 }
 
-// tests mówi diagnozie, kiedy komputer był celowo obciążany.
+// tests tells the diagnosis when the computer was loaded on purpose.
 func (b *Box) tests() []diagnose.Test {
 	if b.Stress == nil {
 		return nil

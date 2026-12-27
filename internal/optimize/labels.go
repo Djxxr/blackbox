@@ -5,31 +5,31 @@ import (
 	"strings"
 )
 
-// Kind mówi, czyje jest miejsce na dysku. Od tego zależy, co wolno z nim zrobić.
+// Kind says whose a place on the disk is. What may be done with it depends on that.
 type Kind string
 
 const (
 	Unknown Kind = ""
-	System  Kind = "system"  // część systemu, nie da się jej stąd ruszyć
-	Program Kind = "program" // zainstalowany program albo gra; usuwa się je tam, skąd przyszły
-	Data    Kind = "data"    // ustawienia i dane programu
-	Cache   Kind = "cache"   // program zrobi albo pobierze to od nowa
-	Yours   Kind = "yours"   // pliki człowieka
-	Hub     Kind = "hub"     // wspólny folder wielu rzeczy, np. AppData
+	System  Kind = "system"  // part of the system, can't be touched from here
+	Program Kind = "program" // an installed program or game; they are removed where they came from
+	Data    Kind = "data"    // settings and data of a program
+	Cache   Kind = "cache"   // the program will make or download this again
+	Yours   Kind = "yours"   // a person's files
+	Hub     Kind = "hub"     // a shared folder of many things, e.g. AppData
 )
 
-// Label opisuje jedno miejsce. Puste Note znaczy, że nie ma nic pewnego do powiedzenia poza rodzajem.
+// Label describes one place. An empty Note means there is nothing certain to say apart from the kind.
 type Label struct {
 	Kind   Kind   `json:"kind"`
 	Note   string `json:"note,omitempty"`
-	Link   string `json:"link,omitempty"` // gdzie załatwia się to jak trzeba
+	Link   string `json:"link,omitempty"` // where this is properly taken care of
 	Action string `json:"action,omitempty"`
 }
 
-// locked: tego nie rusza przycisk w Storage, tylko deinstalator albo system.
+// locked: the button in Storage doesn't touch this, only the uninstaller or the system does.
 func (l Label) locked() bool { return l.Kind == System || l.Kind == Program || l.Kind == Hub }
 
-// spare to cache, który można oddać. Close to programy, które trzeba najpierw zamknąć.
+// spare is a cache that can be given up. Close is the programs that have to be closed first.
 type spare struct {
 	id, title, note string
 	close           []string
@@ -41,12 +41,12 @@ const (
 	packageNote = "Downloaded packages. The tool downloads them again when needed."
 )
 
-// labels to wszystko, co wiadomo o miejscach na dysku. Klucze to całe ścieżki, na Windowsie małymi literami.
+// labels is everything known about places on the disk. The keys are whole paths, in lower case on Windows.
 type labels struct {
 	exact    map[string]Label
-	children map[string]Label // to, co leży bezpośrednio w środku
+	children map[string]Label // what lies directly inside
 	spares   map[string]spare
-	webs     []string // w tych katalogach cache Chromium poznaje się po nazwie
+	webs     []string // in these folders a Chromium cache is recognized by its name
 }
 
 func newLabels() *labels {
@@ -76,7 +76,7 @@ func (l *labels) inside(label Label, paths ...string) {
 	}
 }
 
-// spare dodaje cache. Ścieżka może mieć gwiazdkę, bo część nazw jest losowa.
+// spare adds a cache. The path may contain an asterisk, because part of the names is random.
 func (l *labels) spare(one spare, patterns ...string) {
 	for _, pattern := range patterns {
 		if !filepath.IsAbs(pattern) {
@@ -93,9 +93,9 @@ func (l *labels) spare(one spare, patterns ...string) {
 }
 
 var (
-	// Nazwy, których używa tylko Chromium, czyli przeglądarki i programy z nich zrobione.
+	// Names used only by Chromium, that is browsers and programs made from them.
 	webCaches = map[string]bool{"cache_data": true, "code cache": true, "gpucache": true, "grshadercache": true, "graphitedawncache": true, "dawngraphitecache": true, "dawnwebgpucache": true}
-	// Przez te katalogi idzie się w górę, żeby znaleźć nazwę programu.
+	// We go up through these folders to find the name of the program.
 	webInside = map[string]bool{"cache": true, "default": true, "user data": true, "network": true, "partitions": true, "ebwebview": true, "snapshots": true, "localcache": true, "browser": true, "htmlcache": true, "roaming": true, "local": true}
 	webNames  = map[string]struct{ title, close string }{
 		"brave-browser": {"Brave", "brave.exe"}, "chrome": {"Chrome", "chrome.exe"}, "edge": {"Edge", "msedge.exe"}, "discord": {"Discord", "Discord.exe"},
@@ -113,7 +113,7 @@ func web(path string) spare {
 			owner = parent
 		}
 	}
-	name, _, _ := strings.Cut(filepath.Base(owner), "_") // pakiety ze Store mają po podkreśleniu losową końcówkę
+	name, _, _ := strings.Cut(filepath.Base(owner), "_") // packages from the Store have a random ending after the underscore
 	one := spare{id: "web:" + strings.ToLower(name), title: name, note: webNote, close: []string{name + ".exe", name}}
 	if known, ok := webNames[strings.ToLower(name)]; ok {
 		one.title, one.close = known.title, append(one.close, known.close)
@@ -121,7 +121,7 @@ func web(path string) spare {
 	return one
 }
 
-// of opisuje miejsce, wiedząc, w czym leży. Drugi wynik jest prawdziwy tylko dla samego katalogu cache, a nie jego środka.
+// of describes a place knowing what it lies in. The second result is true only for the cache folder itself, not its inside.
 func (l *labels) of(path string, above Label) (Label, *spare) {
 	if above.Kind == System || above.Kind == Cache {
 		return Label{Kind: above.Kind}, nil
@@ -148,7 +148,7 @@ func (l *labels) of(path string, above Label) (Label, *spare) {
 		}
 		return label, nil
 	}
-	// Biblioteka Steama może leżeć na dowolnym dysku i mieć dowolną nazwę, ale w środku zawsze wygląda tak samo.
+	// A Steam library may lie on any disk and have any name, but it always looks the same inside.
 	name, over := strings.ToLower(filepath.Base(path)), strings.ToLower(filepath.Base(parent))
 	switch {
 	case over == "common" && strings.EqualFold(filepath.Base(filepath.Dir(parent)), "steamapps"):
@@ -167,7 +167,7 @@ func (l *labels) of(path string, above Label) (Label, *spare) {
 	return Label{Kind: above.Kind}, nil
 }
 
-// windowsLayout to katalogi, od których zależą opisy na Windowsie.
+// windowsLayout is the folders the descriptions on Windows depend on.
 type windowsLayout struct {
 	root, windows, programs, programs86, shared, home, local, roaming string
 	volumes                                                           []string
@@ -245,7 +245,7 @@ func linuxLabels(home, cache string) *labels {
 	l.inside(Label{Kind: Yours}, home)
 	l.set(Label{Kind: System, Note: "The bin. You can empty it higher up on this page."}, in(home, ".local", "share", "Trash"))
 	l.webs = []string{cache, in(home, ".config"), in(home, ".var", "app")}
-	// Wszystko w ~/.cache jest z definicji do odtworzenia (XDG Base Directory).
+	// Everything in ~/.cache can be made again by definition (XDG Base Directory).
 	if entries, err := filepath.Glob(in(cache, "*")); err == nil {
 		for _, path := range entries {
 			name := filepath.Base(path)

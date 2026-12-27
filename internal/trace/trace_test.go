@@ -13,7 +13,7 @@ func TestVerdictKeepsFactsAndGuessesApart(t *testing.T) {
 		at := start.Add(time.Duration(i+1) * 10 * time.Second)
 		c.stall(at, at.Add(400*time.Millisecond))
 		c.disk("WDC", "steam.exe", at.Add(390*time.Millisecond), 380*time.Millisecond)
-		c.driver("ndis.sys", at.Add(100*time.Millisecond), 2*time.Millisecond) // obok, ale za krótko
+		c.driver("ndis.sys", at.Add(100*time.Millisecond), 2*time.Millisecond) // next to it, but too short
 	}
 	report := c.report(start.Add(time.Minute))
 	verdict := report.Verdict

@@ -21,10 +21,10 @@ import (
 const (
 	runPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 	runName = "Blackbox"
-	oldName = "Czarna skrzynka" // nazwa do wersji 0.3
+	oldName = "Czarna skrzynka" // the name up to version 0.3
 	tooltip = "Blackbox is recording"
 
-	iconID       = 1 // zasób w pliku exe
+	iconID       = 1 // a resource in the exe file
 	trayMessage  = 0x8000 + 1
 	commandOpen  = 1
 	commandStart = 2
@@ -99,7 +99,7 @@ func openAnywhere(address string) error {
 	return err
 }
 
-// Directory to miejsce na nagrania.
+// Directory is the place for recordings.
 func Directory() (string, error) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
@@ -108,10 +108,10 @@ func Directory() (string, error) {
 	return filepath.Join(base, "Blackbox"), nil
 }
 
-// OldDirectory to miejsce na nagrania, gdy program nazywał się Czarna skrzynka.
+// OldDirectory is the place for recordings from when the program was called Czarna skrzynka.
 func OldDirectory() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), oldName) }
 
-// AdoptAutostart zamienia wpis starej wersji na nowy, ale tylko jeśli tamten istniał.
+// AdoptAutostart changes the entry of the old version to the new one, but only if that one existed.
 func AdoptAutostart() error {
 	key, err := winreg.Open(winreg.User, runPath, winreg.View64)
 	if err != nil {
@@ -125,8 +125,8 @@ func AdoptAutostart() error {
 	return errors.Join(SetAutostart(true), winreg.SetUserText(runPath, oldName, ""))
 }
 
-// Elevate uruchamia ten sam program z prawami administratora. Zgodę daje człowiek w oknie systemu,
-// a odmowa wraca jako ErrDeclined.
+// Elevate runs the same program with administrator rights. A person approves it in the system prompt,
+// and a refusal comes back as ErrDeclined.
 func Elevate(arguments ...string) error {
 	program, err := os.Executable()
 	if err != nil {
@@ -143,21 +143,21 @@ func Elevate(arguments ...string) error {
 	return fmt.Errorf("Windows didn't start the reading, code %d", code)
 }
 
-// OpenPath pokazuje katalog w Eksploratorze.
+// OpenPath shows a folder in File Explorer.
 func OpenPath(path string) error {
 	return exec.Command(filepath.Join(windowsDirectory(), "explorer.exe"), path).Start()
 }
 
-// OpenStartupSettings otwiera systemową listę autostartu, bo wpisów wszystkich kont Blackbox nie zmienia.
+// OpenStartupSettings opens the system's startup list, because Blackbox doesn't change entries of all accounts.
 func OpenStartupSettings() error { return openAnywhere("ms-settings:startupapps") }
 
-// OpenDriverSite otwiera stronę, z której można zainstalować sterownik ręcznie.
+// OpenDriverSite opens the page from which the driver can be installed by hand.
 func OpenDriverSite() error { return openAnywhere("https://pawnio.eu/") }
 
-// OpenApps otwiera listę zainstalowanych programów, z której da się odinstalować sterownik.
+// OpenApps opens the list of installed programs, from which the driver can be uninstalled.
 func OpenApps() error { return openAnywhere("ms-settings:appsfeatures") }
 
-// OpenScreen otwiera ekran ustawień Windowsa. Adres musi pochodzić ze stałej listy.
+// OpenScreen opens a Windows settings screen. The address has to come from a fixed list.
 func OpenScreen(address string) error { return openAnywhere(address) }
 
 func windowsDirectory() string {
@@ -188,9 +188,9 @@ func launch() string {
 	return `"` + program + `" run`
 }
 
-// AttachConsole pozwala komendom pisać w terminalu, choć program jest zbudowany bez własnej konsoli.
+// AttachConsole lets commands write to the terminal although the program is built without its own console.
 func AttachConsole() {
-	// Wynik przekierowany do pliku albo innego programu ma tam zostać.
+	// Output redirected to a file or another program has to stay there.
 	if kind, _ := syscall.GetFileType(syscall.Handle(os.Stdout.Fd())); kind == syscall.FILE_TYPE_DISK || kind == syscall.FILE_TYPE_PIPE {
 		return
 	}
@@ -207,7 +207,7 @@ func Detach(command *exec.Cmd) {
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: detached | syscall.CREATE_NEW_PROCESS_GROUP}
 }
 
-// AddToMenu na Windowsie nie jest potrzebne: program ma ikonę przy zegarze.
+// AddToMenu isn't needed on Windows: the program has an icon next to the clock.
 func AddToMenu([]byte) (string, error) {
 	return "", errors.New("this command works only on Linux")
 }
@@ -236,7 +236,7 @@ type notifyData struct {
 	balloon            uintptr
 }
 
-// balloon pamięta, gdzie wysyłać powiadomienia i co zrobić po kliknięciu ostatniego z nich.
+// balloon remembers where to send notifications and what to do after a click on the last one.
 var balloon struct {
 	sync.Mutex
 	window uintptr
@@ -244,9 +244,9 @@ var balloon struct {
 	open   func()
 }
 
-const trayWait = 10 * time.Second // powiadomienie może przyjść, zanim powstanie ikona
+const trayWait = 10 * time.Second // a notification may come before the icon is made
 
-// Notify pokazuje systemowe powiadomienie. `open` wykona się po kliknięciu.
+// Notify shows a system notification. `open` runs after a click.
 func Notify(title, text string, open func()) {
 	for deadline := time.Now().Add(trayWait); ; time.Sleep(200 * time.Millisecond) {
 		balloon.Lock()
@@ -277,9 +277,9 @@ type message struct {
 	private    uint32
 }
 
-// Run pokazuje ikonę przy zegarze i działa do wybrania „Zakończ”.
+// Run shows the icon next to the clock and works until "Quit" is chosen.
 func Run(tray Tray) {
-	runtime.LockOSThread() // okno należy do wątku, który je utworzył
+	runtime.LockOSThread() // a window belongs to the thread that created it
 	instance, _, _ := getModule.Call(0)
 	width, _, _ := getMetrics.Call(49)
 	height, _, _ := getMetrics.Call(50)
@@ -352,7 +352,7 @@ func menu(window uintptr, tray Tray) {
 
 	var cursor struct{ x, y int32 }
 	getCursor.Call(uintptr(unsafe.Pointer(&cursor)))
-	setForeground.Call(window) // bez tego menu nie zamyka się po kliknięciu obok
+	setForeground.Call(window) // without this the menu doesn't close after a click next to it
 	chosen, _, _ := trackMenu.Call(list, trackReturn|trackRight, uintptr(cursor.x), uintptr(cursor.y), 0, window, 0)
 	switch chosen {
 	case commandOpen:
@@ -369,7 +369,7 @@ func wide(text string) *uint16 {
 	return pointer
 }
 
-// MoveAutostart przepisuje autostart na ten program, jeśli był włączony dla innego pliku Blackboxa.
+// MoveAutostart points autostart to this program if it was on for another Blackbox file.
 func MoveAutostart() error {
 	key, err := winreg.Open(winreg.User, runPath, winreg.View64)
 	if err != nil {

@@ -42,7 +42,7 @@ const (
 	hardwarePath  = `HARDWARE\DESCRIPTION\System`
 )
 
-// roots to wszystkie miejsca, w których Windows trzyma to samo: dla komputera i dla użytkownika.
+// roots is all the places where Windows keeps the same thing: for the computer and for the user.
 var roots = []struct {
 	handle syscall.Handle
 	view   uint32
@@ -78,7 +78,7 @@ func programs() ([]Item, error) {
 	if store, err := winreg.Open(winreg.User, storePath, winreg.View64); err == nil {
 		defer store.Close()
 		for _, full := range store.Keys() {
-			// Nazwa_Wersja_Architektura_Zasób_Wydawca. Zasób mają tylko dodatki językowe i ikony.
+			// Name_Version_Architecture_Resource_Publisher. Only language packs and icons have a resource.
 			if parts := strings.Split(full, "_"); len(parts) == 5 && parts[3] == "" {
 				items = append(items, Item{
 					Key: "store:" + parts[0] + ":" + parts[2], Name: parts[0], Value: parts[1], Note: "Microsoft Store",
@@ -127,7 +127,7 @@ func autostart() ([]Item, error) {
 	return items, nil
 }
 
-// disabled mówi, czy użytkownik wyłączył wpis w Menedżerze zadań. Nieparzysty pierwszy bajt znaczy: tak.
+// disabled says whether the user turned the entry off in Task Manager. An odd first byte means yes.
 func disabled(root syscall.Handle, list, name string) bool {
 	key, err := winreg.Open(root, approvedPath+`\`+list, winreg.View64)
 	if err != nil {
@@ -140,11 +140,11 @@ func disabled(root syscall.Handle, list, name string) bool {
 
 var (
 	startNames = map[uint32]string{0: "at system start", 1: "at system start", 2: "automatically", 3: "on demand", 4: "turned off"}
-	// Usługi zakładane osobno dla każdego logowania mają losową końcówkę, np. CDPUserSvc_4f1a2.
+	// Services made separately for each sign-in have a random ending, e.g. CDPUserSvc_4f1a2.
 	perSession = regexp.MustCompile(`_[0-9a-f]{4,8}$`)
 )
 
-// services zwraca usługi albo sterowniki jądra, bo Windows trzyma je na jednej liście.
+// services returns services or kernel drivers, because Windows keeps them on one list.
 func services(kernel bool) ([]Item, error) {
 	key, err := winreg.Open(winreg.Machine, servicesPath, winreg.View64)
 	if err != nil {
@@ -159,7 +159,7 @@ func services(kernel bool) ([]Item, error) {
 			return
 		}
 		title := sub.Text("DisplayName")
-		if title == "" || strings.HasPrefix(title, "@") { // odnośnik do tłumaczenia w bibliotece
+		if title == "" || strings.HasPrefix(title, "@") { // a reference to a translation in a library
 			title = name
 		}
 		path := sub.Text("ImagePath")
@@ -192,7 +192,7 @@ func drivers() ([]Item, error) {
 	return items, nil
 }
 
-// tasks pyta program schtasks, bo pliki zadań są dostępne tylko dla administratora.
+// tasks asks the schtasks program, because task files are available only to the administrator.
 func tasks() ([]Item, error) {
 	output, failure := run.Output("schtasks.exe", "/query", "/xml", "ONE")
 	items, err := parseTasks(output)
@@ -274,9 +274,9 @@ func ports() ([]Item, error) {
 		call         *syscall.LazyProc
 		protocol     string
 		family, kind uintptr
-		row          int // rozmiar wiersza w bajtach
-		address      int // gdzie w wierszu zaczyna się adres
-		size         int // ile bajtów ma adres
+		row          int // size of a row in bytes
+		address      int // where the address begins in a row
+		size         int // how many bytes an address has
 		port, owner  int
 	}{
 		{getTCPTable, "TCP", syscall.AF_INET, 3, 24, 4, 4, 8, 20},

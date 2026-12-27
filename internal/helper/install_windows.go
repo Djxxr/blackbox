@@ -12,7 +12,7 @@ import (
 
 const (
 	failureValue = "Failure"
-	guardValue   = "Reading" // ustawione, gdy usługa zaczęła czytać i jeszcze nie minęła pierwsza minuta
+	guardValue   = "Reading" // set when the service began reading and the first minute hasn't passed yet
 )
 
 var definition = service.Definition{
@@ -31,8 +31,8 @@ func current(version string) State {
 	return state
 }
 
-// InstallDriver zleca instalację menedżerowi pakietów Windowsa. Winget pobiera oficjalny instalator
-// i sprawdza jego sumę kontrolną, a zgodę administratora daje człowiek w oknie systemu.
+// InstallDriver leaves the installation to the Windows package manager. Winget downloads the official installer
+// and checks its checksum, and a person gives the administrator's approval in the system prompt.
 func InstallDriver() error {
 	output, err := run.Within(installLimit, "winget.exe", "install", "--id", "namazso.PawnIO", "--exact", "--source", "winget",
 		"--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity")
@@ -47,13 +47,13 @@ func InstallDriver() error {
 
 func lastFailure() string { return definition.Remembered(failureValue) }
 
-// Known mówi, czy to komenda dla procesu z prawami administratora.
+// Known says whether this is a command for a process with administrator rights.
 func Known(name string) bool {
 	return name == CommandInstall || name == CommandRemove || name == CommandRetry
 }
 
-// Command wykonuje jedną czynność jako administrator. Powód niepowodzenia zostaje w rejestrze,
-// skąd może go przeczytać zwykły proces.
+// Command does one thing as administrator. The reason for a failure stays in the registry,
+// where a standard process can read it.
 func Command(name string) error {
 	definition.Forget(failureValue)
 	var err error
@@ -75,5 +75,5 @@ func Command(name string) error {
 	return err
 }
 
-// DriverReady mówi, czy jest sterownik sprzętu.
+// DriverReady says whether the hardware driver is there.
 func DriverReady() bool { return driverVersion() != "" }

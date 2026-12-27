@@ -1,4 +1,4 @@
-// Package pdh czyta liczniki wydajności Windowsa, te same, które pokazuje Menedżer zadań.
+// Package pdh reads the performance counters of Windows, the same ones Task Manager shows.
 package pdh
 
 import (
@@ -17,13 +17,13 @@ var (
 )
 
 const (
-	formatDouble = 0x200 | 0x8000 // liczba zmiennoprzecinkowa, bez obcinania do 100
+	formatDouble = 0x200 | 0x8000 // a floating point number, not cut to 100
 	moreData     = 0x800007d2
-	renewEvery   = time.Minute // nowe wystąpienia, np. programy, widać dopiero po odnowieniu listy
+	renewEvery   = time.Minute // new instances, e.g. programs, show up only after the list is renewed
 	settleTime   = 12 * time.Second
 )
 
-// Counter to jeden licznik, zwykle z wieloma wystąpieniami.
+// Counter is one counter, usually with many instances.
 type Counter struct {
 	path           string
 	query, counter uintptr
@@ -39,7 +39,7 @@ func (c *Counter) open() bool {
 		return true
 	}
 	if time.Since(c.opened) < renewEvery || openQuery.Find() != nil {
-		return false // niedawno się nie udało, więc nie ma co próbować co dwie sekundy
+		return false // it failed recently, so there is no point in trying every two seconds
 	}
 	if c.query != 0 {
 		closeQuery.Call(c.query)
@@ -64,7 +64,7 @@ type item struct {
 	value  float64
 }
 
-// Read zwraca wartości wszystkich wystąpień. Licznik porównuje dwa odczyty, więc pierwszy zwykle nic nie daje.
+// Read returns the values of all instances. The counter compares two readings, so the first one usually gives nothing.
 func (c *Counter) Read() (map[string]float64, bool) {
 	if !c.open() {
 		return nil, false
@@ -84,12 +84,12 @@ func (c *Counter) Read() (map[string]float64, bool) {
 			continue
 		}
 		if code != 0 || len(c.buffer) == 0 {
-			// Tuż po odnowieniu nie ma jeszcze z czym porównać, więc obowiązuje poprzedni wynik.
+			// Right after renewing there is nothing to compare with yet, so the previous result holds.
 			return c.last, c.last != nil && time.Since(c.opened) < settleTime
 		}
 		values := make(map[string]float64, count)
 		for _, item := range unsafe.Slice((*item)(unsafe.Pointer(&c.buffer[0])), count) {
-			if item.name != nil && item.status <= 1 { // 0 i 1 to poprawne dane
+			if item.name != nil && item.status <= 1 { // 0 and 1 are valid data
 				values[wide(item.name)] += item.value
 			}
 		}

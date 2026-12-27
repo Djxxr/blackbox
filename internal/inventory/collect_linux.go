@@ -91,7 +91,7 @@ func autostart() ([]Item, error) {
 	return items, nil
 }
 
-// units zwraca jednostki systemd, które startują same, czyli te z dowiązaniem w katalogu *.wants.
+// units returns systemd units that start by themselves, that is those linked in a *.wants folder.
 func units(extensions ...string) ([]Item, error) {
 	home, _ := os.UserHomeDir()
 	var items []Item
@@ -173,7 +173,7 @@ func ports() ([]Item, error) {
 	return items, nil
 }
 
-// socketOwners wie tylko o procesach zalogowanego użytkownika. Reszta wymaga uprawnień administratora.
+// socketOwners knows only about the processes of the signed-in user. The rest needs administrator rights.
 func socketOwners() map[string]string {
 	owners := map[string]string{}
 	links, _ := filepath.Glob("/proc/[0-9]*/fd/*")
@@ -235,7 +235,7 @@ func exists(path string) bool {
 	return err == nil
 }
 
-// pairs czyta proste pliki „klucz, separator, wartość”. Liczy się pierwsze wystąpienie klucza.
+// pairs reads simple files of "key, separator, value". The first occurrence of a key counts.
 func pairs(content, separator string) map[string]string {
 	fields := map[string]string{}
 	for line := range strings.Lines(content) {
@@ -248,7 +248,7 @@ func pairs(content, separator string) map[string]string {
 	return fields
 }
 
-// sections czyta opisy pacmana: nagłówek %NAZWA%, a pod nim wartość.
+// sections reads pacman's descriptions: a %NAME% header with the value below it.
 func sections(content string) map[string]string {
 	fields := map[string]string{}
 	scanner := bufio.NewScanner(bytes.NewBufferString(content))
