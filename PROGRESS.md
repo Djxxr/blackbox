@@ -2,7 +2,7 @@
 
 ## Versions
 
-- **Next.** Fixed English texts: the decimal point in “0.1% low” and “once an hour” in Cooling.
+- **Next.** Fixed English texts: the decimal point in “0.1% low” and “once an hour” in Cooling. Large disks are shown in TB.
 - **1.4.0.** English is the original language, Polish and German are translations, and setup starts with the choice. Updates come from the `download` branch on GitHub. Autostart also works on a fresh Windows account.
 - **1.3.0.** Blackbox finds new versions and installs them on a click, also when it runs straight from a downloaded file.
 - **1.2.1.** With two graphics cards it reads the dedicated one. On Linux it reads NVIDIA cards.

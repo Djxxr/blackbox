@@ -164,7 +164,7 @@ function renderMachine() {
     cpu: [value("cpu"), [hardware.cpu, degrees("cpu")].filter(Boolean).join(", ")],
     ram: [value("mem"), hardware.ram && `of ${hardware.ram}`],
     gpu: [source?.gpu >= 0 ? share(source.gpu) : "", [hardware.gpu, source?.gpuTemp ? `${source.gpuTemp}°C` : degrees("gpu"), source && source.gpu < 0 ? "no reading" : ""].filter(Boolean).join(", ")],
-    disk: [space?.total ? `${count(space.free / 1024 ** 3)} GB` : "–", space?.total ? "free" : ""],
+    disk: [space?.total ? (space.free < 1000 * 1024 ** 3 ? `${count(space.free / 1024 ** 3)} GB` : bytes(space.free)) : "–", space?.total ? "free" : ""],
     board: ["", hardware.board],
     system: ["", hardware.system],
     power: ["", battery ? `Battery ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],

@@ -17,7 +17,8 @@ const whole = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 const tenths = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 export const count = (value) => whole.format(value);
 export const share = (permille) => `${permille < 100 ? tenths.format(permille / 10) : whole.format(permille / 10)}%`;
-export const memory = (megabytes) => (megabytes < 1000 ? `${whole.format(megabytes)} MB` : `${tenths.format(megabytes / 1024)} GB`);
+export const memory = (megabytes) =>
+  megabytes < 1000 ? `${whole.format(megabytes)} MB` : megabytes < 1000 * 1024 ? `${tenths.format(megabytes / 1024)} GB` : `${tenths.format(megabytes / 1024 ** 2)} TB`;
 export const speed = (kilobytes) =>
   kilobytes < 1000 ? `${whole.format(kilobytes)} KB/s` : `${tenths.format(kilobytes / 1024)} MB/s`;
 
