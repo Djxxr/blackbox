@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sync"
 
@@ -30,6 +31,8 @@ var (
 	Alerts    = []string{"off", "serious", "all"}
 )
 
+var color = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
 type Settings struct {
 	Interval int    `json:"interval"`
 	Keep     int    `json:"keep"`
@@ -39,6 +42,9 @@ type Settings struct {
 	Updates  bool   `json:"updates"` // ask about a new version when the window opens and once a day
 	Skipped  string `json:"skipped"` // the version someone doesn't want to hear about
 	Text     string `json:"text"`
+	Accent   string `json:"accent"` // the color of buttons, lines and charts, #rrggbb
+	Intro    bool   `json:"intro"`  // the short animation when the window opens
+	Warmth   bool   `json:"warmth"` // parts on the diagram glow with their temperature
 	Language string `json:"language"`
 	Card     string `json:"card"`  // name of the main graphics card, empty means automatic
 	Start    string `json:"start"` // the view after the window opens
@@ -68,7 +74,7 @@ type Settings struct {
 
 func Default() Settings {
 	return Settings{
-		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "en", Text: "normal", Start: "overview", Slow: "normal", Alert: "serious",
+		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "en", Text: "normal", Accent: "#f3f0ea", Intro: true, Warmth: true, Start: "overview", Slow: "normal", Alert: "serious",
 		EventLog: true, Inventory: true, Window: true, Sensors: true, Outside: true,
 	}
 }
@@ -81,7 +87,7 @@ func (s Settings) valid() error {
 	}{{s.Motion, Motions}, {s.Style, Styles}, {s.Text, Texts}, {s.Mode, Modes}, {s.Language, Languages}, {s.Start, Starts}, {s.Slow, Slows}, {s.Alert, Alerts}} {
 		known = known && slices.Contains(choice.allowed, choice.value)
 	}
-	if !known || len(s.Card) > 200 || len(s.Skipped) > 40 {
+	if !known || !color.MatchString(s.Accent) || len(s.Card) > 200 || len(s.Skipped) > 40 {
 		return errors.New("unknown setting value")
 	}
 	return nil

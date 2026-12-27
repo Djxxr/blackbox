@@ -21,7 +21,7 @@ const PLACES = [
   ["Tuning", "windows settings services game mode power plan telemetry undo changes", "#optimize/tuning"],
   [asIs("Games"), "games fps 1% low stutters game boost profile efficiency mode", "#optimize/boost"], [asIs("Processes"), "task manager close program background load cpu ram", "#apps/processes"],
   ["Maintenance", "sfc dism chkdsk trim dns windows repair", "#optimize/maintenance"],
-  ["General", "settings autostart animations language notifications text setup", "#settings/general"], [asIs("Recording"), "settings history delete data", "#settings/recording"],
+  ["General", "settings autostart language notifications setup", "#settings/general"], ["Look", "settings color accent theme animations opening text size heat", "#settings/look"], [asIs("Recording"), "settings history delete data", "#settings/recording"],
   [asIs("Settings: Sensors"), "driver pawnio cpu temperature voltages fans", "#settings/sensors"],
   ["Access", "permissions deep scan administrator smart minidump", "#settings/access"], ["About", "version license", "#settings/about"],
 ];

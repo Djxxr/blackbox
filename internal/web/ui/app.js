@@ -1,5 +1,6 @@
 import { t } from "./language.js"; // first, because the rest waits for the dictionary
 import { countIssues, showIssues } from "./issues.js";
+import { introduce } from "./intro.js";
 import { applyLook } from "./look.js";
 import { calm, enter } from "./motion.js";
 import { hideOptimize, showOptimize } from "./optimize.js";
@@ -157,7 +158,9 @@ guarded(async () => {
   // The start view works only when the address doesn't point to any, e.g. from a notification.
   if (!location.hash && settings.start !== "overview") history.replaceState({ depth: 0 }, "", `#${settings.start}`);
   if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues); // Overview counts them itself
-  await open();
+  const first = open();
+  await introduce(first);
+  await first;
   if (sessionStorage.getItem("setup") || !settings.setup) {
     sessionStorage.removeItem("setup");
     await openSetup();

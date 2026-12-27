@@ -168,7 +168,7 @@ export class Tape {
     this.drawEvents();
     c.restore();
     if (this.revealed < 1) {
-      c.fillStyle = color("ink");
+      c.fillStyle = color("accent");
       c.fillRect(front, EVENTS, 2, height - EVENTS - AXIS);
     }
     this.drawPointer(lanes, lane, height);
@@ -242,7 +242,7 @@ export class Tape {
       c.lineTo(this.width, bottom);
       c.fill();
     }
-    c.strokeStyle = color("ink");
+    c.strokeStyle = color("accent");
     c.lineWidth = 1.5;
     c.beginPath();
     let drawing = false;
@@ -291,7 +291,7 @@ export class Tape {
     if (picked) {
       const [from, to] = picked.map((time) => this.x(time));
       if (to >= LEFT && from <= this.width) {
-        c.fillStyle = color("ink");
+        c.fillStyle = color("accent");
         if (to - from > 2) {
           c.globalAlpha = 0.14;
           c.fillRect(Math.max(LEFT, from), EVENTS, to - Math.max(LEFT, from), height - EVENTS - AXIS);

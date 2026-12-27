@@ -38,6 +38,8 @@ One file. No account, no ads, and it goes online only for things you turn on or 
 
 <img src="docs/screenshots/cooling.png" alt="Cooling: airflow diagram and a fan curve">
 
+**Looks like your computer.** Fans on the diagram turn at their real speed and parts glow as they warm up. Pick your own color in Settings, Look.
+
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/games.png" alt="FPS, 1% low and stutters"></td>

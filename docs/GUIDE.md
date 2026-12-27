@@ -44,14 +44,14 @@ At first it runs in **simple mode**: the menu has only the most important places
 
 ## What's inside
 
-- **Overview:** a live diagram of the computer. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day.
+- **Overview:** a live diagram of the computer. Data flows faster under load, fans turn in proportion to their real speed, and the CPU, GPU and disk glow from below the closer they get to their temperature limit. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day.
 - **History:** **Issues** (crashes, Blue Screens, sudden power-offs, disk and hardware errors, repeats grouped) and **Timeline** (CPU, RAM, disk, GPU and network on one axis with events).
 - **Hardware:** **Sensors** (temperatures, voltages, fans, battery), **Cooling** (fan and pump control), **Disks** (health with history, and speed), **Stability** (a test under load)
   and **Phone** (Android over a cable).
 - **System:** what changed between two days, **Network** (network or computer?) and the whole **Event Log** with descriptions of known entries.
 - **Apps:** installing, updating and removing programs, **Fresh install** (before and after a format), startup and running programs.
 - **Optimize:** what is worth improving, why the computer is slow right now, settings and services with undo, Game boost, disk space and system repair tools.
-- **Settings:** language, simple or full mode, notifications, how often to measure, history, and what Blackbox may read.
+- **Settings:** language, simple or full mode, the look (your own color, the opening animation, motion, text size), notifications, how often to measure, history, and what Blackbox may read.
 
 `Ctrl+K` finds an issue, a program or a setting. `Backspace`, `Alt+←` or the side mouse button goes back exactly where you came from, scroll included.
 `Alt+1` to `Alt+7` switches tabs.

@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.7.0.** A livelier Overview: case fans at their real pace, heat on parts, the power the CPU and GPU draw. An opening animation. Settings, Look with a color of your own.
 - **1.6.0.** Apps, Startup shows how long each start took. When starts get longer, Issues says since when and what may be behind it.
 - **1.5.1.** When the window opens, Blackbox asks about a new version: update, not now, skip, or see the code. The update shows its progress and the same window continues in the new version.
   Fixed: on Windows, versions 1.3.0 to 1.5.0 can't install an update from the window, because they didn't wait for the approval. They need the new file once.
@@ -30,6 +31,7 @@
 - Cooling is a separate service, because Sensors must not take any commands.
 - Nuvoton on Windows can write only after a separate approval that says nobody has confirmed it yet. The registers agree with the Linux kernel and LibreHardwareMonitor. When someone confirms a board, the approval can go away for it.
 - Going back to a driver is limited to graphics, network, sound and Bluetooth. A bad disk or chipset driver could leave a system that doesn't start.
+- Orange always means an issue, so it can't be chosen as the color of the window. A color too dark for black text gets lighter by itself.
 - A slower start needs four starts on each side and a difference larger than the usual spread. Late is better than a false alarm.
 - A freeze is written down only after it happens. Blackbox doesn't keep a constant recording of the kernel.
 - The main graphics card is always the dedicated one, and memory decides only after that, because an integrated card can reserve more than a dedicated one has. If the main card can't be read, the window says “no reading”

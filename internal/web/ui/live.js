@@ -108,10 +108,10 @@ export class Trace {
       line.bezierCurveTo(middle, by, middle, py, px, py);
     });
     const fade = c.createLinearGradient(0, 0, right, 0);
-    fade.addColorStop(0, "rgb(243 240 234 / 0)");
-    fade.addColorStop(0.35, "rgb(243 240 234 / 0.75)");
-    fade.addColorStop(1, color("ink"));
-    Object.assign(c, { strokeStyle: fade, lineWidth: 2, lineJoin: "round", fillStyle: color("ink") });
+    fade.addColorStop(0, `${color("accent")}00`);
+    fade.addColorStop(0.35, `${color("accent")}bf`);
+    fade.addColorStop(1, color("accent"));
+    Object.assign(c, { strokeStyle: fade, lineWidth: 2, lineJoin: "round", fillStyle: color("accent") });
     c.stroke(line);
     c.beginPath();
     c.arc(right, needle, 4.5, 0, 7);

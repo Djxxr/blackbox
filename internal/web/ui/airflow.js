@@ -207,7 +207,7 @@ export class Airflow {
     if (!total) return;
     c.lineCap = "round";
     c.lineWidth = 1.6;
-    c.strokeStyle = "#f3f0ea";
+    c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent");
     for (const streak of this.streaks) {
       let left = streak.pick * total;
       const path = paths.find(({ rpm }) => (left -= rpm) <= 0) ?? paths.at(-1);

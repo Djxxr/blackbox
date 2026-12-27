@@ -40,7 +40,7 @@ import (
 	"blackbox/internal/web"
 )
 
-var version = "1.6.0" // a variable, so that a test can build two versions
+var version = "1.7.0" // a variable, so that a test can build two versions
 
 const (
 	instanceFile = "instance.json"

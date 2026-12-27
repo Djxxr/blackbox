@@ -3,6 +3,7 @@
 import { countIssues, fetchIssues } from "./issues.js";
 import { Trace } from "./live.js";
 import { animate, enter } from "./motion.js";
+import { warm } from "./look.js";
 import { amount, label, warmest } from "./sensors.js";
 import { asIs, ask, bytes, count, day, element, make, memory, plural, program, share, speed, when } from "./words.js";
 
@@ -20,6 +21,10 @@ const TOP_PROGRAMS = 5;
 const TIGHT = 0.1;
 const MOST_SENSORS = 8;
 const RAIL = /^\+?12 ?v$/i;
+// From the first temperature a part begins to glow, at the second it is at its limit and as orange as an issue.
+const HEAT = { cpu: [45, 95], gpu: [45, 87], disk: [42, 70] };
+const MOST_FANS = 7;
+const ROOMY = 4; // with more fans than this there is no place for numbers
 const HINT = "Pick a day to see what happened.";
 const PARTS = {
   cpu: { title: "CPU", key: "cpu", by: "cpu", unit: share },
@@ -43,6 +48,7 @@ let sensed = { readings: [], source: "" };
 let selected = "";
 let past = null;     // the chosen day: { issue, moment }
 let requested = 0;
+const turning = new Set(); // fans that have moved at least once, because an empty header on the board also says 0
 let painted = "";    // what is in the panel, so that refreshing doesn't repeat the entrance
 let played = "";
 
@@ -167,7 +173,7 @@ function renderMachine() {
     disk: [space?.total ? (space.free < 1000 * 1024 ** 3 ? `${count(space.free / 1024 ** 3)} GB` : bytes(space.free)) : "–", space?.total ? "free" : ""],
     board: ["", hardware.board],
     system: ["", hardware.system],
-    power: ["", battery ? `Battery ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],
+    power: ["", battery ? `Battery ${amount(battery)}` : draw(readings) || (rail ? `+12V: ${amount(rail)}` : "")],
   };
   // In the past only the chosen day counts, and now the last week.
   const [from, to] = past ? [past.start, past.end] : [Date.now() - WEEK * DAY, Infinity];
@@ -183,13 +189,57 @@ function renderMachine() {
     node.classList.toggle("serious", worst?.weight === "serious");
     node.classList.toggle("notable", worst?.weight === "notable");
     node.toggleAttribute("aria-current", part === selected);
+    if (part in HEAT) {
+      const [cool, hot] = HEAT[part];
+      const value = (part === "gpu" && source?.gpuTemp) || warmest(readings, part);
+      node.style.setProperty("--heat", warm() && value ? Math.min(1, Math.max(0, (value - cool) / (hot - cool))).toFixed(2) : 0);
+    }
   }
+  const fans = readings.filter(({ kind, part }) => kind === "fan" && part !== "gpu");
+  for (const fan of fans) if (fan.value > 0) turning.add(label(fan));
+  renderFans(fans.filter((fan) => turning.has(label(fan))).slice(0, MOST_FANS));
   machine.querySelector(".fill i").style.transform = `scaleY(${source ? source.mem / 1000 : 0})`;
   machine.classList.toggle("quiet", !source);
   // The higher the load, the faster the data flows. A change of pace doesn't jump, because the animation doesn't start anew.
   const pace = (load) => 0.25 + 3.5 * (Math.max(0, load) / 1000);
   for (const flow of flows) flow.getAnimations()[0]?.updatePlaybackRate(source ? pace(source[flow.dataset.by]) : 0);
-  machine.querySelector(".fan").getAnimations()[0]?.updatePlaybackRate(source ? pace(source.gpu) : 0);
+  // The card's own fan reading comes first: at rest many cards stop their fans, and then this one stands still too.
+  const turns = readings.find(({ kind, part }) => kind === "fan" && part === "gpu");
+  machine.querySelector(".fan").getAnimations()[0]?.updatePlaybackRate(!source ? 0 : turns ? spin(turns.value) : pace(source.gpu));
+}
+
+/** How fast a fan on the diagram turns: in proportion to the real one, but slow enough to be seen. */
+const spin = (rpm) => rpm / 300;
+
+/** The power the processor and the graphics card draw right now. The power supply itself doesn't say how much it gives. */
+function draw(readings) {
+  const parts = ["cpu", "gpu"].flatMap((part) => {
+    const watts = Math.max(0, ...readings.filter((reading) => reading.kind === "power" && reading.part === part).map(({ value }) => value));
+    return watts ? [`${part.toUpperCase()} ${count(watts)} W`] : [];
+  });
+  return parts.join(", ");
+}
+
+/** The fans of the case and the processor, each at its own pace. The elements stay between readings, so nothing jumps. */
+function renderFans(fans) {
+  const box = element("case-fans");
+  box.classList.toggle("tight", fans.length > ROOMY);
+  while (box.children.length > fans.length) box.lastChild.remove();
+  while (box.children.length < fans.length) {
+    const node = make("a");
+    node.href = "#hardware/cooling";
+    node.innerHTML = '<svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48"/><circle cx="52" cy="52" r="11"/><g class="fan"><path d="M52 41C46 28 54 14 68 10"/><path d="M63 52C76 46 90 54 94 68"/><path d="M52 63C58 76 50 90 36 94"/><path d="M41 52C28 58 14 50 10 36"/></g></svg>';
+    node.append(make("small"));
+    box.append(node);
+  }
+  fans.forEach((fan, i) => {
+    const node = box.children[i];
+    node.title = `${label(fan)}: ${amount(fan)}`;
+    node.ariaLabel = node.title;
+    node.classList.toggle("off", !fan.value);
+    node.lastChild.textContent = Math.round(fan.value);
+    node.querySelector(".fan").getAnimations()[0]?.updatePlaybackRate(spin(fan.value));
+  });
 }
 
 function renderPanel() {

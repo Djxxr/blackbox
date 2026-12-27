@@ -1,13 +1,13 @@
 // Settings: how to record, what may be read and what happens with it.
 
 import { driverCard } from "./driver.js";
-import { applyLook } from "./look.js";
+import { ACCENTS, applyLook, usable } from "./look.js";
 import { enter } from "./motion.js";
 import { openSetup } from "./setup.js";
 import { openRelease, runUpdate } from "./update.js";
 import { asIs, ask, button, bytes, choice, confirm, count, element, group, make, memory, plural, send, share, toggle, when } from "./words.js";
 
-const TABS = { general, recording, sensors, access, about };
+const TABS = { general, look, recording, sensors, access, about };
 const POLL_MS = 700;
 const SOURCES = {
   smart: ["SMART", "Disk health: wear, temperature, errors. Warns you before a disk fails."],
@@ -54,17 +54,91 @@ function general() {
   wizard.append(text, again);
 
   show(
-    group("Look and language", "",
+    group("The window", "",
       pick("Scope", "Simple shows the most important places. It turns nothing off, and search still finds the rest.", "mode", [["simple", "Simple"], ["full", "Full"]]),
       pick("Language", "The window, notifications and terminal.", "language", [["en", "English"], ["pl", "Polski"], ["de", "Deutsch"], ["auto", "Same as the system"]]),
       pick("Descriptions", "Technical means source, ID and the original text of an entry, with no explanations up front.", "style", [["plain", "In plain words"], ["technical", "Technical"]]),
-      pick("Text", "Larger enlarges the whole window.", "text", [["normal", "Normal"], ["large", "Larger"]]),
-      pick("Start view", "Where the window opens.", "start", [["overview", "Overview"], ["issues", asIs("Issues")], ["timeline", "Timeline"], ["hardware/sensors", asIs("Sensors")]]),
-      toggle("Animations", "When off, everything appears at once. It also lowers usage while the window is open.", settings.motion === "full", (on) => save({ motion: on ? "full" : "reduced" }))),
+      pick("Start view", "Where the window opens.", "start", [["overview", "Overview"], ["issues", asIs("Issues")], ["timeline", "Timeline"], ["hardware/sensors", asIs("Sensors")]])),
     group("At work", "",
       toggle("Autostart", "Blackbox only sees what happens while it runs. Without autostart there may be no measurements after a crash.", state.autostart, (on) => send("autostart", on)),
       pick("Notifications", "“Important” means a Blue Screen, a sudden power-off, a disk error or CPU overheating. “All” adds program crashes.", "alert", [["off", "None"], ["serious", "Important"], ["all", "All"]]),
       wizard));
+}
+
+/** Everything here changes at once, so the window itself is the preview. */
+function look() {
+  const { settings } = state;
+  const again = make("button", "Play it");
+  again.type = "button";
+  again.addEventListener("click", () => {
+    sessionStorage.removeItem("opened");
+    location.replace("/");
+  });
+  const intro = toggle("Opening", "The line from the logo runs through the window and turns into the diagram. It takes about a second and holds nothing up.", settings.intro, async (on) => {
+    await save({ intro: on });
+    again.disabled = !on;
+  });
+  again.disabled = !settings.intro || settings.motion !== "full";
+  const replay = make("p");
+  replay.append(again);
+  show(
+    group("Color", "Buttons, lines and charts. Text stays white, and orange always means an issue.", palette()),
+    group("Motion", "",
+      toggle("Animations", "When off, everything appears at once. It also lowers usage while the window is open.", settings.motion === "full", async (on) => {
+        await save({ motion: on ? "full" : "reduced" });
+        again.disabled = !on || !state.settings.intro;
+      }),
+      intro, replay),
+    group("Diagram", "",
+      toggle("Heat", "Parts on Overview glow from below the closer they get to their temperature limit.", settings.warmth, (on) => save({ warmth: on }))),
+    group("Text", "", choice("Size", "Larger enlarges the whole window.", "text", [["normal", "Normal"], ["large", "Larger"]], settings.text, (text) => save({ text }))));
+}
+
+function palette() {
+  const box = make("div", "", "palette");
+  box.role = "radiogroup";
+  box.ariaLabel = "Color";
+  const note = make("p", "", "dim");
+  note.role = "status";
+  const own = make("input");
+  const chosen = () => {
+    const now = state.settings.accent;
+    const ready = ACCENTS.some(([value]) => value === now);
+    for (const input of box.querySelectorAll("input[type=radio]")) input.checked = input.value === now;
+    box.lastChild.classList.toggle("chosen", !ready);
+    box.lastChild.style.setProperty("--swatch", ready ? "transparent" : now);
+    own.value = now;
+  };
+  for (const [value, name] of ACCENTS) {
+    const label = make("label");
+    label.style.setProperty("--swatch", value);
+    const input = make("input");
+    Object.assign(input, { type: "radio", name: "accent", value });
+    input.addEventListener("change", async () => {
+      note.textContent = "";
+      await save({ accent: value });
+      chosen();
+    });
+    label.append(input, make("i"), make("span", name));
+    box.append(label);
+  }
+  const label = make("label", "", "own");
+  own.type = "color";
+  own.addEventListener("input", () => document.documentElement.style.setProperty("--accent", usable(own.value) ?? state.settings.accent));
+  own.addEventListener("change", async () => {
+    const accent = usable(own.value);
+    note.textContent = accent === null ? "Orange and red are taken: they mean an issue. Pick another one."
+      : accent === own.value ? "" : "This one was too dark to read black text on it, so it got lighter.";
+    if (accent) await save({ accent });
+    applyLook(state.settings);
+    chosen();
+  });
+  label.append(own, make("i"), make("span", "Your own"));
+  box.append(label);
+  chosen();
+  const whole = make("div");
+  whole.append(box, note);
+  return whole;
 }
 
 function recording(now) {

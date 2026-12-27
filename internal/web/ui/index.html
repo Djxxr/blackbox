@@ -12,6 +12,20 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <div id="intro" aria-hidden="true">
+    <svg viewBox="0 0 1600 200" preserveAspectRatio="xMidYMid slice">
+      <path class="in" pathLength="1" d="M0 105H716"/>
+      <path class="out" pathLength="1" d="M884 105H1600"/>
+      <g>
+        <rect class="shell" x="730" y="50" width="140" height="100" rx="22"/>
+        <path class="trace" d="M750 105h25l12.5-27.5 20 50 15-32.500 7.500 10h20"/>
+        <g class="lamp">
+          <rect class="lit" x="730" y="50" width="140" height="100" rx="22"/>
+          <path class="cut" d="M750 105h25l12.5-27.5 20 50 15-32.500 7.500 10h20"/>
+        </g>
+      </g>
+    </svg>
+  </div>
   <header>
     <button type="button" id="back" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
     <nav aria-label="Main">
@@ -49,6 +63,7 @@
             <path class="flow" data-by="gpu" d="M361 262V204"/>
             <path class="flow" data-by="disk" d="M422 204V230H644V262"/>
           </svg>
+          <div id="case-fans" translate="no"></div>
           <a class="part" data-part="power"><span>Power</span><em></em></a>
           <a class="part" data-part="cpu"><span>CPU</span><b></b><em></em></a>
           <a class="part" data-part="ram"><span>RAM</span><b></b><em></em><i class="fill"><i></i></i></a>
@@ -149,6 +164,7 @@
       <div class="shelf">
         <nav class="side" aria-label="Settings">
           <a href="#settings/general" translate="no">General</a>
+          <a href="#settings/look" translate="no">Look</a>
           <a href="#settings/recording" translate="no">Recording</a>
           <a href="#settings/sensors"><span translate="no">Sensors</span><small>Driver and sources</small></a>
           <a href="#settings/access"><span translate="no">Access</span><small>What it may read</small></a>
