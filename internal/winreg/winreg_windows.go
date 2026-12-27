@@ -3,6 +3,7 @@
 package winreg
 
 import (
+	"errors"
 	"strings"
 	"syscall"
 	"time"
@@ -164,9 +165,16 @@ func SetUserBytes(path, name string, value []byte) error {
 	return nil
 }
 
-// SetUserText zapisuje wartość tekstową w gałęzi zalogowanego użytkownika, a pusta ją usuwa.
+// SetUserText zapisuje wartość tekstową w gałęzi zalogowanego użytkownika, a pusta ją usuwa. Na świeżym koncie klucza może
+// jeszcze nie być: wtedy powstaje, a usuwać nie ma czego.
 func SetUserText(path, name, text string) error {
+	if text != "" {
+		return SetText(User, path, name, text)
+	}
 	key, err := open(User, path, syscall.KEY_SET_VALUE)
+	if errors.Is(err, syscall.ERROR_FILE_NOT_FOUND) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -175,21 +183,7 @@ func SetUserText(path, name, text string) error {
 	if err != nil {
 		return err
 	}
-	var code uintptr
-	if text == "" {
-		code, _, _ = deleteValue.Call(uintptr(key.handle), uintptr(unsafe.Pointer(label)))
-		if syscall.Errno(code) == syscall.ERROR_FILE_NOT_FOUND {
-			return nil
-		}
-	} else {
-		value, err := syscall.UTF16FromString(text)
-		if err != nil {
-			return err
-		}
-		code, _, _ = setValue.Call(uintptr(key.handle), uintptr(unsafe.Pointer(label)), 0,
-			syscall.REG_SZ, uintptr(unsafe.Pointer(&value[0])), uintptr(2*len(value)))
-	}
-	if code != 0 {
+	if code, _, _ := deleteValue.Call(uintptr(key.handle), uintptr(unsafe.Pointer(label))); code != 0 && syscall.Errno(code) != syscall.ERROR_FILE_NOT_FOUND {
 		return syscall.Errno(code)
 	}
 	return nil
