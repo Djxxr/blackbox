@@ -200,7 +200,7 @@ const (
 	lookBack     = 60 * 24 * time.Hour
 	enoughBefore = 4
 	enoughAfter  = 4
-	plenty       = 7 // with fewer longer starts every single one has to be long
+	plenty       = 7     // with fewer longer starts every single one has to be long
 	worthMore    = 5_000 // milliseconds
 	worthShare   = 0.25
 	worthPart    = 1_000
@@ -260,7 +260,7 @@ func step(list []Boot, metric Metric) *Trend {
 	switch {
 	case more < worthMore || float64(more) < worthShare*float64(usual),
 		least <= quantile(before, 0.75), // the usual spread
-		recent < usual+more/2:                           // it has already gone back to normal
+		recent < usual+more/2:           // it has already gone back to normal
 		return nil
 	}
 	trend := &Trend{Metric: metric, Since: list[split].At, Before: usual, After: now, Counts: [2]int{split, len(list) - split}, Known: list[0].At}
