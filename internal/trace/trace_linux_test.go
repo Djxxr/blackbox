@@ -13,10 +13,10 @@ func TestPressureAndStat(t *testing.T) {
 	if got := pressure("some avg10=0 total=7\nfull avg10=0 total=0\n"); got != 7*time.Microsecond {
 		t.Error(got)
 	}
-	if name, state := parseStat("12 (dziwna (nazwa)) D 1 2 3"); name != "dziwna (nazwa)" || state != "D" {
+	if name, state := parseStat("12 (odd (name)) D 1 2 3"); name != "odd (name)" || state != "D" {
 		t.Error(name, state)
 	}
-	if name, _ := parseStat("śmieci"); name != "" {
+	if name, _ := parseStat("garbage"); name != "" {
 		t.Error(name)
 	}
 }

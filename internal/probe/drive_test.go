@@ -22,13 +22,13 @@ func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 			t.Fatal(err)
 		}
 		if len(hardware.written) != 0 {
-			t.Error("samo przygotowanie coś zapisało", hardware.written)
+			t.Error("preparing alone wrote something", hardware.written)
 		}
 		if outputs := drive.Outputs(); len(outputs) != 5 || outputs[0].Name != "CPU Fan" || outputs[4].Name != "CPU Optional Fan" {
 			t.Errorf("%+v", outputs)
 		}
 		if duty, err := drive.Duty(); err != nil || len(duty) != 0 {
-			t.Error("prędkość ustawiona przez BIOS nie jest znana, a program ją podał", duty, err)
+			t.Error("a speed set by the BIOS isn't known, and the program gave one", duty, err)
 		}
 		if err := drive.Set(1, 40); err != nil {
 			t.Fatal(err)
@@ -38,7 +38,7 @@ func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 		}
 		for register, value := range hardware.registers {
 			if value != before[register] && register != 0x6b && register != 0x16 && register != iteMain {
-				t.Errorf("ruszony obcy rejestr %#x", register)
+				t.Errorf("someone else's register %#x was touched", register)
 			}
 		}
 		if duty, _ := drive.Duty(); duty[1] != 40 {
@@ -50,13 +50,13 @@ func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !maps.Equal(before, hardware.registers) {
-			t.Errorf("po oddaniu jest inaczej\n%v\n%v", before, hardware.registers)
+			t.Errorf("different after handing back\n%v\n%v", before, hardware.registers)
 		}
 		if drive.Set(5, 50) == nil || drive.Set(-1, 50) == nil || drive.Set(1, 101) == nil {
-			t.Error("przyjęto złą prędkość")
+			t.Error("a bad speed was accepted")
 		}
 		if len(hardware.strange) != 0 {
-			t.Error("dotknięte obce porty", hardware.strange)
+			t.Error("someone else's ports were touched", hardware.strange)
 		}
 	}
 }
@@ -75,19 +75,19 @@ func TestGuardRestoresFromMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !maps.Equal(before, hardware.registers) {
-		t.Error("strażnik nie przywrócił stanu")
+		t.Error("the guard didn't restore the state")
 	}
 	if other.Restore([]byte(`{"chip":"ITE IT8688E","base":2624}`)) == nil {
-		t.Error("przyjęto stan of innego układu")
+		t.Error("the state of another chip was accepted")
 	}
 }
 
 func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
 	for name, spoil := range map[string]func(*fake, *Probe){
-		"inny producent": func(_ *fake, p *Probe) { p.identity.Maker = "ASUSTeK" },
-		"nieznana płyta": func(_ *fake, p *Probe) { p.identity.Board = "B999 NOWA" },
-		"inny układ":     func(f *fake, _ *Probe) { f.id = 0x8728 },
-		"silence":        func(f *fake, _ *Probe) { f.registers[0x58] = 0 },
+		"another manufacturer": func(_ *fake, p *Probe) { p.identity.Maker = "ASUSTeK" },
+		"unknown board":        func(_ *fake, p *Probe) { p.identity.Board = "B999 NEW" },
+		"another chip":         func(f *fake, _ *Probe) { f.id = 0x8728 },
+		"silence":              func(f *fake, _ *Probe) { f.registers[0x58] = 0 },
 	} {
 		hardware, probe := gigabyte(0x8689)
 		spoil(hardware, probe)
@@ -95,14 +95,14 @@ func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
 			t.Error(name)
 		}
 		if len(hardware.written) != 0 {
-			t.Error(name, "coś zapisało")
+			t.Error(name, "something was written")
 		}
 	}
 	hardware, probe := gigabyte(0x8689)
 	drive, _ := probe.Drive()
 	hardware.driven = false // a chip that ignores writes
 	if drive.Set(0, 10) == nil {
-		t.Error("zapis nie wszedł, a program tego nie zauważył")
+		t.Error("the write didn't go in, and the program didn't notice")
 	}
 	probe.Read(time.Now())
 }

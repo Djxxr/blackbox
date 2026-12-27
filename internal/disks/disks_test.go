@@ -61,7 +61,7 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 	start := time.Now().Add(-40 * 24 * time.Hour)
 	disk := Health{Name: "Disk", Size: 1, Moved: number(2), Errors: number(0), Wear: whole(10)}
 	if notes := book.Add([]Health{disk}, start); len(notes) != 0 {
-		t.Error("stare sektory to nie nowa awaria", notes)
+		t.Error("old sectors aren't a new failure", notes)
 	}
 	for day := range 38 {
 		book.Add([]Health{disk}, start.Add(time.Duration(day)*24*time.Hour))
@@ -72,11 +72,11 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 		t.Fatal(notes)
 	}
 	if again := book.Add([]Health{disk}, start.Add(39*24*time.Hour+time.Minute)); len(again) != 0 {
-		t.Error("to samo ostrzeżenie drugi raz", again)
+		t.Error("the same warning a second time", again)
 	}
 	views, _, _ := Open(directory).Views()
 	if len(views) != 0 {
-		t.Error("po starcie nie ma jeszcze odczytu")
+		t.Error("there is no reading yet right after the start")
 	}
 	views, _, _ = book.Views()
 	if len(views) != 1 || len(views[0].Notes) != 1 || !strings.Contains(views[0].Outlook, "about 5 years") {
@@ -99,12 +99,12 @@ func TestEmptyReadingHidesNothing(t *testing.T) {
 	book.Add([]Health{full}, now.Add(time.Minute))
 	book.Add([]Health{silent}, now.Add(24*time.Hour))
 	if views, _, _ := book.Views(); !views[0].Known() || *views[0].Hours != 100 || !views[0].At.Equal(now.Add(time.Minute)) {
-		t.Fatalf("pusty odczyt zasłonił prawdziwy: %+v", views[0])
+		t.Fatalf("an empty reading hid a real one: %+v", views[0])
 	}
 	again := Open(directory)
 	again.Add([]Health{silent}, now.Add(25*time.Hour))
 	if views, _, _ := again.Views(); !views[0].Known() || len(views[0].History) != 1 {
-		t.Fatalf("po restarcie zniknął odczyt: %+v", views[0])
+		t.Fatalf("the reading disappeared after a restart: %+v", views[0])
 	}
 }
 
@@ -118,7 +118,7 @@ func TestSpeedCleansUpAfterItself(t *testing.T) {
 	var speed Speed
 	path := filepath.Join(directory, testName)
 	if err := speed.run(t.Context(), path, 16<<20, 150*time.Millisecond); err != nil {
-		t.Skip("ten system plików nie umie zapisu bezpośredniego: ", err)
+		t.Skip("this file system can't do direct writes: ", err)
 	}
 	results := speed.State().Results
 	if len(results) != 4 {
@@ -130,14 +130,14 @@ func TestSpeedCleansUpAfterItself(t *testing.T) {
 		}
 	}
 	if _, err := os.Stat(path); err == nil {
-		t.Error("plik testowy został na dysku")
+		t.Error("the test file was left on the disk")
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	if speed.run(ctx, path, 16<<20, time.Second) == nil {
-		t.Error("przerwany pomiar udaje skończony")
+		t.Error("an interrupted measurement pretends to be finished")
 	}
 	if _, err := os.Stat(path); err == nil {
-		t.Error("po przerwaniu plik został")
+		t.Error("the file was left after stopping")
 	}
 }

@@ -19,16 +19,16 @@ func TestStartupCanBeSwitchedOffAndBack(t *testing.T) {
 				return item.Enabled && item.Program == "discord"
 			}
 		}
-		t.Fatal("wpis zniknął")
+		t.Fatal("the entry disappeared")
 		return false
 	}
 	if !enabled() || SetStartup("discord.desktop", false) != nil || enabled() || SetStartup("discord.desktop", true) != nil || !enabled() {
-		t.Fatal("przełącznik nie is running")
+		t.Fatal("the switch doesn't work")
 	}
 	if content, _ := os.ReadFile(path); string(content) != original {
-		t.Fatalf("po powrocie plik ma być taki jak na początku:\n%s", content)
+		t.Fatalf("after going back the file should be the same as at the beginning:\n%s", content)
 	}
-	if SetStartup("nie-ma.desktop", false) != ErrUnknown {
-		t.Fatal("przyjęto nieznany wpis")
+	if SetStartup("missing.desktop", false) != ErrUnknown {
+		t.Fatal("an unknown entry was accepted")
 	}
 }

@@ -22,7 +22,7 @@ func TestServiceChecksEveryRequest(t *testing.T) {
 		json.Unmarshal(line, &reply)
 		return reply
 	}
-	for _, bad := range []string{`{}`, `śmieci`, `{"do":"config"}`, `{"do":"config","config":{"on":true,"profile":"x"}}`, `{"do":"find","fan":"t:cpu"}`, `{"do":"calibrate","fan":"../x"}`, `{"do":"game","game":"a\\b"}`} {
+	for _, bad := range []string{`{}`, `garbage`, `{"do":"config"}`, `{"do":"config","config":{"on":true,"profile":"x"}}`, `{"do":"find","fan":"t:cpu"}`, `{"do":"calibrate","fan":"../x"}`, `{"do":"game","game":"a\\b"}`} {
 		if say(bad).Failure == "" {
 			t.Error(bad)
 		}
@@ -31,14 +31,14 @@ func TestServiceChecksEveryRequest(t *testing.T) {
 		t.Errorf("%+v", reply)
 	}
 	if board.writes != 0 {
-		t.Error("złe polecenia coś zapisały")
+		t.Error("bad commands saved something")
 	}
 	enable(t, c, nil)
 	config := c.State().Config
 	config.Fans[0].Calibration = &Calibration{Start: 1}
 	content, _ := json.Marshal(request{Do: "config", Config: &config})
 	if reply := say(string(content)); reply.Failure != "" || reply.State.Config.Fans[0].Calibration != nil {
-		t.Error("okno podało własny wynik kalibracji", reply.Failure)
+		t.Error("the window gave its own calibration result", reply.Failure)
 	}
 	if strings.Contains(string(content), "null,null") {
 		t.Error(string(content))

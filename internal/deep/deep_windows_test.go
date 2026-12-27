@@ -12,6 +12,6 @@ func TestOneDiskAndManyDisksAreRead(t *testing.T) {
 		t.Fatalf("%+v %v", many, err)
 	}
 	if _, err := parseDisks(nil); err == nil {
-		t.Fatal("pusta odpowiedź to nie zdrowy dysk")
+		t.Fatal("an empty answer isn't a healthy disk")
 	}
 }

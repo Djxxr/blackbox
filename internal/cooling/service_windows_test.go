@@ -9,12 +9,12 @@ import (
 
 func TestPipeServesOnlyKnownUser(t *testing.T) {
 	if os.Getenv("WINEDEBUG") == "" {
-		t.Skip("test zapisuje w HKLM, więc działa tylko pod Wine")
+		t.Skip("the test writes to HKLM, so it runs only in Wine")
 	}
 	defer definition.Forget(userValue)
 	definition.Remember(userValue, "S-1-1-0") // everyone
 	if _, err := listen(nil); err == nil {
-		t.Fatal("przyjęto zbyt szerokie konto")
+		t.Fatal("too broad an account was accepted")
 	}
 	if _, err := Ask(); err != ErrMissing {
 		t.Fatal(err)
@@ -24,7 +24,7 @@ func TestPipeServesOnlyKnownUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !sidShape.MatchString(user) {
-		t.Skip("konto Wine ma inny SID:", user)
+		t.Skip("the Wine account has another SID:", user)
 	}
 	definition.Remember(userValue, user)
 	board, c, _, _ := begin(t)
@@ -55,6 +55,6 @@ func TestPipeServesOnlyKnownUser(t *testing.T) {
 		}
 	}
 	if board.writes == 0 {
-		t.Error("nic nie zapisało")
+		t.Error("nothing was saved")
 	}
 }

@@ -9,7 +9,7 @@ import (
 )
 
 func TestStreamsAreKeptApart(t *testing.T) {
-	names := map[uint32]string{1: "gra.exe", 2: "vulkan.exe", 3: "dwm.exe"}
+	names := map[uint32]string{1: "game.exe", 2: "vulkan.exe", 3: "dwm.exe"}
 	c := &counter{streams: map[key]*stream{}, name: func(id uint32) string { return names[id] }}
 	clock := etw.Clock{Rate: 1000, Start: time.Now()}
 	present := func(chain uint64, flags uint32) []byte {
@@ -29,16 +29,16 @@ func TestStreamsAreKeptApart(t *testing.T) {
 		}
 	}
 	if early := c.take(false, clock); len(early) != 0 {
-		t.Error("gra jeszcze trwa")
+		t.Error("the game is still running")
 	}
 	got := map[string]float64{}
 	for _, session := range c.take(true, clock) {
 		got[session.Game] = session.Average
 	}
-	if len(got) != 2 || got["gra.exe"] < 99 || got["gra.exe"] > 101 || got["vulkan.exe"] < 49 || got["vulkan.exe"] > 51 {
+	if len(got) != 2 || got["game.exe"] < 99 || got["game.exe"] > 101 || got["vulkan.exe"] < 49 || got["vulkan.exe"] > 51 {
 		t.Error(got)
 	}
 	if len(c.streams) != 0 {
-		t.Error("skończone gry zostały w pamięci")
+		t.Error("finished games stayed in memory")
 	}
 }

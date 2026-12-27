@@ -210,7 +210,7 @@ func collect(t *testing.T, keep func(string) bool) []string {
 		case strings.HasSuffix(path, ".js"):
 			content, _ := os.ReadFile(path)
 			fromScript(string(content), add)
-		case strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go"):
+		case strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go") && entry.Name() != "old.go":
 			file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 			if err != nil {
 				t.Fatal(err)

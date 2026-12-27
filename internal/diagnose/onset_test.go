@@ -15,14 +15,14 @@ func at(day, hour int) time.Time {
 func TestOnsetWeighsBothSides(t *testing.T) {
 	known, now := at(0, 0), at(40, 0)
 	times := []time.Time{at(20, 18), at(22, 18), at(25, 18), at(30, 18)}
-	driver := Change{at(20, 10), "Nowa wersja sterownika", "NVIDIA GeForce 9144"}
+	driver := Change{at(20, 10), "New version of the driver", "NVIDIA GeForce 9144"}
 	result := onset(times, known, []Change{driver}, GPU, "", now)
 	if result == nil || result.Quiet != 20 || result.After != 4 || result.Days != 19 || len(result.Suspects) != 1 || result.Suspects[0].Strength != Strong || len(result.Suspects[0].For) != 3 {
 		t.Fatalf("%+v", result)
 	}
 
 	// The same, but with arguments against: the driver had changed before, and something else was added that day.
-	changes := []Change{{at(5, 10), "Nowa wersja sterownika", "NVIDIA GeForce 8180"}, driver, {at(20, 12), "Zainstalowano", "Discord"}, {at(27, 10), "Nowa wersja sterownika", "NVIDIA GeForce 9200"}}
+	changes := []Change{{at(5, 10), "New version of the driver", "NVIDIA GeForce 8180"}, driver, {at(20, 12), "Installed", "Discord"}, {at(27, 10), "New version of the driver", "NVIDIA GeForce 9200"}}
 	result = onset(times, known, changes, GPU, "", now)
 	if len(result.Suspects) != 2 || result.Suspects[0].Strength == Strong || len(result.Suspects[0].Against) != 3 || result.Suspects[1].Strength != Weak {
 		t.Errorf("%+v", result.Suspects)
@@ -38,16 +38,16 @@ func TestOnsetWeighsBothSides(t *testing.T) {
 func TestOnsetStaysSilentWithoutQuiet(t *testing.T) {
 	now := at(40, 0)
 	for name, times := range map[string][]time.Time{
-		"ciągle":              {at(1, 0), at(5, 0), at(9, 0), at(14, 0), at(20, 0)},
-		"once, krótki spokój": {at(8, 0)},
-		"none":                nil,
+		"all the time":      {at(1, 0), at(5, 0), at(9, 0), at(14, 0), at(20, 0)},
+		"once, short quiet": {at(8, 0)},
+		"none":              nil,
 	} {
 		if result := onset(times, at(0, 0), nil, GPU, "", now); result != nil {
 			t.Errorf("%s: %+v", name, result)
 		}
 	}
 	if onset([]time.Time{at(30, 0)}, time.Time{}, nil, GPU, "", now) != nil {
-		t.Error("nie wiadomo, since kiedy są dane")
+		t.Error("it isn't known since when there is data")
 	}
 	if result := onset([]time.Time{at(30, 0)}, at(0, 0), nil, GPU, "", now); result == nil || !strings.Contains(result.Note, "hardware") {
 		t.Errorf("%+v", result)
@@ -68,6 +68,6 @@ func TestDumpsAreCompared(t *testing.T) {
 		t.Errorf("%+v", result)
 	}
 	if Compare(nil) != nil || Compare(&deep.Report{}) != nil {
-		t.Error("bez minidumpów nie ma porównania")
+		t.Error("no comparison without minidumps")
 	}
 }

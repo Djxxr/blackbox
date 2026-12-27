@@ -156,20 +156,6 @@ func Diff(before, after Snapshot) []Change {
 // Form is the current way of writing snapshots.
 const Form = 1
 
-var (
-	oldKeys = strings.NewReplacer("komputer, 32 bity", "computer, 32-bit", "komputer", "computer", "użytkownika", "user's", "użytkownik", "user", "systemowa", "system",
-		"sklep", "store", "usluga", "service", "urzadzenie", "device", "tymczasowy", "temporary")
-	oldWords = strings.NewReplacer(" tymczasowy", " temporary", "Aktualizacja KB", "Update: KB", "Dysk ", "Disk ", "Serwer DNS ", "DNS server ",
-		", kompilacja ", ", build ", "PATH, komputer", "PATH, computer", "PATH, użytkownik", "PATH, user",
-		"usługa systemowa", "service system", "usługa użytkownika", "service user's")
-	oldStates = [][2]string{
-		{"wyłączony: ", "turned off: "}, {"wyłączone: ", "turned off: "}, {"turned off: wbudowana czynność Windowsa", "turned off: built-in Windows action"},
-		{"wbudowana czynność Windowsa", "built-in Windows action"}, {"treść ", "content "}, {"zainstalowana", "installed"},
-		{"przy starcie systemu", "at system start"}, {"automatycznie", "automatically"}, {"na żądanie", "on demand"},
-		{"wyłączona", "turned off"}, {"wyłączony", "off"}, {"włączony", "on"},
-	}
-)
-
 // Modern turns an old snapshot into today's form, so that a change of words in Blackbox doesn't look like a change in the system.
 func (s *Snapshot) Modern() {
 	if s.Form >= Form {

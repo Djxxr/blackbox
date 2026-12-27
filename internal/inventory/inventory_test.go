@@ -37,7 +37,7 @@ func TestRestartedProgramWithRandomPortIsNoChange(t *testing.T) {
 		t.Fatal(a, b)
 	}
 	if a, b := portItem("TCP", 3000, "gra.exe", true), portItem("TCP", 3000, "gra.exe", false); a == b {
-		t.Fatal("otwarcie portu na sieć musi być widoczne")
+		t.Fatal("opening a port to the network has to be visible")
 	}
 }
 
@@ -47,12 +47,12 @@ func TestRealSystemIsStable(t *testing.T) {
 	for _, item := range first.Items {
 		counts[item.Category]++
 		if item.Name == "" {
-			t.Errorf("wpis bez nazwy: %+v", item)
+			t.Errorf("an entry without a name: %+v", item)
 		}
 	}
-	t.Log(counts, "nieodczytane:", first.Failed)
+	t.Log(counts, "not read:", first.Failed)
 	if changes := Diff(first, second); len(changes) != 0 {
-		t.Fatalf("dwa spisy pod rząd różnią się: %+v", changes)
+		t.Fatalf("two snapshots in a row differ: %+v", changes)
 	}
 }
 

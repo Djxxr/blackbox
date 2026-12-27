@@ -23,7 +23,7 @@ void main() {
     f = f * f - 1.9;
     f = f.yzwx * f.yzwx - 1.9;
   }
-  a.w ^= uint(dot(f, f) > 1.0e30); // wynik nie zależy od tej liczby, ale karta musi ją policzyć
+  a.w ^= uint(dot(f, f) > 1.0e30); // the result doesn't depend on this number, but the card has to compute it
   result = a;
 }`;
 

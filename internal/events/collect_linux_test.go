@@ -8,7 +8,7 @@ func TestPackageLogs(t *testing.T) {
 		t.Fatalf("%+v", event)
 	}
 	if _, known := parsePacman("[2026-12-20T18:03:11+0100] [PACMAN] Running 'pacman -Syu'"); known {
-		t.Fatal("polecenie to nie zmiana")
+		t.Fatal("a command isn't a change")
 	}
 	event, known = parseDpkg("2026-12-20 18:03:11 install wine:amd64 <none> 9.0")
 	if !known || event.Title != "Installed: wine" || event.Detail != "9.0" {

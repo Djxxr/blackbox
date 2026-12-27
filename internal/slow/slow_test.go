@@ -27,15 +27,15 @@ func repeat(sample record.Sample, times int) []record.Sample {
 
 var (
 	idle     = record.Sample{CPU: 50, Mem: 400}
-	diskBusy = record.Sample{CPU: 200, Mem: 400, Disk: 1000, Front: "gra.exe", Procs: []record.Proc{
-		{Name: "gra.exe", CPU: 150, Mem: 5000, Disk: 100}, {Name: "steam.exe", CPU: 20, Mem: 300, Disk: 80_000},
+	diskBusy = record.Sample{CPU: 200, Mem: 400, Disk: 1000, Front: "game.exe", Procs: []record.Proc{
+		{Name: "game.exe", CPU: 150, Mem: 5000, Disk: 100}, {Name: "steam.exe", CPU: 20, Mem: 300, Disk: 80_000},
 	}}
 )
 
 func TestEpisodeNamesTheRealCulprit(t *testing.T) {
 	samples := append(append(repeat(idle, 10), repeat(diskBusy, 20)...), repeat(idle, 10)...)
 	got := find(samples...)
-	want := Episode{From: 20_000, To: 58_000, Reason: Disk, Culprit: "steam.exe", Share: 80_000, Front: "gra.exe"}
+	want := Episode{From: 20_000, To: 58_000, Reason: Disk, Culprit: "steam.exe", Share: 80_000, Front: "game.exe"}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("%+v", got)
 	}

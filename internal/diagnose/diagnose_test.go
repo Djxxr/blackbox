@@ -18,7 +18,7 @@ func only(t *testing.T, evidence Evidence) Issue {
 	t.Helper()
 	issues := Issues(evidence)
 	if len(issues) != 1 {
-		t.Fatalf("miał być jeden kłopot, jest %d: %+v", len(issues), issues)
+		t.Fatalf("there should be one issue, there are %d: %+v", len(issues), issues)
 	}
 	return issues[0]
 }
@@ -37,19 +37,19 @@ func measured(reading Reading) func(time.Time, time.Time) (Reading, bool) {
 }
 
 func powerLossAt(at time.Time) events.Event {
-	return events.Event{Time: at, Kind: events.Power, Type: events.PowerLoss, Title: "wyłączenie"}
+	return events.Event{Time: at, Kind: events.Power, Type: events.PowerLoss, Title: "power-off"}
 }
 
 // Every rule must give a full set: description, facts, limits of knowledge and steps, and the window can't get null instead of a list.
 func TestEveryRuleExplainsItself(t *testing.T) {
 	for kind := range rules {
-		issue := only(t, Evidence{Windows: true, Events: []events.Event{{Time: evening, Type: kind, Program: "gra.exe", Code: "0x1"}}})
+		issue := only(t, Evidence{Windows: true, Events: []events.Event{{Time: evening, Type: kind, Program: "game.exe", Code: "0x1"}}})
 		if issue.Title == "" || issue.Part == "" || issue.Meaning == "" || issue.Unknown == "" || len(issue.Facts) == 0 || len(issue.Steps) == 0 || len(issue.Records) != 1 {
-			t.Errorf("%s: niepełny opis %+v", kind, issue)
+			t.Errorf("%s: incomplete description %+v", kind, issue)
 		}
 		for _, cause := range issue.Causes {
 			if cause.Why == "" || Strengths[cause.Strength] == "" {
-				t.Errorf("%s: przyczyna bez powodu %+v", kind, cause)
+				t.Errorf("%s: a cause without a reason %+v", kind, cause)
 			}
 		}
 		if content, _ := json.Marshal(issue); strings.Contains(string(content), "null") {
@@ -68,7 +68,7 @@ func TestPowerLossWithoutEvidenceNamesNoStrongCause(t *testing.T) {
 	issue := only(t, Evidence{Events: []events.Event{powerLossAt(evening)}})
 	for _, cause := range issue.Causes {
 		if cause.Strength == Strong {
-			t.Fatalf("nic na to nie wskazuje: %+v", cause)
+			t.Fatalf("nothing points to it: %+v", cause)
 		}
 	}
 	held := powerLossAt(evening)
@@ -101,7 +101,7 @@ func TestPowerLossIsJoinedWithHardwareError(t *testing.T) {
 	hardware.Time = evening.Add(24 * time.Hour)
 	for _, issue := range Issues(Evidence{Events: []events.Event{powerLossAt(evening), hardware}}) {
 		if issue.Area == Shutdowns && strengthOf(issue, "Hardware") != "" {
-			t.Fatal("entry of innego dnia nie ma of tym związku")
+			t.Fatal("an entry from another day has nothing to do with it")
 		}
 	}
 }
@@ -119,7 +119,7 @@ func TestBlueScreenIsCountedOnce(t *testing.T) {
 	unknown := blue(evening)
 	unknown.Code = "0xdead"
 	if issue := only(t, Evidence{Events: []events.Event{unknown}}); len(issue.Causes) != 0 {
-		t.Fatalf("o nieznanym kodzie nic nie wiadomo: %+v", issue.Causes)
+		t.Fatalf("nothing is known about an unknown code: %+v", issue.Causes)
 	}
 }
 
@@ -139,7 +139,7 @@ func TestCrashesAreGroupedByProgram(t *testing.T) {
 	}
 	chat := issues[slices.IndexFunc(issues, func(issue Issue) bool { return issue.Count == 1 })]
 	if len(chat.Causes) != 1 || chat.Causes[0].Strength != Weak {
-		t.Fatalf("ntdll nie wskazuje niczego: %+v", chat.Causes)
+		t.Fatalf("ntdll points to nothing: %+v", chat.Causes)
 	}
 }
 
@@ -149,21 +149,21 @@ func TestOnlyEarlierRelatedChangesAreSuspected(t *testing.T) {
 		return Change{Time: evening.Add(time.Duration(hours) * time.Hour), Title: "Update", Detail: detail}
 	}
 	issue := only(t, Evidence{Events: []events.Event{crash}, Changes: []Change{
-		change(-2, "NVIDIA - Display - 32.0.15.9144"), change(-3, "IntelliJ IDEA"), change(1, "NVIDIA późniejszy"), change(-200, "NVIDIA dawny"),
+		change(-2, "NVIDIA - Display - 32.0.15.9144"), change(-3, "IntelliJ IDEA"), change(1, "NVIDIA later"), change(-200, "NVIDIA former"),
 	}})
 	index := slices.IndexFunc(issue.Causes, func(cause Cause) bool { return strings.Contains(cause.Text, "A recent") })
 	if index < 0 {
 		t.Fatalf("%+v", issue.Causes)
 	}
 	why := issue.Causes[index].Why
-	if !strings.Contains(why, "9144") || strings.Contains(why, "IntelliJ") || strings.Contains(why, "późniejszy") || strings.Contains(why, "dawny") {
+	if !strings.Contains(why, "9144") || strings.Contains(why, "IntelliJ") || strings.Contains(why, "later") || strings.Contains(why, "former") {
 		t.Fatal(why)
 	}
 }
 
 func TestShortLoadIsNotATrouble(t *testing.T) {
-	short := slow.Episode{From: 0, To: 30_000, Reason: slow.CPU, Culprit: "gra.exe"}
-	lag := slow.Episode{From: 100_000, To: 100_000, Reason: slow.Lag, Culprit: "gra.exe"}
+	short := slow.Episode{From: 0, To: 30_000, Reason: slow.CPU, Culprit: "game.exe"}
+	lag := slow.Episode{From: 100_000, To: 100_000, Reason: slow.Lag, Culprit: "game.exe"}
 	if issue := only(t, Evidence{Episodes: []slow.Episode{short, lag}}); issue.Area != Freezes || issue.Weight != Notable {
 		t.Fatalf("%+v", issue)
 	}
@@ -173,7 +173,7 @@ func TestShortLoadIsNotATrouble(t *testing.T) {
 		t.Fatalf("%+v", issue)
 	}
 	if got := Issues(Evidence{}); got == nil || len(got) != 0 {
-		t.Fatal("spokojny komputer ma dać pustą listę")
+		t.Fatal("a quiet computer should give an empty list")
 	}
 }
 
@@ -190,26 +190,26 @@ func TestMinidumpNamesTheDriverOnlyForItsOwnCrash(t *testing.T) {
 	other.Code = "0x50"
 	for _, dump := range []deep.Dump{own, old, other} {
 		if issue := only(t, Evidence{Events: []events.Event{blue}, Deep: report(dump)}); issue.Causes[0].Strength == Strong {
-			t.Fatalf("%+v nie powinien nikogo wskazać: %+v", dump, issue.Causes)
+			t.Fatalf("%+v shouldn't point to anyone: %+v", dump, issue.Causes)
 		}
 	}
 }
 
 func TestSmartWarningBecomesAnIssue(t *testing.T) {
 	wear := int64(95)
-	report := &deep.Report{Time: evening, Disks: []deep.Disk{{Name: "Zdrowy", Healthy: true}, {Name: "Stary", Healthy: true, Status: "Healthy", Wear: &wear}}}
-	if issue := only(t, Evidence{Deep: report}); issue.Part != Disk || issue.Weight != Serious || !strings.Contains(issue.Title, "Stary") {
+	report := &deep.Report{Time: evening, Disks: []deep.Disk{{Name: "Healthy", Healthy: true}, {Name: "Old", Healthy: true, Status: "Healthy", Wear: &wear}}}
+	if issue := only(t, Evidence{Deep: report}); issue.Part != Disk || issue.Weight != Serious || !strings.Contains(issue.Title, "Old") {
 		t.Fatalf("%+v", issue)
 	}
 }
 
 func TestReportHidesNames(t *testing.T) {
 	issue := only(t, Evidence{Before: measured(Reading{Last: evening, GPU: -1}), Events: []events.Event{{
-		Time: evening, Type: events.AppCrash, Program: "gra.exe", Source: "Application Error, event 1000",
-		Raw: []events.Field{{Name: "AppPath", Value: `C:\Users\Jan\Jan\gra.exe na KOMP-JAN`}, {Name: "Opis", Value: "Januszowa gra"}},
+		Time: evening, Type: events.AppCrash, Program: "game.exe", Source: "Application Error, event 1000",
+		Raw: []events.Field{{Name: "AppPath", Value: `C:\Users\Jan\Jan\game.exe on PC-JOHN`}, {Name: "Description", Value: "January game"}},
 	}}})
-	text := Report(issue, evening.AddDate(0, 0, -7), "Windows 25H2", `C:\Users\jan`, "KOMP-JAN")
-	if strings.Contains(text, `\Jan`) || strings.Contains(text, "KOMP") || !strings.Contains(text, "Januszowa") || !strings.Contains(text, "leads") {
+	text := Report(issue, evening.AddDate(0, 0, -7), "Windows 25H2", `C:\Users\jan`, "PC-JOHN")
+	if strings.Contains(text, `\Jan`) || strings.Contains(text, "PC-JOHN") || !strings.Contains(text, "January") || !strings.Contains(text, "leads") {
 		t.Fatal(text)
 	}
 }

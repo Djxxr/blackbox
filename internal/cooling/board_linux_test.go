@@ -36,13 +36,13 @@ func TestSysfs(t *testing.T) {
 		t.Errorf("%+v %v", now, err)
 	}
 	if board.Set("amdgpu:pwm1", 40) == nil || board.Set("nct6798:pwm9", 40) == nil {
-		t.Error("ruszone obce złącze")
+		t.Error("someone else's header was moved")
 	}
 	os.Rename(filepath.Join(root, "hwmon1"), filepath.Join(root, "hwmon7")) // numbers may change after sleep
 	if err := restoreSysfs(root, board.origin); err != nil || read("hwmon7/pwm1_enable") != "5" || read("hwmon7/pwm1") != "120" {
 		t.Error(err, read("hwmon7/pwm1_enable"))
 	}
 	if restoreSysfs(root, map[string][2]string{"../../etc:pwm1": {"1", "1"}}) == nil {
-		t.Error("przyjęto zły zapis stanu")
+		t.Error("a bad record of the state was accepted")
 	}
 }

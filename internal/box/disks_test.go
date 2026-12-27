@@ -10,7 +10,7 @@ import (
 func TestWindowsFillsSilentDisk(t *testing.T) {
 	hours, other := int64(57000), int64(5)
 	report := deep.Report{
-		Health: []disks.Health{{Name: "WDC WD10EZEX-75M2NA0", Reason: "the disk rejected the command"}, {Name: "Goodram", Hours: &other}, {Name: "Uparty", Reason: "the disk rejected the command"}},
+		Health: []disks.Health{{Name: "WDC WD10EZEX-75M2NA0", Reason: "the disk rejected the command"}, {Name: "Goodram", Hours: &other}, {Name: "Stubborn", Reason: "the disk rejected the command"}},
 		Disks:  []deep.Disk{{Name: "WDC WD10EZEX-75M2NA0", Healthy: true, Status: "Healthy", Hours: &hours}, {Name: "Goodram", Healthy: true, Hours: &hours}},
 	}
 	got := deepHealth(report)

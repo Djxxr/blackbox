@@ -11,15 +11,15 @@ func TestUsageIsTheDifferenceBetweenReadings(t *testing.T) {
 	before := reading{
 		busy: 1000, total: 4000, memTotal: 100, gpu: record.NoGPU,
 		diskBusy:  map[string]uint64{"a": 100, "b": 0},
-		processes: map[processID]process{{1, 1}: {"game", 100, 1 << 30, 0}, {2, 1}: {"stary", 900, 0, 0}},
+		processes: map[processID]process{{1, 1}: {"game", 100, 1 << 30, 0}, {2, 1}: {"old", 900, 0, 0}},
 	}
 	after := reading{
 		busy: 1750, total: 5000, memUsed: 40, memTotal: 100, netIn: 4096, gpu: record.NoGPU,
-		diskBusy: map[string]uint64{"a": 1100, "b": 100, "nowy": 999999},
+		diskBusy: map[string]uint64{"a": 1100, "b": 100, "new": 999999},
 		processes: map[processID]process{
 			{1, 1}: {"game", 500, 1 << 30, 8 << 20},
 			{3, 7}: {"game", 100, 1 << 30, 0}, // a second process of the same program
-			{2, 9}: {"inny", 50, 0, 0},        // the same number, but already another process
+			{2, 9}: {"other", 50, 0, 0},       // the same number, but already another process
 		},
 	}
 	got := compare(before, after, 2*time.Second)
@@ -29,7 +29,7 @@ func TestUsageIsTheDifferenceBetweenReadings(t *testing.T) {
 	if game := got.Procs[0]; game != (record.Proc{Name: "game", CPU: 500, Mem: 2048, Disk: 4096}) {
 		t.Fatalf("%+v", game)
 	}
-	if other := got.Procs[1]; other.Name != "inny" || other.CPU != 50 {
+	if other := got.Procs[1]; other.Name != "other" || other.CPU != 50 {
 		t.Fatalf("%+v", other)
 	}
 }

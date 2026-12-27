@@ -31,21 +31,21 @@ func TestTailSkipsProgress(t *testing.T) {
 	if got := lastPercent([]byte("[==== 12.5% ] \r [===== 45,8 %")); got != 45 {
 		t.Error(got)
 	}
-	if lastPercent([]byte("nic")) != -1 {
-		t.Error("postęp of niczego")
+	if lastPercent([]byte("nothing")) != -1 {
+		t.Error("progress out of nothing")
 	}
 }
 
 func TestRunReportsFailure(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("powłoka of Linuksa")
+		t.Skip("the Linux shell")
 	}
-	job := Job{ID: "x", program: "/bin/sh", arguments: []string{"-c", "echo pierwsza; echo druga >&2; exit 3"},
+	job := Job{ID: "x", program: "/bin/sh", arguments: []string{"-c", "echo first; echo second >&2; exit 3"},
 		verdict: func(code int, text string) string { return strings.Repeat("!", code) + text[:3] }}
-	if result := job.Run(func(int) {}); result.OK || result.Verdict != "!!!pie" || result.Output != "pierwsza\ndruga" {
+	if result := job.Run(func(int) {}); result.OK || result.Verdict != "!!!fir" || result.Output != "first\nsecond" {
 		t.Errorf("%+v", result)
 	}
-	job.program = "/nie/ma"
+	job.program = "/no/such"
 	if result := job.Run(func(int) {}); result.OK || result.Verdict == "" {
 		t.Errorf("%+v", result)
 	}

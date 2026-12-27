@@ -13,7 +13,7 @@ func TestSettingsSurviveRestartAndRefuseNonsense(t *testing.T) {
 		t.Fatal(store.Get(), err)
 	}
 	if deep := store.Get(); deep.Smart || deep.Dumps || deep.Boot {
-		t.Fatal("głębszy dostęp musi być domyślnie wyłączony")
+		t.Fatal("deeper access has to be off by default")
 	}
 	next := Default()
 	next.Interval, next.Window = 5, false
@@ -25,10 +25,10 @@ func TestSettingsSurviveRestartAndRefuseNonsense(t *testing.T) {
 	}
 	next.Interval = 1
 	if store.Set(next) == nil || store.Get().Interval != 5 {
-		t.Fatal("przyjęto wartość spoza listy")
+		t.Fatal("a value from outside the list was accepted")
 	}
-	os.WriteFile(filepath.Join(directory, file), []byte("{zepsute"), 0o600)
+	os.WriteFile(filepath.Join(directory, file), []byte("{broken"), 0o600)
 	if again, err := Open(directory); err == nil || again.Get() != Default() {
-		t.Fatal("uszkodzony plik ma dać ustawienia domyślne and błąd do dziennika")
+		t.Fatal("a damaged file should give default settings and an error for the log")
 	}
 }

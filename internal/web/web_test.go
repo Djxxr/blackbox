@@ -41,7 +41,7 @@ func serve(t *testing.T) (*Server, string) {
 	}
 	stability, err := stress.Open(directory, stress.System{Memory: stress.Memory, Booted: stress.Booted, Sensors: func() ([]sensors.Reading, time.Time) { return nil, time.Now() },
 		Hurry: func(bool) {}, Hardware: func(time.Time, time.Time) (int, int) { return 0, 0 },
-		Launch: func(string, int, int) *exec.Cmd { return exec.Command("nie-ma-takiego") }})
+		Launch: func(string, int, int) *exec.Cmd { return exec.Command("no-such-thing") }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,9 +81,9 @@ func get(t *testing.T, client *http.Client, address string, change func(*http.Re
 func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 	server, address := serve(t)
 	stranger := &http.Client{}
-	for _, path := range []string{"/", "/api/now", "/api/state", "/enter?ticket=zgaduje", "/enter"} {
+	for _, path := range []string{"/", "/api/now", "/api/state", "/enter?ticket=guessing", "/enter"} {
 		if code, _ := get(t, stranger, address+path, nil); code != http.StatusForbidden {
-			t.Errorf("%s: obcy dostał %d", path, code)
+			t.Errorf("%s: a stranger got %d", path, code)
 		}
 	}
 	jar, _ := cookiejar.New(nil)
@@ -96,14 +96,14 @@ func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 		t.Fatal(code)
 	}
 	if code, _ := get(t, stranger, address+"/enter?ticket="+ticket, nil); code != http.StatusForbidden {
-		t.Fatal("bilet zadziałał drugi raz")
+		t.Fatal("the ticket worked a second time")
 	}
 	// A page from the internet that swapped its address for 127.0.0.1.
-	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Host = "zla.strona:" + strconv.Itoa(server.Port) }); code == 200 {
-		t.Fatal("wpuszczono cudzy adres")
+	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Host = "bad.site:" + strconv.Itoa(server.Port) }); code == 200 {
+		t.Fatal("a foreign address was let in")
 	}
-	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Header.Set("Origin", "https://zla.strona") }); code == 200 {
-		t.Fatal("wpuszczono obcą stronę")
+	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Header.Set("Origin", "https://bad.site") }); code == 200 {
+		t.Fatal("a foreign page was let in")
 	}
 	for _, query := range []string{"", "?from=5&to=1&count=10", "?from=0&to=1&count=999999", "?from=a&to=b&count=1"} {
 		if code, _ := get(t, window, address+"/api/tape"+query, nil); code != http.StatusBadRequest {
@@ -174,16 +174,16 @@ func TestSettingsChangeOnlyWhatWasSent(t *testing.T) {
 		t.Fatal(code, body)
 	}
 	if code, _ := post(t, window, address+"/api/settings", `{"interval":99}`, nil); code == 200 || server.desk.Settings.Get().Interval != 2 {
-		t.Fatal("przyjęto złą wartość")
+		t.Fatal("a bad value was accepted")
 	}
 	if code, _ := post(t, window, address+"/api/erase", `false`, nil); code != http.StatusBadRequest {
-		t.Fatal("historia skasowana bez potwierdzenia")
+		t.Fatal("the history was deleted without confirmation")
 	}
 	if code, _ := post(t, window, address+"/api/open", `"/etc"`, nil); code != http.StatusForbidden {
-		t.Fatal("otwarto obcy katalog")
+		t.Fatal("a foreign folder was opened")
 	}
 	if code, _ := post(t, &http.Client{}, address+"/api/settings", `{}`, nil); code != http.StatusForbidden {
-		t.Fatal("obcy zmienił ustawienia")
+		t.Fatal("a stranger changed the settings")
 	}
 }
 
@@ -193,7 +193,7 @@ func TestDeepScanNeedsConsentAndItsOwnToken(t *testing.T) {
 	window := &http.Client{Jar: jar}
 	get(t, window, address+"/enter?ticket="+server.Ticket(), nil)
 	if code, _ := post(t, window, address+"/api/deep", "", nil); code != http.StatusBadRequest {
-		t.Fatal("skan ruszył bez żadnego włączonego źródła")
+		t.Fatal("the scan started without any source turned on")
 	}
 	post(t, window, address+"/api/settings", `{"boot":true}`, nil)
 	used := make(chan string, 1)
@@ -204,8 +204,8 @@ func TestDeepScanNeedsConsentAndItsOwnToken(t *testing.T) {
 		code, _ := post(t, &http.Client{}, address+"/cli/deep", `{"time":"2026-12-25T20:00:00Z","read":["boot"],"disks":[],"dumps":[],"boots":[]}`, func(r *http.Request) { r.Header.Set(deepHeader, token) })
 		return code
 	}
-	if deliver("zgaduje") != http.StatusForbidden || deliver("") != http.StatusForbidden || deliver(token) != 200 || deliver(token) != http.StatusForbidden {
-		t.Fatal("wynik wolno oddać raz and tylko of właściwym tokenem")
+	if deliver("guessing") != http.StatusForbidden || deliver("") != http.StatusForbidden || deliver(token) != 200 || deliver(token) != http.StatusForbidden {
+		t.Fatal("the result may be given only once and only with the right token")
 	}
 	if _, body := get(t, window, address+"/api/deep", nil); !strings.Contains(body, `"running":false`) || !strings.Contains(body, `"read":["boot"]`) {
 		t.Fatal(body)
@@ -239,14 +239,14 @@ func TestDeepScanEndToEnd(t *testing.T) {
 func TestMaintenanceEndToEnd(t *testing.T) {
 	jobs := maintain.Jobs()
 	if len(jobs) == 0 {
-		t.Skip("brak narzędzi")
+		t.Skip("no tools")
 	}
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
 	window := &http.Client{Jar: jar}
 	get(t, window, address+"/enter?ticket="+server.Ticket(), nil)
 	if code, _ := post(t, window, address+"/api/maintenance", `"format"`, nil); code != http.StatusBadRequest {
-		t.Fatal("przyjęto nieznane zadanie")
+		t.Fatal("an unknown task was accepted")
 	}
 	used := make(chan []string, 1)
 	server.desk.Elevate = func(arguments ...string) error { used <- arguments; return nil }
@@ -259,10 +259,10 @@ func TestMaintenanceEndToEnd(t *testing.T) {
 		t.Fatal(arguments)
 	}
 	if code, _ := post(t, window, address+"/api/maintenance", id, nil); code != http.StatusConflict {
-		t.Fatal("dwa zadania naraz")
+		t.Fatal("two tasks at once")
 	}
-	if hand(server.Port, "zgaduje", "pulse", 5) == nil || hand(server.Port, "zgaduje", "maintenance", maintain.Result{}) == nil {
-		t.Fatal("obcy token zadziałał")
+	if hand(server.Port, "guessing", "pulse", 5) == nil || hand(server.Port, "guessing", "maintenance", maintain.Result{}) == nil {
+		t.Fatal("a foreign token worked")
 	}
 	if err := hand(server.Port, arguments[2], "pulse", 40); err != nil {
 		t.Fatal(err)
@@ -283,19 +283,19 @@ func TestStabilityAcceptsOnlyKnownPlans(t *testing.T) {
 	jar, _ := cookiejar.New(nil)
 	window := &http.Client{Jar: jar}
 	get(t, window, address+"/enter?ticket="+server.Ticket(), nil)
-	for _, plan := range []string{`{"parts":[],"minutes":10}`, `{"parts":["dysk"],"minutes":10}`, `{"parts":["cpu"],"minutes":100000}`} {
+	for _, plan := range []string{`{"parts":[],"minutes":10}`, `{"parts":["disk"],"minutes":10}`, `{"parts":["cpu"],"minutes":100000}`} {
 		if code, _ := post(t, window, address+"/api/stability", plan, nil); code == 200 {
-			t.Error("przyjęto", plan)
+			t.Error("accepted", plan)
 		}
 	}
 	if code, body := post(t, window, address+"/api/stability/stop", "true", nil); code != 200 {
-		t.Error("przerywanie niczego nie powinno być błędem", code, body)
+		t.Error("stopping nothing shouldn't be an error", code, body)
 	}
 	if code, _ := post(t, window, address+"/api/stability/screen", `{"wrong":5}`, nil); code != 200 {
 		t.Error(code)
 	}
 	if _, body := get(t, window, address+"/api/stability", nil); !strings.Contains(body, `"results":[]`) {
-		t.Error("wiadomość bez testu nie może stworzyć wyniku", body)
+		t.Error("a message without a test can't make a result", body)
 	}
 	if code, body := get(t, window, address+"/api/connections", nil); code != 200 || !strings.Contains(body, `"limit"`) {
 		t.Error(code, body)
@@ -310,14 +310,14 @@ func TestProgramsAndScreensAreChecked(t *testing.T) {
 	if code, body := get(t, window, address+"/api/programs", nil); code != 200 || !strings.Contains(body, `"count":`) {
 		t.Fatal(code, body)
 	}
-	if code, _ := post(t, window, address+"/api/programs", `{"name":"nie-ma-takiego","action":"force"}`, nil); code != 200 {
-		t.Error("zamknięty już program to nie błąd")
+	if code, _ := post(t, window, address+"/api/programs", `{"name":"no-such-thing","action":"force"}`, nil); code != 200 {
+		t.Error("a program that is already closed isn't an error")
 	}
-	if code, _ := post(t, window, address+"/api/screen", `"https://zla.strona"`, nil); code != http.StatusForbidden {
-		t.Error("otwarto obcy adres")
+	if code, _ := post(t, window, address+"/api/screen", `"https://bad.site"`, nil); code != http.StatusForbidden {
+		t.Error("a foreign address was opened")
 	}
-	if code, _ := post(t, window, address+"/api/tune", `[{"id":"cokolwiek","value":"on"}]`, nil); code == 200 {
-		t.Error("przyjęto ustawienie spoza listy")
+	if code, _ := post(t, window, address+"/api/tune", `[{"id":"anything","value":"on"}]`, nil); code == 200 {
+		t.Error("a setting from outside the list was accepted")
 	}
 	if code, body := get(t, window, address+"/api/check", nil); code != 200 {
 		t.Error(code, body)
@@ -336,7 +336,7 @@ func TestCommandsNeedTheSecret(t *testing.T) {
 
 func TestEntranceLeadsOnlyToViews(t *testing.T) {
 	for place, want := range map[string]string{
-		"": "", "issues": "#issues", "system/sensors": "#system/sensors", "https://zla.strona": "", "//zla.strona": "", "issues\r\nX: y": "",
+		"": "", "issues": "#issues", "system/sensors": "#system/sensors", "https://bad.site": "", "//bad.site": "", "issues\r\nX: y": "",
 	} {
 		if got := anchor(place); got != want {
 			t.Errorf("%q: %q", place, got)

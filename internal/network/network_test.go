@@ -36,18 +36,18 @@ func TestJudgeFindsTheBrokenPart(t *testing.T) {
 		net  record.Net
 		want Culprit
 	}{
-		"dobrze":              {good(), Fine},
-		"zgubiony sam router": {record.Net{Link: record.WiFi, Router: lost, Internet: 130, DNS: unasked}, Fine},
-		"router milczy":       {record.Net{Link: record.WiFi, Router: lost, Internet: lost, DNS: unasked}, Home},
-		"wolne Wi-Fi":         {record.Net{Link: record.WiFi, Router: 1500, Internet: 1700, DNS: unasked}, Home},
-		"operator":            {record.Net{Link: record.WiFi, Router: 25, Internet: lost, DNS: unasked}, Internet},
-		"wolny operator":      {record.Net{Link: record.WiFi, Router: 25, Internet: 2500, DNS: unasked}, Internet},
-		"DNS":                 {record.Net{Link: record.WiFi, Router: 25, Internet: 130, DNS: lost}, DNS},
-		"cable":               {record.Net{Link: record.NoLink, Router: unasked, Internet: unasked, DNS: unasked}, Unplug},
-		"zamrożony komputer":  {record.Net{Link: record.WiFi, Router: lost, Internet: lost, DNS: lost, Late: true}, Computer},
+		"good":                 {good(), Fine},
+		"only the router lost": {record.Net{Link: record.WiFi, Router: lost, Internet: 130, DNS: unasked}, Fine},
+		"silent router":        {record.Net{Link: record.WiFi, Router: lost, Internet: lost, DNS: unasked}, Home},
+		"slow Wi-Fi":           {record.Net{Link: record.WiFi, Router: 1500, Internet: 1700, DNS: unasked}, Home},
+		"operator":             {record.Net{Link: record.WiFi, Router: 25, Internet: lost, DNS: unasked}, Internet},
+		"slow provider":        {record.Net{Link: record.WiFi, Router: 25, Internet: 2500, DNS: unasked}, Internet},
+		"DNS":                  {record.Net{Link: record.WiFi, Router: 25, Internet: 130, DNS: lost}, DNS},
+		"cable":                {record.Net{Link: record.NoLink, Router: unasked, Internet: unasked, DNS: unasked}, Unplug},
+		"frozen computer":      {record.Net{Link: record.WiFi, Router: lost, Internet: lost, DNS: lost, Late: true}, Computer},
 	} {
 		if got := base.Judge(test.net); got != test.want {
-			t.Errorf("%s: %q zamiast %q", name, got, test.want)
+			t.Errorf("%s: %q instead of %q", name, got, test.want)
 		}
 	}
 }
@@ -57,18 +57,18 @@ func TestMuteRouterIsNotBlamed(t *testing.T) {
 	quiet.Router = lost
 	base := Baseline(series(0, 50, quiet))
 	if base.Talks {
-		t.Fatal("ten router nigdy nie odpowiedział")
+		t.Fatal("this router has never answered")
 	}
 	quiet.Internet = lost
 	if got := base.Judge(quiet); got != Unclear {
-		t.Errorf("%q: bez odpowiedzi routera nie wolno wskazać winnego", got)
+		t.Errorf("%q: without the router's answer nobody can be blamed", got)
 	}
 }
 
 func TestSlowLinkIsJudgedByItsOwnHabits(t *testing.T) {
 	mobile := record.Net{Link: record.WiFi, Router: 30, Internet: 900, DNS: unasked}
 	if base := Baseline(series(0, 50, mobile)); base.Judge(mobile) != Fine {
-		t.Error("90 ms to dla tego łącza normalne")
+		t.Error("90 ms is normal for this link")
 	}
 }
 
@@ -107,7 +107,7 @@ func TestVerdictNeverBlamesWithoutReason(t *testing.T) {
 	once := series(0, 3, good())
 	once[1].DNS = lost
 	if state := base.Now(once, Route{Link: record.WiFi}); state.Culprit != Fine {
-		t.Errorf("jedna zgubiona odpowiedź to jeszcze nie awaria: %q", state.Culprit)
+		t.Errorf("one lost answer isn't an outage yet: %q", state.Culprit)
 	}
 	if verdict := fine.Verdict(Context{}); verdict.Unknown == "" || slices.ContainsFunc(verdict.Causes, func(cause diagnose.Cause) bool { return cause.Strength == "strong" }) {
 		t.Errorf("%+v", verdict)
@@ -125,7 +125,7 @@ func TestVerdictNeverBlamesWithoutReason(t *testing.T) {
 
 func TestTallyCountsPortsOnce(t *testing.T) {
 	list := []socket{{1, 50000, false}, {1, 50000, false}, {1, 443, false}, {2, 50001, true}, {0, 50002, false}}
-	got := tally(list, 49152, 65535, map[uint32]string{1: "chrome.exe", 2: "gra.exe"})
+	got := tally(list, 49152, 65535, map[uint32]string{1: "chrome.exe", 2: "game.exe"})
 	if got.Used != 2 || got.Limit != 16384 || got.Programs[0] != (Program{"chrome.exe", 3, 0}) || len(got.Programs) != 3 {
 		t.Errorf("%+v", got)
 	}
@@ -140,14 +140,14 @@ func TestOwnConnectionIsCounted(t *testing.T) {
 	list, _, _, err := sockets()
 	port := uint16(listener.Addr().(*net.TCPAddr).Port)
 	if err != nil || !slices.ContainsFunc(list, func(one socket) bool { return one.port == port && !one.udp }) {
-		t.Errorf("nie widać portu %d wśród %d połączeń: %v", port, len(list), err)
+		t.Errorf("port %d isn't visible among %d connections: %v", port, len(list), err)
 	}
 }
 
 func TestPingThisComputer(t *testing.T) {
 	elapsed, err := ping(netip.AddrFrom4([4]byte{127, 0, 0, 1}), time.Second)
 	if err != nil || elapsed > time.Second {
-		t.Skip("tu nie wolno pingować: ", err)
+		t.Skip("pinging isn't allowed here: ", err)
 	}
 	t.Log(elapsed)
 }
@@ -156,7 +156,7 @@ func TestProbeAlwaysAnswers(t *testing.T) {
 	result, found := (&Prober{}).Probe(time.Now())
 	t.Logf("%+v %+v", result, found)
 	if result.Time == 0 {
-		t.Error("brak czasu")
+		t.Error("no time")
 	}
 	_, _ = Count(nil)
 }

@@ -8,7 +8,7 @@ import (
 func TestTextOnAFreshAccount(t *testing.T) {
 	const path = `SOFTWARE\BlackboxTest\Fresh`
 	if err := SetUserText(path, "a", ""); err != nil {
-		t.Fatal("usuwanie of klucza, którego nie ma:", err)
+		t.Fatal("removing from a key that doesn't exist: ", err)
 	}
 	if err := SetUserText(path, "a", "zażółć"); err != nil {
 		t.Fatal(err)

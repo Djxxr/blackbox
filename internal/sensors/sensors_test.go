@@ -54,7 +54,7 @@ func TestLibreHardwareMonitorIsUnderstood(t *testing.T) {
 	}
 	for _, name := range []string{"Critical Temperature", "Voltage #9", "Core #1", "CPU Total", "GPU Core"} {
 		if reading, ok := find(got, name); ok {
-			t.Errorf("tego miało nie być: %+v", reading)
+			t.Errorf("this shouldn't be here: %+v", reading)
 		}
 	}
 }
@@ -75,7 +75,7 @@ func TestAStrangeAnswerIsNotASensor(t *testing.T) {
 		server.Close()
 	}
 	if elsewhere {
-		t.Error("przekierowanie wyprowadziło pytanie pod inny adres")
+		t.Error("a redirect led the question to another address")
 	}
 }
 
@@ -95,7 +95,7 @@ func hwinfoSample(at time.Time) []byte {
 		kind, device uint32
 		name, unit   string
 		value        float64
-	}{{1, 0, "CPU (Tctl/Tdie)", "\xb0F", 140}, {2, 1, "+12V", "V", 11.9}, {2, 9, "obce", "V", 1}} {
+	}{{1, 0, "CPU (Tctl/Tdie)", "\xb0F", 140}, {2, 1, "+12V", "V", 11.9}, {2, 9, "foreign", "V", 1}} {
 		at := data[hwinfoHeader+2*device+i*reading:]
 		order.PutUint32(at, row.kind)
 		order.PutUint32(at[4:], row.device)
@@ -114,7 +114,7 @@ func TestHwinfoIsUnderstood(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	if old := parseHwinfo(hwinfoSample(now.Add(-time.Hour)), now); old != nil {
-		t.Error("stare liczby nie opisują teraźniejszości")
+		t.Error("old numbers don't describe the present")
 	}
 }
 
@@ -138,7 +138,7 @@ func TestIDSurvivesTheRecording(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	if _, ok := Parse("chrome.exe"); ok {
-		t.Error("to nie jest czujnik")
+		t.Error("this isn't a sensor")
 	}
 }
 
@@ -174,7 +174,7 @@ func TestSharedMemoryIsReadOnlyWhenWhole(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	if _, ok := decodeShared(memory, now.Add(time.Hour)); ok {
-		t.Error("service stopped, więc liczby są nieaktualne")
+		t.Error("the service stopped, so the numbers are out of date")
 	}
 	for _, change := range []func([]byte){
 		func(m []byte) { m[8]++ }, func(m []byte) { m[4] = 9 }, func(m []byte) { m[0] = 'X' },
@@ -183,10 +183,10 @@ func TestSharedMemoryIsReadOnlyWhenWhole(t *testing.T) {
 		damaged := slices.Clone(memory)
 		change(damaged)
 		if _, ok := decodeShared(damaged, now); ok {
-			t.Error("uszkodzona pamięć nie może udawać czujników")
+			t.Error("damaged memory can't pretend to be sensors")
 		}
 	}
 	if err := want.Encode(make([]byte, 40), now); err == nil {
-		t.Error("content musi się zmieścić")
+		t.Error("the content has to fit")
 	}
 }

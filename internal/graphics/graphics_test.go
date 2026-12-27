@@ -81,7 +81,7 @@ func TestTheUserCanChooseTheCard(t *testing.T) {
 	if got := Names(); got[0] != "Radeon" || len(got) != 2 {
 		t.Fatal(got)
 	}
-	Use("wyjęta karta")
+	Use("removed card")
 	if Names()[0] != "RTX" {
 		t.Fatal(Names())
 	}

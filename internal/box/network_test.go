@@ -33,7 +33,7 @@ func TestNetworkBlamesOwnDownload(t *testing.T) {
 		t.Errorf("%+v", fall)
 	}
 	if result.On || result.Verdict.Title != "" {
-		t.Error("wyłączone sprawdzanie nie może niczego orzekać")
+		t.Error("checks that are off can't decide anything")
 	}
 	if result.Measured < 45*60_000 {
 		t.Error(result.Measured)
@@ -42,6 +42,6 @@ func TestNetworkBlamesOwnDownload(t *testing.T) {
 
 func TestNetworkIsOffUntilChosen(t *testing.T) {
 	if opened(t).settings.Get().Network {
-		t.Error("sprawdzanie sieci wysyła dane, więc nie może działać bez zgody")
+		t.Error("network checks send data, so they can't run without approval")
 	}
 }

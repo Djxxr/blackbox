@@ -20,7 +20,7 @@ func TestEffectNeedsEnoughOnBothSides(t *testing.T) {
 	}
 	fill(at.Add(-time.Hour), at, 600, 2000)
 	if _, _, ready, err := box.Effect(at); ready || err != nil {
-		t.Error("po zmianie nie ma jeszcze czego porównać", err)
+		t.Error("after a change there is nothing to compare yet", err)
 	}
 	fill(at.Add(time.Second), at.Add(50*time.Minute), 400, 0)
 	before, after, ready, err := box.Effect(at)

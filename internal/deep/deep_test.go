@@ -59,11 +59,11 @@ func TestDumpWithoutTrustworthyListNamesNobody(t *testing.T) {
 		t.Fatalf("%+v %v", dump, err)
 	}
 	if dump, _ := parseDump("a.dmp", fakeDump(0x133, [4]uint64{1, 0xfffff80001000010}, 0xa8, names)); dump.Module != "" {
-		t.Fatal("ten kod nie podaje adresu błędu")
+		t.Fatal("this code gives no address of the error")
 	}
 	for _, junk := range [][]byte{nil, []byte("PAGEDU64"), make([]byte, atTriage)} {
 		if _, err := parseDump("a.dmp", junk); err == nil {
-			t.Fatal("przyjęto śmieci")
+			t.Fatal("garbage was accepted")
 		}
 	}
 }

@@ -13,7 +13,7 @@ func pretend(t *testing.T, admin bool) map[string]string {
 	usual := catalog
 	catalog = func() []tweak {
 		one := func(id string, admin bool) tweak {
-			return tweak{Item: Item{ID: id, Title: "Ustawienie " + id, Options: onOff("On", "Off"), Admin: admin}, exact: id == "b",
+			return tweak{Item: Item{ID: id, Title: "Setting " + id, Options: onOff("On", "Off"), Admin: admin}, exact: id == "b",
 				read: func() (string, error) {
 					if state[id] == "" {
 						return "", errors.New("none")
@@ -70,7 +70,7 @@ func TestUndoRestoresExactValueAfterRestart(t *testing.T) {
 		t.Errorf("%+v", history)
 	}
 	if manager.Undo([]string{history[0].ID}) == nil {
-		t.Error("tej samej zmiany nie da się cofnąć dwa times")
+		t.Error("the same change can't be undone twice")
 	}
 }
 
@@ -101,13 +101,13 @@ func TestAdminChangesGoThroughElevation(t *testing.T) {
 	if state["a"] != "off" || state["b"] != "on" || len(manager.History()) != 2 {
 		t.Errorf("%v %+v", state, manager.History())
 	}
-	refused := errors.New("bez zgody")
+	refused := errors.New("without approval")
 	manager.Elevate = func(...string) error { return refused }
 	if err := manager.Apply([]Change{{"b", "off"}}); !errors.Is(err, refused) || len(manager.History()) != 2 {
-		t.Errorf("odmowa nie jest zmianą: %v", err)
+		t.Errorf("a refusal isn't a change: %v", err)
 	}
 	if err := manager.Undo([]string{manager.History()[0].ID}); !errors.Is(err, refused) || !manager.History()[0].Undone.IsZero() {
-		t.Errorf("odmowa przy cofaniu zostawia zmianę do cofnięcia: %v", err)
+		t.Errorf("a refused undo leaves the change to be undone: %v", err)
 	}
 }
 
@@ -136,7 +136,7 @@ func TestCheckPutsStabilityFirst(t *testing.T) {
 		}
 	}
 	if find(findings, "refresh:2") != nil || find(findings, "restart") != nil {
-		t.Error("rada bez powodu")
+		t.Error("advice without a reason")
 	}
 }
 
@@ -199,14 +199,14 @@ func TestFreshSystem(t *testing.T) {
 			t.Errorf("%+v: %+v", one, got)
 		}
 	}
-	facts := Facts{Broken: []Device{{Name: "Ethernet Controller", NoDriver: true, Code: 28}, {Name: "Kamera", Code: 10}}, Updated: time.Now().Add(-60 * 24 * time.Hour)}
-	if got := find(facts, "nodriver"); !strings.Contains(got.Title, "Ethernet") || strings.Contains(got.Title, "Kamera") {
+	facts := Facts{Broken: []Device{{Name: "Ethernet Controller", NoDriver: true, Code: 28}, {Name: "Camera", Code: 10}}, Updated: time.Now().Add(-60 * 24 * time.Hour)}
+	if got := find(facts, "nodriver"); !strings.Contains(got.Title, "Ethernet") || strings.Contains(got.Title, "Camera") {
 		t.Error(got)
 	}
-	if got := find(facts, "broken"); !strings.Contains(got.Title, "Kamera (code 10)") {
+	if got := find(facts, "broken"); !strings.Contains(got.Title, "Camera (code 10)") {
 		t.Error(got)
 	}
 	if find(facts, "updates").Tone != Advice || find(Facts{}, "updates").ID != "" {
-		t.Error("updates: bez danych nie wolno nic mówić")
+		t.Error("updates: nothing can be said without data")
 	}
 }

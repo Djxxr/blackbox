@@ -12,11 +12,11 @@ func TestEverySettingCanBeChangedAndRestored(t *testing.T) {
 	for _, tweak := range catalog() {
 		before, err := tweak.read()
 		if err != nil {
-			t.Logf("%s: nie ma na tym komputerze (%v)", tweak.ID, err)
+			t.Logf("%s: not on this computer (%v)", tweak.ID, err)
 			continue
 		}
 		if !strings.HasPrefix(before, raw) && !tweak.accepts(before) {
-			t.Errorf("%s: wartości %q nie ma na liście", tweak.ID, before)
+			t.Errorf("%s: the value %q isn't on the list", tweak.ID, before)
 		}
 		for _, option := range tweak.Options {
 			if option.Value == before {
@@ -27,14 +27,14 @@ func TestEverySettingCanBeChangedAndRestored(t *testing.T) {
 				continue
 			}
 			if now, _ := tweak.read(); now != option.Value {
-				t.Errorf("%s: po zapisie %s jest %s", tweak.ID, option.Value, now)
+				t.Errorf("%s: after writing %s there is %s", tweak.ID, option.Value, now)
 			}
 		}
 		if err := tweak.write(before); err != nil {
 			t.Logf("%s: %v", tweak.ID, err)
 		}
 		if now, _ := tweak.read(); now != before {
-			t.Errorf("%s: zamiast %s wróciło %s", tweak.ID, before, now)
+			t.Errorf("%s: instead of %s, %s came back", tweak.ID, before, now)
 		}
 		t.Logf("%s: %s", tweak.ID, before)
 	}
@@ -46,10 +46,10 @@ func TestUsualValueLeavesNoTrace(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := entry.set(1, false); err != nil || entry.get() != 1 || entry.exists() {
-		t.Error("zwykła wartość nie powinna zostawać w rejestrze", err)
+		t.Error("an ordinary value shouldn't stay in the registry", err)
 	}
 	if err := entry.set(1, true); err != nil || !entry.exists() {
-		t.Error("tę wartość trzeba zapisać wprost", err)
+		t.Error("this value has to be written explicitly", err)
 	}
 	winreg.DeleteValue(winreg.User, `Software\BlackboxTest`, "Value")
 }
@@ -74,7 +74,7 @@ func TestOtherGraphicsSettingsSurvive(t *testing.T) {
 func TestGatherSurvives(t *testing.T) {
 	facts := Gather()
 	if facts.Uptime <= 0 {
-		t.Error("brak czasu since startu")
+		t.Error("no time since boot")
 	}
 	t.Logf("%+v", facts)
 }

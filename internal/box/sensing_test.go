@@ -36,7 +36,7 @@ func TestSensorHistoryAndHeat(t *testing.T) {
 		if err := box.samples.Append(record.Sample{Time: at.UnixMilli(), CPU: 200}); err != nil {
 			t.Fatal(err)
 		}
-		if err := box.samples.AppendSensors(at.UnixMilli(), []record.Value{{ID: "temperature|cpu|Ryzen|Tctl", Value: degrees}, {ID: "cudzy wpis", Value: 1}}); err != nil {
+		if err := box.samples.AppendSensors(at.UnixMilli(), []record.Value{{ID: "temperature|cpu|Ryzen|Tctl", Value: degrees}, {ID: "foreign entry", Value: 1}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -59,15 +59,15 @@ func TestAlertsAreRareAndObeySettings(t *testing.T) {
 	var got []Alert
 	box.Notify = func(alert Alert) { got = append(got, alert) }
 	now := time.Now()
-	old := []events.Event{{Time: now.Add(-48 * time.Hour), Type: events.BlueScreen, Title: "stary"}}
-	fresh := append(old, events.Event{Time: now.Add(-time.Hour), Type: events.BlueScreen, Title: "nowy"}, events.Event{Time: now.Add(-time.Minute), Type: events.AppCrash, Title: "crash"})
+	old := []events.Event{{Time: now.Add(-48 * time.Hour), Type: events.BlueScreen, Title: "old"}}
+	fresh := append(old, events.Event{Time: now.Add(-time.Hour), Type: events.BlueScreen, Title: "new"}, events.Event{Time: now.Add(-time.Minute), Type: events.AppCrash, Title: "crash"})
 	box.announce(nil, fresh, now) // the first reading of the log
 	box.announce(fresh, fresh, now)
 	if len(got) != 0 {
 		t.Fatalf("%+v", got)
 	}
 	box.announce(old, fresh, now)
-	if len(got) != 1 || got[0].Title != "nowy" || !got[0].Serious {
+	if len(got) != 1 || got[0].Title != "new" || !got[0].Serious {
 		t.Fatalf("%+v", got)
 	}
 	choices := box.settings.Get()
@@ -91,10 +91,10 @@ func TestSlowdownNeedsMeasurements(t *testing.T) {
 	}
 	now := time.Now()
 	for i := range 40 {
-		box.samples.Append(record.Sample{Time: now.Add(time.Duration(i-40) * 2 * time.Second).UnixMilli(), CPU: 990, GPU: record.NoGPU, Procs: []record.Proc{{Name: "kompilator", CPU: 900}}})
+		box.samples.Append(record.Sample{Time: now.Add(time.Duration(i-40) * 2 * time.Second).UnixMilli(), CPU: 990, GPU: record.NoGPU, Procs: []record.Proc{{Name: "compiler", CPU: 900}}})
 	}
 	verdict, err = box.Slowdown()
-	if err != nil || verdict.State != "slow" || len(verdict.Culprits) != 1 || verdict.Culprits[0].Name != "kompilator" {
+	if err != nil || verdict.State != "slow" || len(verdict.Culprits) != 1 || verdict.Culprits[0].Name != "compiler" {
 		t.Fatalf("%+v %v", verdict, err)
 	}
 }

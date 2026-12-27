@@ -14,12 +14,12 @@ func settle(t *testing.T, manager *Manager) State {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatal("czynność się nie skończyła")
+	t.Fatal("the action didn't end")
 	return State{}
 }
 
 func TestDeclinedConsentIsNotAnError(t *testing.T) {
-	declined := errors.New("odmowa")
+	declined := errors.New("refused")
 	var asked []string
 	manager := &Manager{Declined: declined, Elevate: func(arguments ...string) error {
 		asked = append(asked, arguments...)
@@ -38,7 +38,7 @@ func TestDeclinedConsentIsNotAnError(t *testing.T) {
 
 func TestOneActionAtATime(t *testing.T) {
 	wait := make(chan struct{})
-	manager := &Manager{Elevate: func(...string) error { <-wait; return errors.New("koniec") }}
+	manager := &Manager{Elevate: func(...string) error { <-wait; return errors.New("end") }}
 	if err := manager.Retry(); err != nil {
 		t.Fatal(err)
 	}

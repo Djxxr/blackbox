@@ -30,14 +30,14 @@ func launch(t *testing.T) (*exec.Cmd, meter.Group) {
 			}
 		}
 	}
-	t.Fatal("programu nie ma na liście")
+	t.Fatal("the program isn't on the list")
 	return nil, meter.Group{}
 }
 
 func TestForceEndsProgram(t *testing.T) {
 	_, group := launch(t)
 	if !alive(group.IDs[0]) {
-		t.Fatal("działa, a uznany za zamknięty")
+		t.Fatal("running, but considered closed")
 	}
 	if left, err := End(group, true); left != 0 || err != nil {
 		t.Errorf("%d %v", left, err)
@@ -48,10 +48,10 @@ func TestReusedNumberIsAnotherProgram(t *testing.T) {
 	_, group := launch(t)
 	stranger := meter.ID{PID: group.IDs[0].PID, Start: group.IDs[0].Start + 1}
 	if alive(stranger) || kill(stranger) == nil {
-		t.Error("zamknąłby obcy program")
+		t.Error("it would close someone else's program")
 	}
 	if !alive(group.IDs[0]) {
-		t.Error("obcy program zginął")
+		t.Error("someone else's program was killed")
 	}
 }
 

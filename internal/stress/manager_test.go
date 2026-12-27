@@ -82,7 +82,7 @@ func wait(t *testing.T, b *bench) Result {
 	case result := <-b.finished:
 		return result
 	case <-time.After(60 * time.Second):
-		t.Fatal("test się nie skończył")
+		t.Fatal("the test didn't end")
 		return Result{}
 	}
 }
@@ -147,13 +147,13 @@ func TestStopIsQuickAndNotAFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	if manager.Start([]Part{CPU}, 10) == nil {
-		t.Error("dwa testy naraz")
+		t.Error("two tests at once")
 	}
 	time.Sleep(2 * time.Second)
 	started := time.Now()
 	manager.Stop()
 	if took := time.Since(started); took > 4*time.Second {
-		t.Errorf("przerwanie trwało %v", took)
+		t.Errorf("stopping took %v", took)
 	}
 	if results := manager.Status().Results; len(results) != 1 || results[0].Outcome != Stopped {
 		t.Errorf("%+v", results)
@@ -170,9 +170,9 @@ func TestCrashIsRecognizedAfterRestart(t *testing.T) {
 		already Outcome
 		want    Outcome
 	}{
-		"the computer went down":    {pulse.Add(time.Minute), "", Crashed},
-		"zamknięto tylko Blackboxa": {pulse.Add(-time.Hour), "", Interrupted},
-		"test już się skończył":     {pulse.Add(time.Minute), Passed, Passed},
+		"the computer went down": {pulse.Add(time.Minute), "", Crashed},
+		"only Blackbox closed":   {pulse.Add(-time.Hour), "", Interrupted},
+		"the test had ended":     {pulse.Add(time.Minute), Passed, Passed},
 	} {
 		directory := t.TempDir()
 		left.Outcome = test.already
@@ -192,7 +192,7 @@ func TestCrashIsRecognizedAfterRestart(t *testing.T) {
 			t.Errorf("%+v", verdict)
 		}
 		if again, _ := Open(directory, b.system()); again.Status().Current != nil || len(again.Status().Results) != 1 {
-			t.Error("ten sam wynik nie może pojawić się dwa times")
+			t.Error("the same result can't appear twice")
 		}
 	}
 }
@@ -204,7 +204,7 @@ func TestClosedWindowMeansGPUWasNotTested(t *testing.T) {
 	<-manager.done
 	result := manager.Status().Results[0]
 	if result.Outcome == Passed || len(result.Notes) == 0 {
-		t.Errorf("niesprawdzone GPU nie może wyjść jako sprawne: %+v", result)
+		t.Errorf("an unchecked GPU can't come out as healthy: %+v", result)
 	}
 }
 
@@ -231,7 +231,7 @@ func TestPlanFillsTheTime(t *testing.T) {
 		}
 	}
 	if _, err := Plan(nil, 10); err == nil {
-		t.Error("pusty test")
+		t.Error("an empty test")
 	}
 	if _, err := Plan([]Part{"disk"}, 10); err == nil {
 		t.Error("unknown part")
@@ -243,11 +243,11 @@ func TestMemoryCheckSeesOneChangedBit(t *testing.T) {
 	fill(part, 5000, 77)
 	part[400] ^= 1 << 13
 	if turn(part, 5000, 77) != 1 {
-		t.Error("błąd przepadł")
+		t.Error("the error was lost")
 	}
 	part[7] ^= 1
 	if last(part, 5000, 77) != 1 {
-		t.Error("błąd przepadł przy odwróconych bitach")
+		t.Error("the error was lost with flipped bits")
 	}
 }
 

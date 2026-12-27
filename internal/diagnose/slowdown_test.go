@@ -11,13 +11,13 @@ import (
 )
 
 func calm() Load {
-	return Load{Samples: 60, CPU: 100, Mem: 400, Disk: 20, GPU: 30, Front: "gra.exe", Procs: []record.Proc{
-		{Name: "gra.exe", CPU: 60, Mem: 6000, Disk: 100}, {Name: "chrome.exe", CPU: 30, Mem: 9000, Disk: 5000},
+	return Load{Samples: 60, CPU: 100, Mem: 400, Disk: 20, GPU: 30, Front: "game.exe", Procs: []record.Proc{
+		{Name: "game.exe", CPU: 60, Mem: 6000, Disk: 100}, {Name: "chrome.exe", CPU: 30, Mem: 9000, Disk: 5000},
 	}}
 }
 
 var week = Usual{Known: true, CPU: 90, Mem: 420, Disk: 10, Procs: map[string]record.Proc{
-	"gra.exe": {Name: "gra.exe", CPU: 50, Mem: 5800}, "chrome.exe": {Name: "chrome.exe", CPU: 20, Mem: 2000, Disk: 40},
+	"game.exe": {Name: "game.exe", CPU: 50, Mem: 5800}, "chrome.exe": {Name: "chrome.exe", CPU: 20, Mem: 2000, Disk: 40},
 }}
 
 func TestTheBottleneckIsNamed(t *testing.T) {
@@ -93,7 +93,7 @@ func TestSensorsBeforeAShutdown(t *testing.T) {
 	issue = only(t, Evidence{Windows: true, Events: []events.Event{powerLossAt(evening)}, Before: measured(reading)})
 	for _, cause := range issue.Causes {
 		if cause.Text == "Power supply" {
-			t.Error("poprawne napięcie nie jest poszlaką")
+			t.Error("a correct voltage isn't a lead")
 		}
 	}
 }

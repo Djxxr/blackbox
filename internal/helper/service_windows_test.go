@@ -11,7 +11,7 @@ import (
 // Real shared memory and a real lack of the driver. The service then has to say what is wrong.
 func TestPublishingWithoutDriver(t *testing.T) {
 	if driverVersion() != "" {
-		t.Skip("na tym komputerze jest sterownik")
+		t.Skip("this computer has the driver")
 	}
 	stop, done := make(chan struct{}), make(chan error)
 	go func() { done <- publish("test", stop) }()
@@ -31,7 +31,7 @@ func TestPublishingWithoutDriver(t *testing.T) {
 		t.Errorf("%+v", shared)
 	}
 	if definition.Remembered(guardValue) != "" {
-		t.Error("bez odczytu nie ma czego pilnować")
+		t.Error("without a reading there is nothing to watch")
 	}
 	t.Logf("%+v %+v", shared, Identify())
 }
@@ -39,16 +39,16 @@ func TestPublishingWithoutDriver(t *testing.T) {
 // The full way of the service. It changes the system, so it runs only on clear request, e.g. in Wine.
 func TestServiceLifecycle(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SERVICE") == "" {
-		t.Skip("ustaw BLACKBOX_TEST_SERVICE=1")
+		t.Skip("set BLACKBOX_TEST_SERVICE=1")
 	}
-	definition.Remember(guardValue, "wcześniej")
+	definition.Remember(guardValue, "earlier")
 	if definition.Remembered(guardValue) == "" {
-		t.Fatal("wpis nie przetrwał")
+		t.Fatal("the entry didn't survive")
 	}
 	definition.Forget(guardValue)
 	t.Log(definition.Install(), Status(definition.Status())) // the test file can't be a service, so only the start itself will fail
 	if Status(definition.Status()) == Missing {
-		t.Error("usługi nie ma na liście")
+		t.Error("the service isn't on the list")
 	}
 	if err := definition.Remove(); err != nil {
 		t.Error(err)

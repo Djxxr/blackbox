@@ -64,7 +64,7 @@ func (b *bench) Release() error {
 	b.bios = true
 	return nil
 }
-func (b *bench) Memory() []byte { return []byte("stan") }
+func (b *bench) Memory() []byte { return []byte("state") }
 
 func (b *bench) physics() {
 	for id, duty := range b.duty {
@@ -91,7 +91,7 @@ type watchman struct {
 
 func (w *watchman) Beat() error {
 	if w.dead {
-		return errors.New("nie żyje")
+		return errors.New("dead")
 	}
 	w.beats++
 	return nil
@@ -103,8 +103,8 @@ func begin(t *testing.T) (*bench, *Controller, *watchman, func(seconds int)) {
 	board, guard := newBench(), &watchman{}
 	c := NewController(board, Config{Profile: Normal})
 	c.Guard = func(memory []byte) (Guarding, error) {
-		if string(memory) != "stan" || board.writes > 0 && !board.bios {
-			t.Error("strażnik wystartował po pierwszym zapisie")
+		if string(memory) != "state" || board.writes > 0 && !board.bios {
+			t.Error("the guard started after the first write")
 		}
 		return guard, nil
 	}
@@ -141,10 +141,10 @@ func TestNothingIsWrittenBeforeEnable(t *testing.T) {
 	board.temps["cpu"] = 99
 	run(100)
 	if c.Find("t:cpu") == nil || c.Calibrate("t:cpu") == nil {
-		t.Error("ruszyło bez włączenia")
+		t.Error("it started without being enabled")
 	}
 	if board.writes != 0 {
-		t.Error("zapis bez zgody")
+		t.Error("a write without approval")
 	}
 }
 
@@ -161,17 +161,17 @@ func TestLimitsHoldInEveryProfile(t *testing.T) {
 		board.temps["cpu"] = degrees
 		run(20)
 		if board.duty["t:pump"] < PumpFloor {
-			t.Fatalf("pompa %v%% przy %v°C", board.duty["t:pump"], degrees)
+			t.Fatalf("pump %v%% at %v°C", board.duty["t:pump"], degrees)
 		}
 		if board.duty["t:cpu"] < CPUFloor {
-			t.Fatalf("CPU %v%% przy %v°C", board.duty["t:cpu"], degrees)
+			t.Fatalf("CPU %v%% at %v°C", board.duty["t:cpu"], degrees)
 		}
 		if floor := Floor(degrees); board.duty["t:cpu"] < floor-8 {
-			t.Fatalf("za wolno: %v%% przy %v°C, minimum %v", board.duty["t:cpu"], degrees, floor)
+			t.Fatalf("too slow: %v%% at %v°C, minimum %v", board.duty["t:cpu"], degrees, floor)
 		}
 	}
 	if board.duty["t:case"] != 100 {
-		t.Error("gorąco, a obudowa nie na pełnej")
+		t.Error("hot, and the case fan isn't at full speed")
 	}
 }
 
@@ -193,32 +193,32 @@ func TestLostSensorMeansFullSpeed(t *testing.T) {
 	delete(board.temps, "gpu")
 	run(1)
 	if board.duty["t:case"] != 100 {
-		t.Error("wentylator bez czujnika zwolnił", board.duty)
+		t.Error("a fan without a sensor slowed down", board.duty)
 	}
 	if board.duty["t:cpu"] == 100 {
-		t.Error("czujnik GPU nie dotyczy wentylatora CPU")
+		t.Error("the GPU sensor doesn't concern the CPU fan")
 	}
 	board.temps["gpu"] = math.NaN()
 	run(1)
 	if board.duty["t:case"] != 100 {
-		t.Error("NaN przeszedł jako temperatura")
+		t.Error("NaN passed as a temperature")
 	}
 	board.temps["gpu"] = 35
 	run(60)
 	if board.duty["t:case"] > 70 {
-		t.Error("po powrocie czujnika dalej wyje", board.duty)
+		t.Error("still howling after the sensor came back", board.duty)
 	}
 }
 
 func TestEveryFailureEndsInBIOS(t *testing.T) {
 	for name, fail := range map[string]func(*bench, *Controller, *watchman){
-		"płyta milczy":    func(b *bench, _ *Controller, _ *watchman) { b.broken = errors.New("silence") },
-		"błąd programu":   func(b *bench, _ *Controller, _ *watchman) { b.boom = true },
-		"martwy strażnik": func(_ *bench, _ *Controller, w *watchman) { w.dead = true },
-		"inny program":    func(b *bench, _ *Controller, _ *watchman) { b.foreign = true },
-		"zamknięcie":      func(_ *bench, c *Controller, _ *watchman) { c.Close() },
-		"uśpienie":        func(_ *bench, c *Controller, _ *watchman) { c.Sleep() },
-		"użytkownik wyłącza": func(_ *bench, c *Controller, _ *watchman) {
+		"silent board":    func(b *bench, _ *Controller, _ *watchman) { b.broken = errors.New("silence") },
+		"program error":   func(b *bench, _ *Controller, _ *watchman) { b.boom = true },
+		"dead guard":      func(_ *bench, _ *Controller, w *watchman) { w.dead = true },
+		"another program": func(b *bench, _ *Controller, _ *watchman) { b.foreign = true },
+		"closing":         func(_ *bench, c *Controller, _ *watchman) { c.Close() },
+		"sleep":           func(_ *bench, c *Controller, _ *watchman) { c.Sleep() },
+		"user turns it off": func(_ *bench, c *Controller, _ *watchman) {
 			config := c.State().Config
 			config.On = false
 			c.Configure(config)
@@ -228,21 +228,21 @@ func TestEveryFailureEndsInBIOS(t *testing.T) {
 		enable(t, c, nil)
 		run(20)
 		if board.bios {
-			t.Fatal("nie przejęło sterowania")
+			t.Fatal("control wasn't taken")
 		}
 		fail(board, c, guard)
 		run(12)
 		if !board.bios {
-			t.Error(name, "sterowanie zostało w programie")
+			t.Error(name, "control stayed in the program")
 		}
 		if !guard.closed {
-			t.Error(name, "strażnik został sam")
+			t.Error(name, "the guard was left alone")
 		}
 		writes := board.writes
 		board.broken, board.boom, board.foreign = nil, false, false
 		run(20)
 		if board.writes != writes {
-			t.Error(name, "program sam wrócił do sterowania")
+			t.Error(name, "the program went back to controlling by itself")
 		}
 	}
 }
@@ -254,12 +254,12 @@ func TestSleepAndWake(t *testing.T) {
 	c.Sleep()
 	run(3)
 	if !board.bios || c.State().Phase != Asleep {
-		t.Fatal("usnęło ze sterowaniem")
+		t.Fatal("fell asleep while in control")
 	}
 	c.Wake()
 	run(2)
 	if board.bios || c.State().Phase != Driving {
-		t.Error("nie wróciło po wybudzeniu")
+		t.Error("didn't come back after waking up")
 	}
 }
 
@@ -267,12 +267,12 @@ func TestFailedReleaseLeavesTheGuard(t *testing.T) {
 	board, c, guard, run := begin(t)
 	enable(t, c, nil)
 	run(5)
-	board.noRelese = errors.New("nie da się")
+	board.noRelese = errors.New("impossible")
 	c.Close()
 	beats := guard.beats
 	run(10)
 	if guard.closed || guard.beats != beats {
-		t.Error("strażnik ma zostać and usłyszeć ciszę")
+		t.Error("the guard has to stay and hear the silence")
 	}
 }
 
@@ -302,7 +302,7 @@ func TestCalibration(t *testing.T) {
 	for range 200 {
 		run(1)
 		if board.duty["t:cpu"] < CPUFloor || board.duty["t:pump"] < PumpFloor {
-			t.Fatal("kalibracja jednego ruszyła inne")
+			t.Fatal("calibrating one moved others")
 		}
 		if c.State().Job == nil {
 			break
@@ -319,7 +319,7 @@ func TestCalibration(t *testing.T) {
 	for range 200 {
 		run(1)
 		if board.duty["t:pump"] < PumpFloor {
-			t.Fatal("pompa zeszła poniżej minimum", board.duty["t:pump"])
+			t.Fatal("the pump went below its minimum", board.duty["t:pump"])
 		}
 	}
 	if pump := c.State().Config.Fans[2].Calibration; pump == nil || pump.Stall != 0 || pump.Start != 0 {
@@ -343,11 +343,11 @@ func TestFindEndsByItself(t *testing.T) {
 	c.Find("t:case")
 	run(2)
 	if board.duty["t:case"] == before {
-		t.Error("nic nie słychać")
+		t.Error("nothing can be heard")
 	}
 	run(60)
 	if state := c.State(); state.Job != nil || math.Abs(board.duty["t:case"]-before) > 3 {
-		t.Error("nie wróciło do krzywej", board.duty, before)
+		t.Error("didn't go back to the curve", board.duty, before)
 	}
 }
 
@@ -362,7 +362,7 @@ func TestSpeedDoesNotJump(t *testing.T) {
 		speed := engine.Next(fan, Normal, map[string]float64{"cpu": degrees}, at)
 		if i > 60 {
 			if math.Abs(speed-last) > rampUp {
-				t.Fatalf("skok of %v na %v", last, speed)
+				t.Fatalf("a jump from %v to %v", last, speed)
 			}
 			if next := int(math.Copysign(1, speed-last)); math.Abs(speed-last) > 1 && next != direction {
 				turns, direction = turns+1, next
@@ -371,30 +371,30 @@ func TestSpeedDoesNotJump(t *testing.T) {
 		last = speed
 	}
 	if turns > 40 {
-		t.Errorf("in godzinę zmienił kierunek %d times", turns)
+		t.Errorf("changed direction %d times in an hour", turns)
 	}
 }
 
 func TestConfigIsChecked(t *testing.T) {
 	good := func() Config {
-		return Config{Profile: Normal, Fans: []Fan{Fresh(Channel{ID: "ite:0", Name: "CPU", Role: RoleCPU})}, Games: map[string]Profile{"gra.exe": Gaming}}
+		return Config{Profile: Normal, Fans: []Fan{Fresh(Channel{ID: "ite:0", Name: "CPU", Role: RoleCPU})}, Games: map[string]Profile{"game.exe": Gaming}}
 	}
 	if err := good().Check(); err != nil {
 		t.Fatal(err)
 	}
 	for name, spoil := range map[string]func(*Config){
-		"profil":       func(c *Config) { c.Profile = "turbo" },
-		"id":           func(c *Config) { c.Fans[0].ID = "../x" },
-		"dwa times":    func(c *Config) { c.Fans = append(c.Fans, c.Fans[0]) },
-		"rola":         func(c *Config) { c.Fans[0].Role = "x" },
-		"stop CPU":     func(c *Config) { c.Fans[0].MayStop = true },
-		"bez czujnika": func(c *Config) { c.Fans[0].Sources = nil },
-		"sensor":       func(c *Config) { c.Fans[0].Sources = []string{"C:\\x"} },
-		"opada":        func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, 80}, {60, 40}} },
-		"NaN":          func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, math.NaN()}, {60, 40}} },
-		"back":         func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{60, 20}, {30, 40}} },
-		"brak krzywej": func(c *Config) { delete(c.Fans[0].Curves, Gaming) },
-		"game":         func(c *Config) { c.Games = map[string]Profile{"a/b": Gaming} },
+		"profile":   func(c *Config) { c.Profile = "turbo" },
+		"id":        func(c *Config) { c.Fans[0].ID = "../x" },
+		"twice":     func(c *Config) { c.Fans = append(c.Fans, c.Fans[0]) },
+		"role":      func(c *Config) { c.Fans[0].Role = "x" },
+		"stop CPU":  func(c *Config) { c.Fans[0].MayStop = true },
+		"no sensor": func(c *Config) { c.Fans[0].Sources = nil },
+		"sensor":    func(c *Config) { c.Fans[0].Sources = []string{"C:\\x"} },
+		"falls":     func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, 80}, {60, 40}} },
+		"NaN":       func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, math.NaN()}, {60, 40}} },
+		"back":      func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{60, 20}, {30, 40}} },
+		"no curve":  func(c *Config) { delete(c.Fans[0].Curves, Gaming) },
+		"game":      func(c *Config) { c.Games = map[string]Profile{"a/b": Gaming} },
 	} {
 		config := good()
 		if spoil(&config); config.Check() == nil {
@@ -414,15 +414,15 @@ func TestConfigIsChecked(t *testing.T) {
 
 func TestGameProfileIsOnlyBorrowed(t *testing.T) {
 	_, c, _, run := begin(t)
-	enable(t, c, func(config *Config) { config.Games = map[string]Profile{"gra.exe": Gaming} })
-	c.Game("gra.exe")
+	enable(t, c, func(config *Config) { config.Games = map[string]Profile{"game.exe": Gaming} })
+	c.Game("game.exe")
 	run(1)
-	if state := c.State(); state.Profile != Gaming || state.Game != "gra.exe" {
+	if state := c.State(); state.Profile != Gaming || state.Game != "game.exe" {
 		t.Errorf("%+v", state.Profile)
 	}
 	c.gameEnds = time.Now().Add(-time.Second)
 	if c.State().Profile != Normal {
-		t.Error("profil gry został na zawsze")
+		t.Error("the game's profile stayed forever")
 	}
 }
 
@@ -441,12 +441,12 @@ func TestReplayCountsWhatIsHeard(t *testing.T) {
 	fan.Curves[Normal] = []Point{{0, 60}, {110, 60}}
 	flat := Replay(fan, Normal, samples)
 	if usual.Changes < 9 || usual.Changes > 13 || flat.Changes != 0 || math.Abs(flat.Average-60) > 0.5 || math.Abs(usual.Hours-2) > 0.1 {
-		t.Errorf("zwykła %+v, płaska %v %v", usual.Changes, flat.Changes, flat.Average)
+		t.Errorf("ordinary %+v, flat %v %v", usual.Changes, flat.Changes, flat.Average)
 	}
 	if len(usual.Line) > 2*lineDots {
-		t.Error("za dużo punktów na wykres")
+		t.Error("too many points for the chart")
 	}
 	if empty := Replay(fan, Normal, nil); empty.Line == nil || empty.Hours != 0 {
-		t.Error("brak nagrań to nie zero zmian")
+		t.Error("no recordings isn't zero changes")
 	}
 }

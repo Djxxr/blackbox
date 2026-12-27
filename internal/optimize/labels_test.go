@@ -35,7 +35,7 @@ func scanFake(t *testing.T, layout windowsLayout) *Storage {
 	storage := &Storage{labels: windowsLabels(layout)}
 	storage.run(t.Context(), strings.TrimRight(layout.root, `\/`))
 	if storage.State().Root == nil {
-		t.Fatal("brak skanu")
+		t.Fatal("no scan")
 	}
 	return storage
 }
@@ -52,7 +52,7 @@ func TestLabelsKnowWhoseItIs(t *testing.T) {
 		local + "NVIDIA": Data, local + "NVIDIA/DXCache": Cache, local + "NVIDIA/DXCache/a": Cache, local + "wsl/x": Data, local + "Programs/cursor": Program, local + "Microsoft/Windows": System,
 		local + "BraveSoftware/Brave-Browser/User Data/Default/Cache/Cache_Data": Cache, local + "BraveSoftware/Brave-Browser/User Data/Default/History": Data,
 		"SteamLibrary/steamapps": Hub, "SteamLibrary/steamapps/common/Rust": Program, "SteamLibrary/steamapps/shadercache": Cache, "SteamLibrary/steamapps/common/Rust/cache": Program,
-		"Stare/Cache_Data": Unknown, "Stare": Unknown, "Program Files/Gra/Code Cache": Program,
+		"Old/Cache_Data": Unknown, "Old": Unknown, "Program Files/Gra/Code Cache": Program,
 	} {
 		full := filepath.Join(layout.root, filepath.FromSlash(path))
 		var above Label
@@ -61,7 +61,7 @@ func TestLabelsKnowWhoseItIs(t *testing.T) {
 			above, _ = known.of(filepath.Join(layout.root, filepath.Join(steps[:i+1]...)), above)
 		}
 		if above.Kind != want {
-			t.Errorf("%s: %q, a miało być %q", full, above.Kind, want)
+			t.Errorf("%s: %q, should be %q", full, above.Kind, want)
 		}
 	}
 }
@@ -72,7 +72,7 @@ func TestWebCacheBelongsToItsProgram(t *testing.T) {
 		"Local/Packages/Claude_pzs8/LocalCache/Roaming/Claude/GPUCache": "Claude", "Local/Packages/SpotifyAB.SpotifyMusic_zp/LocalCache/Spotify/Browser/Default/Code Cache": "Spotify", "Local/Steam/htmlcache/Cache/Cache_Data": "Steam",
 	} {
 		if got := web(filepath.Join(string(filepath.Separator), filepath.FromSlash(path))); got.title != want {
-			t.Errorf("%s: %s, a miało być %s", path, got.title, want)
+			t.Errorf("%s: %s, should be %s", path, got.title, want)
 		}
 	}
 }
@@ -95,18 +95,18 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 	}
 	for kind, want := range map[Kind]int64{System: 110, Program: 130, Yours: 140, Cache: 315, Data: 120} {
 		if got := state.Kinds[kind] >> 20; got != want {
-			t.Errorf("%s: %d MB, a miało być %d", kind, got, want)
+			t.Errorf("%s: %d MB, should be %d", kind, got, want)
 		}
 	}
 
 	if state.Root.Free != state.Kinds[Cache] {
-		t.Error("według drzewa can be freed", state.Root.Free, "a według rodzajów", state.Kinds[Cache])
+		t.Error("can be freed by the tree", state.Root.Free, "and by the kinds", state.Kinds[Cache])
 	}
 	trashed := []string{}
 	refuse := false
 	bin := func(path string) error {
 		if refuse {
-			return errors.New("kosz odmówił")
+			return errors.New("the bin refused")
 		}
 		trashed = append(trashed, path)
 		return os.RemoveAll(path)
@@ -114,14 +114,14 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 	at := func(path string) string { return filepath.Join(layout.root, filepath.FromSlash(path)) }
 	for _, path := range []string{"Windows", "Windows/System32", "Windows/System32/duzy.dll", "Program Files", "Program Files/Gra", "Users/ja/AppData", "Users/ja/AppData/Local", "Users/ja"} {
 		if storage.Remove(at(path), bin) == nil {
-			t.Error("dało się usunąć", path)
+			t.Error("it could be deleted", path)
 		}
 	}
 	if len(trashed) != 0 {
 		t.Fatal(trashed)
 	}
 	if _, err := storage.Free([]string{"fivem", "../../Windows"}, func() map[string]bool { return nil }, bin); err == nil {
-		t.Error("przyjęto nieznany cache")
+		t.Error("an unknown cache was accepted")
 	}
 
 	// FiveM is running, so it stays. NVIDIA goes.
@@ -130,10 +130,10 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 		t.Fatalf("%+v %v", result, err)
 	}
 	if entries, err := os.ReadDir(at(local + "NVIDIA/DXCache")); err != nil || len(entries) != 0 {
-		t.Error("sam katalog miał zostać, pusty", entries, err)
+		t.Error("the folder itself should stay, empty", entries, err)
 	}
 	if _, err := os.Stat(at(local + "FiveM/FiveM.app/data/server-cache-priv/auta.rpf")); err != nil {
-		t.Error("ruszono cache działającego programu")
+		t.Error("the cache of a running program was touched")
 	}
 
 	// The bin refuses, so everything goes back to its place.
@@ -142,17 +142,17 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 		t.Errorf("%+v", result)
 	}
 	if _, err := os.Stat(at(local + "FiveM/FiveM.app/data/server-cache-priv/auta.rpf")); err != nil {
-		t.Error("po odmowie kosza plik nie wrócił")
+		t.Error("the file didn't come back after the bin refused")
 	}
 	if entries, _ := os.ReadDir(at(local + "FiveM/FiveM.app/data")); len(entries) != 3 {
-		t.Error("został śmieć", entries)
+		t.Error("garbage was left", entries)
 	}
 	after := storage.State()
 	if after.Root.Free>>20 != 185 {
-		t.Error("po zwolnieniu zostało do zwolnienia", after.Root.Free>>20)
+		t.Error("there is still something to free after freeing", after.Root.Free>>20)
 	}
 	if lost := (state.Root.Size - after.Root.Size) >> 20; lost != 130 {
-		t.Error("sumy się nie zgadzają", lost)
+		t.Error("the sums don't match", lost)
 	}
 	if slices.ContainsFunc(after.Spares, func(one Spare) bool { return one.ID == "nvidia-shaders" }) || after.Kinds[Cache]>>20 != 185 {
 		t.Errorf("%+v", after)

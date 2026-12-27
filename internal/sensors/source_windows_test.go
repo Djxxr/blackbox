@@ -22,7 +22,7 @@ func TestHwinfoSharedMemory(t *testing.T) {
 	name, _ := syscall.UTF16PtrFromString(`Global\HWiNFO_SENS_SM2`)
 	mapping, err := syscall.CreateFileMapping(syscall.InvalidHandle, nil, syscall.PAGE_READWRITE, 0, uint32(len(sample)), name)
 	if mapping == 0 {
-		t.Skip("system nie pozwolił utworzyć pamięci współdzielonej:", err)
+		t.Skip("the system didn't allow creating shared memory:", err)
 	}
 	defer syscall.CloseHandle(mapping)
 	address, err := syscall.MapViewOfFile(mapping, syscall.FILE_MAP_WRITE, 0, 0, 0)

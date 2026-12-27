@@ -140,10 +140,10 @@ func (f *fake) In(port uint16) (byte, error) {
 func (f *fake) check(t *testing.T) {
 	t.Helper()
 	if len(f.strange) > 0 || len(f.written) > 0 {
-		t.Errorf("dotknięte obce porty %x albo zapisane rejestry %x", f.strange, f.written)
+		t.Errorf("someone else's ports %x touched or registers %x written", f.strange, f.written)
 	}
 	if f.open {
-		t.Error("układ został w trybie konfiguracji")
+		t.Error("the chip stayed in configuration mode")
 	}
 }
 
@@ -159,11 +159,11 @@ func expect(t *testing.T, got, want map[string]float64) {
 	t.Helper()
 	for name, value := range want {
 		if have, ok := got[name]; !ok || math.Abs(have-value) > 0.011 {
-			t.Errorf("%s: miało być %v, jest %v", name, value, have)
+			t.Errorf("%s: should be %v, is %v", name, value, have)
 		}
 	}
 	if len(got) != len(want) {
-		t.Errorf("miało być %d readings, jest %d: %v", len(want), len(got), got)
+		t.Errorf("there should be %d readings, there are %d: %v", len(want), len(got), got)
 	}
 }
 
@@ -206,13 +206,13 @@ func TestNuvotonIsUnlockedOnlyForReading(t *testing.T) {
 		},
 		msr: map[uint32]uint64{intelTarget: 100 << 16, intelPackage: 38<<16 | 1},
 	}
-	probe := New(hardware, Identity{Vendor: "GenuineIntel", CPU: "Intel Core i7", Maker: "ASUSTeK COMPUTER INC.", Board: "nieznana płyta"})
+	probe := New(hardware, Identity{Vendor: "GenuineIntel", CPU: "Intel Core i7", Maker: "ASUSTeK COMPUTER INC.", Board: "unknown board"})
 	expect(t, values(probe.Read(time.Now())), map[string]float64{
 		"cpu Package": 62, "cpu Thermal throttling": 1,
 		"board AVCC": 3.34, "board +3.3V": 3.33, "board +3V Standby": 3.36, "board CMOS Battery": 3.2, "board System": 33, "board Fan #2": 1000,
 	})
 	if hardware.lock != 0 || hardware.unlocked != 1 {
-		t.Error("blokada miała zniknąć raz")
+		t.Error("the lock should have disappeared once")
 	}
 	hardware.check(t)
 
@@ -221,7 +221,7 @@ func TestNuvotonIsUnlockedOnlyForReading(t *testing.T) {
 	probe.Read(time.Now())
 	hardware.registers[0x804f] = 0x5c
 	if got := values(probe.Read(time.Now())); got["board +3.3V"] == 0 || hardware.unlocked != 2 {
-		t.Errorf("układ miał zostać znaleziony since nowa: %v", got)
+		t.Errorf("the chip should have been found again: %v", got)
 	}
 }
 
@@ -266,7 +266,7 @@ func TestEnergyCounterWrapsAround(t *testing.T) {
 		t.Error(watts, ok)
 	}
 	if _, ok := counter.watts(200, 1, now.Add(time.Hour)); ok {
-		t.Error("po długiej przerwie mocy nie da się policzyć")
+		t.Error("power can't be worked out after a long gap")
 	}
 }
 

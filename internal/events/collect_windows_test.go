@@ -13,14 +13,14 @@ func TestBlueScreenHasOneCodeWhateverTheSource(t *testing.T) {
 
 func TestEventsAreDescribed(t *testing.T) {
 	const space = `xmlns='http://schemas.microsoft.com/win/2004/08/events/event'`
-	output := `<Event ` + space + `><System><Provider Name='Application Error'/><EventID>1000</EventID><TimeCreated SystemTime='2026-12-22T20:40:12.1234567Z'/></System><EventData><Data>gra.exe</Data><Data>1.0</Data><Data>abc</Data><Data>nvwgf2umx.dll</Data><Data>32.0</Data><Data>def</Data><Data>c0000005</Data></EventData></Event>
+	output := `<Event ` + space + `><System><Provider Name='Application Error'/><EventID>1000</EventID><TimeCreated SystemTime='2026-12-22T20:40:12.1234567Z'/></System><EventData><Data>game.exe</Data><Data>1.0</Data><Data>abc</Data><Data>nvwgf2umx.dll</Data><Data>32.0</Data><Data>def</Data><Data>c0000005</Data></EventData></Event>
 <Event ` + space + `><System><Provider Name='Microsoft-Windows-Kernel-Power'/><EventID>41</EventID><TimeCreated SystemTime='2026-12-22T20:41:00Z'/></System><EventData><Data Name='BugcheckCode'>0</Data></EventData></Event>
 <Event ` + space + `><System><Provider Name='Microsoft-Windows-WindowsUpdateClient'/><EventID>19</EventID><TimeCreated SystemTime='2026-12-22T20:42:00Z'/></System><EventData><Data Name='updateTitle'>NVIDIA - Display</Data></EventData></Event>`
 	found := parse([]byte(output))
 	if len(found) != 3 {
 		t.Fatalf("%+v", found)
 	}
-	if found[0].Title != "Crash: gra.exe" || found[0].Module != "nvwgf2umx.dll" || found[0].Code != "0xc0000005" || found[0].Time.Minute() != 40 {
+	if found[0].Title != "Crash: game.exe" || found[0].Module != "nvwgf2umx.dll" || found[0].Code != "0xc0000005" || found[0].Time.Minute() != 40 {
 		t.Fatalf("%+v", found[0])
 	}
 	if found[1].Kind != Power || found[1].Type != PowerLoss || found[2].Detail != "NVIDIA - Display" {

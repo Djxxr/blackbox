@@ -18,7 +18,7 @@ func TestLayouts(t *testing.T) {
 		"ENABLE_TRACE_PARAMETERS": {unsafe.Sizeof(parameters{}), 48}, "EnableFilterDesc": {unsafe.Offsetof(parameters{}.filters), 32}, "EVENT_FILTER_DESCRIPTOR": {unsafe.Sizeof(descriptor{}), 16},
 	} {
 		if pair[0] != pair[1] {
-			t.Errorf("%s: %d zamiast %d", name, pair[0], pair[1])
+			t.Errorf("%s: %d instead of %d", name, pair[0], pair[1])
 		}
 	}
 }

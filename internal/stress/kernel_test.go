@@ -7,18 +7,18 @@ import (
 
 func TestVectorsAgreeWithPlainMath(t *testing.T) {
 	if !vectors {
-		t.Skip("ten procesor nie ma AVX of FMA")
+		t.Skip("this processor doesn't have AVX with FMA")
 	}
 	fast, offsets := start()
 	slow := fast
 	squares(&fast, &offsets, 5000)
 	plainSquares(&slow, &offsets, 5000)
 	if fast != slow {
-		t.Error("obie drogi muszą dać dokładnie ten sam wynik")
+		t.Error("both ways have to give exactly the same result")
 	}
 	for _, value := range fast {
 		if value < -2 || value > 2 {
-			t.Errorf("ciąg uciekł: %v", value)
+			t.Errorf("the sequence ran away: %v", value)
 		}
 	}
 }
@@ -31,7 +31,7 @@ func TestOneWrongBitChangesTheResult(t *testing.T) {
 	squares(&right, &offsets, 2000)
 	squares(&wrong, &offsets, 2000)
 	if fold(&right) == fold(&wrong) {
-		t.Error("błąd przepadł")
+		t.Error("the error was lost")
 	}
 }
 
@@ -45,7 +45,7 @@ func TestKernelsRepeatThemselves(t *testing.T) {
 			t.Errorf("%s: two different results", kernel.name)
 		}
 		if took > 2*time.Second {
-			t.Errorf("%s: jeden kawałek trwa %v, więc przerwanie byłoby za wolne", kernel.name, took)
+			t.Errorf("%s: one piece takes %v, so stopping would be too slow", kernel.name, took)
 		}
 		t.Log(kernel.name, took)
 	}

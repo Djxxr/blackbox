@@ -10,7 +10,7 @@ func TestPacman(t *testing.T) {
 }
 
 func TestApt(t *testing.T) {
-	updates := parseApt("Inst curl [7.88.1-10] (7.88.1-11 Debian:12 [amd64])\nInst nowy-pakiet (1.0 Debian:12 [amd64])\nConf curl (7.88.1-11 Debian:12 [amd64])\n")
+	updates := parseApt("Inst curl [7.88.1-10] (7.88.1-11 Debian:12 [amd64])\nInst new-pakiet (1.0 Debian:12 [amd64])\nConf curl (7.88.1-11 Debian:12 [amd64])\n")
 	if updates["curl"] != "7.88.1-11" {
 		t.Errorf("%q", updates)
 	}

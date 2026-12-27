@@ -15,7 +15,7 @@ import (
 func TestAppsThroughTheAdministrator(t *testing.T) {
 	managers := apps.Managers()
 	if runtime.GOOS == "windows" || len(managers) == 0 {
-		t.Skip("brak menedżera pakietów")
+		t.Skip("no package manager")
 	}
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
@@ -24,26 +24,26 @@ func TestAppsThroughTheAdministrator(t *testing.T) {
 
 	for _, bad := range []string{`{"operation":"format","apps":[{"id":"a","source":"apt"}]}`, `{"operation":"install","apps":[{"id":"--help","source":"apt"}]}`, `{"operation":"install","apps":[]}`} {
 		if code, _ := post(t, window, address+"/api/apps/do", bad, nil); code == 200 {
-			t.Error("przyjęto", bad)
+			t.Error("accepted", bad)
 		}
 	}
 	server.desk.Elevate = func(arguments ...string) error {
 		if arguments[0] != apps.Command || len(arguments) != 6 {
 			t.Error(arguments)
 		}
-		if hand(server.Port, "zgaduje", "apps", report{Index: 0, Status: apps.Done}) == nil {
-			t.Error("obcy token zadziałał")
+		if hand(server.Port, "guessing", "apps", report{Index: 0, Status: apps.Done}) == nil {
+			t.Error("a foreign token worked")
 		}
 		go RunApps(server.Port, arguments[2], arguments[3], arguments[4:])
 		return nil
 	}
 	source := managers[0]
-	if code, body := post(t, window, address+"/api/apps/do", `{"operation":"install","once":true,"apps":[{"id":"blackbox-nie-ma-1","source":"`+source+`"},{"id":"blackbox-nie-ma-2","source":"`+source+`"}]}`, nil); code != 200 {
+	if code, body := post(t, window, address+"/api/apps/do", `{"operation":"install","once":true,"apps":[{"id":"blackbox-missing-1","source":"`+source+`"},{"id":"blackbox-missing-2","source":"`+source+`"}]}`, nil); code != 200 {
 		t.Fatal(code, body)
 	}
 	for deadline := time.Now().Add(90 * time.Second); server.queue.Busy(); time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {
-			t.Fatal("kolejka stoi")
+			t.Fatal("the queue stands still")
 		}
 	}
 	for _, task := range server.queue.Tasks() {
@@ -63,7 +63,7 @@ func TestFreshRefusesForeignPaths(t *testing.T) {
 		"save": `{"target":"/etc"}`, "load": `"/etc/passwd"`, "pick": `[{"id":"--force"}]`, "start": `{"steps":[0]}`,
 	} {
 		if code, _ := post(t, window, address+"/api/fresh/"+path, body, nil); code == 200 {
-			t.Error("przyjęto", path)
+			t.Error("accepted", path)
 		}
 	}
 	if code, body := get(t, window, address+"/api/fresh", nil); code != 200 || strings.Contains(body, "null") {

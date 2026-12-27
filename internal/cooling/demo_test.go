@@ -14,7 +14,7 @@ import (
 // A fake service for working on the window: BLACKBOX_DEMO=1 go test -run TestDemo -timeout 0 ./internal/cooling
 func TestDemo(t *testing.T) {
 	if os.Getenv("BLACKBOX_DEMO") == "" {
-		t.Skip("tylko na życzenie")
+		t.Skip("only on request")
 	}
 	board := &demo{bench: newBench()}
 	board.duty = map[string]float64{"ite:0": 45, "ite:1": 40, "ite:2": 42, "ite:3": 0, "ite:4": 100, "nvidia:0": 30}

@@ -18,7 +18,7 @@ import (
 
 func home(t *testing.T) string {
 	if runtime.GOOS == "windows" {
-		t.Skip("ścieżki Linuksa")
+		t.Skip("Linux paths")
 	}
 	directory := t.TempDir()
 	t.Setenv("HOME", directory)
@@ -53,7 +53,7 @@ func TestProfileNeverHoldsSecrets(t *testing.T) {
 	for name, text := range map[string]string{
 		"id_ed25519": "x", "server.pem": "x", "passwords.txt": "x", ".env": "x", "vault.kdbx": "x", "auth.json": "{}",
 		"notes.txt": "-----BEGIN OPENSSH PRIVATE KEY-----\n", "api.ini": "api_key = abcdef123456789", "sync.json": `{"accessToken":"abcdef123456789"}`,
-		".ssh/config": "Host x", "Cookies/x": "x", "Cache/duze": "x",
+		".ssh/config": "Host x", "Cookies/x": "x", "Cache/large": "x",
 	} {
 		write(t, filepath.Join(base, name), text)
 	}
@@ -65,13 +65,13 @@ func TestProfileNeverHoldsSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if names := inside(t, target); names != "folders/0/settings.json blackbox.json" {
-		t.Errorf("in pliku jest za dużo: %s", names)
+		t.Errorf("too much in the file: %s", names)
 	}
 	if len(profile.Folders) != 1 || profile.Folders[0].Files != 1 || len(skipped) < 14 {
-		t.Errorf("%+v, pominięte %d", profile.Folders, len(skipped))
+		t.Errorf("%+v, skipped %d", profile.Folders, len(skipped))
 	}
 	if info, _ := os.Stat(target); info.Mode().Perm() != 0o600 {
-		t.Error("plik mogą czytać inni", info.Mode())
+		t.Error("others can read the file", info.Mode())
 	}
 }
 
@@ -108,21 +108,21 @@ func settle(t *testing.T, runner *Runner) State {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatal("plan stoi")
+	t.Fatal("the plan stands still")
 	return State{}
 }
 
 func TestWholeWayThroughFormat(t *testing.T) {
 	home := home(t)
 	folder := filepath.Join(home, ".config/program")
-	write(t, folder+"/a/b.json", "stare")
+	write(t, folder+"/a/b.json", "old")
 	target := filepath.Join(home, "p.blackbox")
 	manager := append(apps.Managers(), "apt")[0]
 	_, _, err := Save(target, Profile{
-		Apps:     []apps.App{{ID: "jest", Source: manager}, {ID: "nowy", Name: "Nowy", Source: manager}, {ID: "obcy", Source: "winget"}, {ID: "--force", Source: manager}},
-		Tuning:   []Setting{{ID: "power", Value: "b"}, {ID: "nieznane", Value: "x"}},
+		Apps:     []apps.App{{ID: "jest", Source: manager}, {ID: "new", Name: "New", Source: manager}, {ID: "foreign", Source: "winget"}, {ID: "--force", Source: manager}},
+		Tuning:   []Setting{{ID: "power", Value: "b"}, {ID: "unknown", Value: "x"}},
 		Startup:  []Entry{{"Steam", false}, {"Discord", true}},
-		Settings: map[string]json.RawMessage{"settings": json.RawMessage(`{}`), "obce": json.RawMessage(`{}`)},
+		Settings: map[string]json.RawMessage{"settings": json.RawMessage(`{}`), "foreign": json.RawMessage(`{}`)},
 	}, []string{folder}, func(string) {})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestWholeWayThroughFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(done) != 0 || current["power"] != "a" {
-		t.Error("samo wczytanie coś zmieniło")
+		t.Error("loading alone changed something")
 	}
 	steps := runner.State().Steps
 	if len(steps) != 8 {
@@ -149,14 +149,14 @@ func TestWholeWayThroughFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	state := settle(t, runner)
-	if !slices.Equal(done, []string{"nowy", "startup id-steam", "own settings"}) || current["power"] != "b" {
+	if !slices.Equal(done, []string{"new", "startup id-steam", "own settings"}) || current["power"] != "b" {
 		t.Errorf("%q %v", done, current)
 	}
-	if content, _ := os.ReadFile(folder + "/a/b.json"); string(content) != "stare" {
+	if content, _ := os.ReadFile(folder + "/a/b.json"); string(content) != "old" {
 		t.Errorf("folder: %s, %+v", content, state.Steps)
 	}
 	if content, _ := os.ReadFile(folder + ".kosz/a/b.json"); string(content) != "new" {
-		t.Error("obecny folder przepadł")
+		t.Error("the present folder was lost")
 	}
 }
 
@@ -164,28 +164,28 @@ func TestPlanSurvivesRestart(t *testing.T) {
 	home := home(t)
 	var done []string
 	state := State{Running: true, Steps: []Step{
-		{Kind: KindApp, ID: "apt:pierwszy", On: true, Status: apps.Done},
-		{Kind: KindApp, ID: "apt:drugi", On: true, Status: apps.Working},
-		{Kind: KindApp, ID: "apt:trzeci", On: true, Status: apps.Waiting},
-		{Kind: KindApp, ID: "apt:odznaczony", Status: apps.Waiting},
+		{Kind: KindApp, ID: "apt:first", On: true, Status: apps.Done},
+		{Kind: KindApp, ID: "apt:second", On: true, Status: apps.Working},
+		{Kind: KindApp, ID: "apt:third", On: true, Status: apps.Waiting},
+		{Kind: KindApp, ID: "apt:unticked", Status: apps.Waiting},
 	}}
 	content, _ := json.Marshal(state)
 	write(t, filepath.Join(home, stateFile), string(content))
 	runner := OpenRunner(home, work(&done, map[string]string{}))
 	runner.Resume()
 	after := settle(t, runner)
-	if !slices.Equal(done, []string{"drugi", "trzeci"}) || !after.Resumed {
+	if !slices.Equal(done, []string{"second", "third"}) || !after.Resumed {
 		t.Errorf("%q %+v", done, after)
 	}
 	runner.Resume()
 	if len(done) != 2 {
-		t.Error("skończony plan ruszył since nowa")
+		t.Error("a finished plan started again")
 	}
 }
 
 func TestEvilProfileStaysInItsFolder(t *testing.T) {
 	home := home(t)
-	path := filepath.Join(home, "zly.blackbox")
+	path := filepath.Join(home, "bad.blackbox")
 	make := func(folder Folder, names ...string) {
 		file, _ := os.Create(path)
 		archive := zip.NewWriter(file)
@@ -196,19 +196,19 @@ func TestEvilProfileStaysInItsFolder(t *testing.T) {
 		archive.Close()
 		file.Close()
 	}
-	put := func(string) error { return errors.New("nie powinno tu dojść") }
+	put := func(string) error { return errors.New("should never get here") }
 	for _, folder := range []Folder{{Place: "{Config}", Name: "0:../../etc"}, {Place: "{Home}", Name: "0:.ssh"}, {Place: "{Config}", Name: "0:autostart/../../.ssh"}, {Place: "{X}", Name: "0:a"}, {Place: "{Config}", Name: "a"}, {Place: "{Home}", Name: "0:."}} {
 		make(folder, "folders/0/a")
 		if unpack(path, folder, put) == nil {
 			t.Errorf("%+v", folder)
 		}
 	}
-	make(Folder{}, "folders/0/../../../../wyszedl")
+	make(Folder{}, "folders/0/../../../../escaped")
 	if unpack(path, Folder{Place: "{Config}", Name: "0:program"}, put) == nil {
-		t.Error("plik wyszedł poza folder")
+		t.Error("a file went outside the folder")
 	}
-	if _, err := os.Stat(filepath.Join(home, "wyszedl")); err == nil {
-		t.Error("plik wyszedł poza folder")
+	if _, err := os.Stat(filepath.Join(home, "escaped")); err == nil {
+		t.Error("a file went outside the folder")
 	}
 }
 
@@ -225,7 +225,7 @@ func TestWholeConfigLeavesBrowsersAndAutostart(t *testing.T) {
 		t.Error(names)
 	}
 	if _, err := locate(filepath.Join(home, ".config/autostart")); err == nil {
-		t.Error("autostart da się odtworzyć of pliku")
+		t.Error("startup can be restored from a file")
 	}
 }
 
@@ -238,6 +238,6 @@ func TestSetsFitTheSystem(t *testing.T) {
 		}
 	}
 	if len(Sets(nil)) != 0 {
-		t.Error("bez menedżera pakietów nie ma czego proponować")
+		t.Error("without a package manager there is nothing to suggest")
 	}
 }

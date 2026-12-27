@@ -25,10 +25,10 @@ func TestTableIsReadByPositions(t *testing.T) {
 	}
 	for _, row := range rows {
 		if row[0] == "2 upgrades available." {
-			t.Error("podsumowanie to nie program")
+			t.Error("a summary isn't a program")
 		}
 	}
-	if rows := parseTable("nic takiego\n"); len(rows) != 0 {
+	if rows := parseTable("nothing like it\n"); len(rows) != 0 {
 		t.Error(rows)
 	}
 }
@@ -52,16 +52,16 @@ func TestPackageNamesCannotBeOptions(t *testing.T) {
 		}
 	}
 	if _, err := Search("--source evil"); err == nil {
-		t.Error("szukany tekst nie może być opcją")
+		t.Error("the searched text can't be an option")
 	}
 	if _, err := Parse("winget:--force"); err == nil {
-		t.Error("proces administratora przyjął opcję")
+		t.Error("the administrator process accepted an option")
 	}
 }
 
 func TestLeftoversMatchOnlyExactNames(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("ścieżki Linuksa")
+		t.Skip("Linux paths")
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -69,7 +69,7 @@ func TestLeftoversMatchOnlyExactNames(t *testing.T) {
 	for _, folder := range []string{".config/obs-studio", ".config/obs", ".cache/OBS Studio", ".config/microsoft", ".local/share/obs-studio-plugins"} {
 		os.MkdirAll(filepath.Join(home, folder), 0o755)
 	}
-	os.WriteFile(filepath.Join(home, ".config/obs-studio/plik"), make([]byte, 100), 0o644)
+	os.WriteFile(filepath.Join(home, ".config/obs-studio/file"), make([]byte, 100), 0o644)
 	found := remaining(Leftovers(App{Name: "OBS Studio 31.0", ID: "obs-studio", Location: "/usr"}))
 	var paths []string
 	for _, one := range found {
@@ -86,13 +86,13 @@ func TestLeftoversMatchOnlyExactNames(t *testing.T) {
 
 	queue := &Queue{tasks: []Task{{Left: found}}}
 	if queue.Clean([]string{filepath.Join(home, ".config/obs")}) == nil {
-		t.Error("usunięto coś spoza listy")
+		t.Error("something from outside the list was deleted")
 	}
 	if err := queue.Clean([]string{filepath.Join(home, ".config/obs-studio")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".local/share/Trash/files/obs-studio/plik")); err != nil {
-		t.Error("plik powinien być w koszu", err)
+	if _, err := os.Stat(filepath.Join(home, ".local/share/Trash/files/obs-studio/file")); err != nil {
+		t.Error("the file should be in the bin", err)
 	}
 	if left := queue.Tasks()[0].Left; len(left) != 1 {
 		t.Errorf("%+v", left)
@@ -106,7 +106,7 @@ func settle(t *testing.T, queue *Queue) []Task {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatal("kolejka stoi")
+	t.Fatal("the queue stands still")
 	return nil
 }
 
@@ -118,7 +118,7 @@ func TestBatchReportsEveryProgram(t *testing.T) {
 		report(0, Working, "")
 		report(0, Done, "")
 		report(1, Working, "")
-		report(1, Failed, "brak miejsca")
+		report(1, Failed, "no space")
 		report(7, Done, "") // a foreign number can't break anything
 		return nil
 	}}
@@ -126,23 +126,23 @@ func TestBatchReportsEveryProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 	tasks := settle(t, queue)
-	if tasks[0].Status != Done || tasks[1].Status != Failed || tasks[1].Problem != "brak miejsca" {
+	if tasks[0].Status != Done || tasks[1].Status != Failed || tasks[1].Problem != "no space" {
 		t.Errorf("%+v", tasks)
 	}
 }
 
 func TestDeclinedConsentIsReported(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("na Windowsie bez zgody pyta każdy instalator osobno")
+		t.Skip("on Windows every installer asks by itself without approval")
 	}
 	queue := &Queue{AsAdmin: func(context.Context, Operation, []App, func(int, Status, string)) error {
-		return errors.New("bez zgody")
+		return errors.New("without approval")
 	}}
 	queue.Start(Remove, []App{{ID: "a", Source: "pacman"}}, false)
-	if tasks := settle(t, queue); tasks[0].Status != Failed || tasks[0].Problem != "bez zgody" {
+	if tasks := settle(t, queue); tasks[0].Status != Failed || tasks[0].Problem != "without approval" {
 		t.Errorf("%+v", tasks)
 	}
 	if queue.Start(Install, []App{{ID: "-y"}}, false) == nil {
-		t.Error("opcja zamiast nazwy")
+		t.Error("an option instead of a name")
 	}
 }

@@ -20,9 +20,9 @@ func game(count int, usual time.Duration, special map[int]time.Duration) []time.
 
 func TestNumbers(t *testing.T) {
 	special := map[int]time.Duration{500: 60 * time.Millisecond, 501: 40 * time.Millisecond, 3000: 80 * time.Millisecond, 5000: 20 * time.Second}
-	session := Analyze("gra.exe", time.Unix(1_800_000_000, 0), game(10_000, 10*time.Millisecond, special))
+	session := Analyze("game.exe", time.Unix(1_800_000_000, 0), game(10_000, 10*time.Millisecond, special))
 	if session.Frames != 9999 || math.Abs(session.Average-99.85) > 0.1 || math.Abs(session.Played-100.14) > 0.1 {
-		t.Errorf("%d %v %v: ładowanie policzone jako klatka", session.Frames, session.Average, session.Played)
+		t.Errorf("%d %v %v: loading counted as a frame", session.Frames, session.Average, session.Played)
 	}
 	// The slowest percent is 99 frames: 60, 40, 80 and 96 ordinary ones.
 	if want := 99 / (0.060 + 0.040 + 0.080 + 0.96); math.Abs(session.Low1-want) > 0.1 {
@@ -67,7 +67,7 @@ func TestSteadySlowGameHasNoStutters(t *testing.T) {
 		t.Errorf("%+v", session)
 	}
 	if Analyze("game", time.Now(), game(50, time.Millisecond, nil)) != nil || Analyze("game", time.Now(), nil) != nil {
-		t.Error("za mało klatek na wynik")
+		t.Error("too few frames for a result")
 	}
 	many := map[int]time.Duration{}
 	for i := 100; i < 20_000; i += 60 {

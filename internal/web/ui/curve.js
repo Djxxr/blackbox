@@ -55,7 +55,7 @@ export class Curve {
     this.svg.addEventListener("dblclick", (event) => this.add(event));
   }
 
-  /** `data`: points, fan, other (druga krzywa albo null), trail [[t, p]], now [t, p] albo null, locked */
+  /** `data`: points, fan, other (a second curve or null), trail [[t, p]], now [t, p] or null, locked */
   show(data) {
     this.data = data;
     this.chosen = Math.min(this.chosen, data.points.length - 1);

@@ -43,7 +43,7 @@ func TestNVIDIAWinsWithTheCardInsideRyzen(t *testing.T) {
 	os.MkdirAll(cards[0].id+"/power", 0o755)
 	os.WriteFile(cards[0].id+"/power/runtime_status", []byte("suspended\n"), 0o644)
 	if state, ok := NewReader().Read(true); !ok || state.Load != 0 {
-		t.Fatal("uśpiona karta nic nie robi", state, ok)
+		t.Fatal("a sleeping card does nothing", state, ok)
 	}
 }
 
@@ -60,7 +60,7 @@ func TestRadeonIsReadFromTheKernel(t *testing.T) {
 		t.Fatalf("%+v %v", state, ok)
 	}
 	if !Own(root + "/0000:03:00.0/hwmon/hwmon2/nic") {
-		t.Log("brak dowiązania znaczy: i don't know, więc pokaż")
+		t.Log("no link means: not known, so show it")
 	}
 }
 
@@ -98,7 +98,7 @@ func TestOneProcessServesManyReadings(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(3 * time.Second):
-		t.Fatal("proces został, choć nikt nie pyta")
+		t.Fatal("the process stayed although nobody asks")
 	}
 	if runs, _ := os.ReadFile(folder + "/runs"); strings.Count(string(runs), "x") != 1 {
 		t.Fatalf("%q", runs)

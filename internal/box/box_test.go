@@ -35,7 +35,7 @@ func put(t *testing.T, box *Box, at time.Time, items ...inventory.Item) {
 var (
 	day   = time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	steam = inventory.Item{Category: inventory.Programs, Key: "steam", Name: "Steam", Value: "1"}
-	junk  = inventory.Item{Category: inventory.Autostart, Key: "syf", Name: "Syf", Value: "syf.exe"}
+	junk  = inventory.Item{Category: inventory.Autostart, Key: "junk", Name: "Junk", Value: "junk.exe"}
 )
 
 func TestAnyTwoDaysCanBeCompared(t *testing.T) {
@@ -47,7 +47,7 @@ func TestAnyTwoDaysCanBeCompared(t *testing.T) {
 
 	box = open(t, directory) // after a restart everything has to be the same
 	got, err := box.Compare(day.Add(time.Hour), day.AddDate(0, 0, 1).Add(time.Hour))
-	if err != nil || len(got.Changes) != 1 || got.Changes[0].Name != "Syf" {
+	if err != nil || len(got.Changes) != 1 || got.Changes[0].Name != "Junk" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	got, _ = box.Compare(day.AddDate(-1, 0, 0), time.Now())
@@ -61,7 +61,7 @@ func TestDamagedInventoryIsSkipped(t *testing.T) {
 	box := open(t, directory)
 	put(t, box, day, steam)
 	put(t, box, day.AddDate(0, 0, 1), junk)
-	os.WriteFile(box.path(day.AddDate(0, 0, 1)), []byte("śmieci"), 0o600)
+	os.WriteFile(box.path(day.AddDate(0, 0, 1)), []byte("garbage"), 0o600)
 	if again := open(t, directory); len(again.times) != 1 || again.latest.Items[0] != steam {
 		t.Fatalf("%+v", again.latest)
 	}
@@ -79,26 +79,26 @@ func TestDiagnosisJoinsEventsWithMeasurements(t *testing.T) {
 	box := open(t, t.TempDir())
 	at := time.Now().Add(-time.Hour)
 	for i := range 60 {
-		sample := record.Sample{Time: at.Add(time.Duration(i-60) * 2 * time.Second).UnixMilli(), CPU: 300, Mem: 970, GPU: record.NoGPU, Front: "gra.exe"}
+		sample := record.Sample{Time: at.Add(time.Duration(i-60) * 2 * time.Second).UnixMilli(), CPU: 300, Mem: 970, GPU: record.NoGPU, Front: "game.exe"}
 		if err := box.samples.Append(sample); err != nil {
 			t.Fatal(err)
 		}
 	}
-	box.events = []events.Event{{Time: at, Kind: events.Crash, Type: events.AppCrash, Title: "Awaria: gra.exe", Program: "gra.exe"}}
+	box.events = []events.Event{{Time: at, Kind: events.Crash, Type: events.AppCrash, Title: "Crash: game.exe", Program: "game.exe"}}
 	got, err := box.Diagnose(at.AddDate(0, 0, -7), time.Now())
 	if err != nil || len(got.Issues) != 2 || got.Recorded != 118_000 { // a crash and almost full memory
 		t.Fatalf("%+v %v", got, err)
 	}
 	var crash string
 	for _, issue := range got.Issues {
-		if issue.ID == "app-crash:gra.exe" {
+		if issue.ID == "app-crash:game.exe" {
 			crash = strings.Join(issue.Facts, " ") + issue.Causes[0].Text
 		}
 	}
 	if !strings.Contains(crash, "RAM 97%") || !strings.Contains(crash, "RAM ran out") {
 		t.Fatal(crash)
 	}
-	if text, found, _ := box.Report("app-crash:gra.exe", at.AddDate(0, 0, -7), time.Now()); !found || !strings.Contains(text, "Crash: gra") {
+	if text, found, _ := box.Report("app-crash:game.exe", at.AddDate(0, 0, -7), time.Now()); !found || !strings.Contains(text, "Crash: game") {
 		t.Fatal(text)
 	}
 }
@@ -115,7 +115,7 @@ func TestTapeShowsGapsAndMarks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	box.events = []events.Event{{Time: day.Add(time.Minute), Kind: events.Crash, Title: "Awaria: game"}, {Time: day.Add(time.Hour), Title: "później"}}
+	box.events = []events.Event{{Time: day.Add(time.Minute), Kind: events.Crash, Title: "Crash: game"}, {Time: day.Add(time.Hour), Title: "later"}}
 	tape, err := box.Tape(start, start+200_000, 10)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestTapeShowsGapsAndMarks(t *testing.T) {
 	if tape.Buckets[0].CPU != 100 || tape.Buckets[0].GPU != -1 || tape.Buckets[4] != nil || tape.Buckets[9] == nil {
 		t.Fatalf("%+v", tape.Buckets)
 	}
-	if len(tape.Marks) != 1 || tape.Marks[0].Title != "Awaria: game" {
+	if len(tape.Marks) != 1 || tape.Marks[0].Title != "Crash: game" {
 		t.Fatalf("%+v", tape.Marks)
 	}
 	moment, _ := box.Moment(start, start+10_000)

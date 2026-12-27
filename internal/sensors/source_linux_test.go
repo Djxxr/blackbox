@@ -46,7 +46,7 @@ func TestKernelSensors(t *testing.T) {
 	} {
 		reading, ok := find(got, want.Name)
 		if !ok || reading.Kind != want.Kind || reading.Part != want.Part || reading.Device != want.Device || math.Abs(reading.Value-want.Value) > 0.001 {
-			t.Errorf("miało być %+v, jest %+v", want, reading)
+			t.Errorf("should be %+v, is %+v", want, reading)
 		}
 	}
 	if len(got) != 9 { // the above and the battery voltage

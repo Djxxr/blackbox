@@ -19,9 +19,9 @@ func TestMangoHudLog(t *testing.T) {
 		t.Fatalf("%+v", session)
 	}
 	if parseLog(strings.NewReader("a,b\n1,2\n"), "x", ended) != nil {
-		t.Error("obcy plik udaje log")
+		t.Error("a foreign file pretends to be a log")
 	}
-	if outputFolder("fps\noutput_folder=/home/ja/logi\n") != "/home/ja/logi" {
-		t.Error("folder z settings")
+	if outputFolder("fps\noutput_folder=/home/me/logs\n") != "/home/me/logs" {
+		t.Error("a folder with settings")
 	}
 }
