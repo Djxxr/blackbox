@@ -23,7 +23,7 @@ html[lang="en"]:not(.ready) body { visibility: hidden; } /* the dictionary takes
 
 body {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
   padding: 0 clamp(20px, 3.2vw, 48px);
   overflow: hidden;
@@ -68,11 +68,28 @@ input::placeholder { color: var(--faint); }
 .scroll { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; user-select: text; }
 
 /* Header */
-header { display: flex; align-items: center; gap: 22px; height: 72px; color: var(--dim); }
+header { display: flex; align-items: center; gap: 22px; min-width: 0; height: 72px; color: var(--dim); }
 header a { color: var(--dim); text-decoration: none; transition: color 0.15s; }
 header a:hover, header a[aria-current] { color: var(--ink); }
 header nav { position: relative; display: flex; gap: 28px; font-size: 18px; }
 header nav a { padding-block: 8px; }
+header > a, header nav a, #search { position: relative; display: inline-flex; align-items: center; gap: 9px; }
+.icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.full { fill: currentColor; stroke: none; }
+.menu-names header:not(.tight) .icon { display: none; }
+#open-issues { margin-left: -2px; }
+#search kbd { margin-left: 1px; }
+/* Icons alone: the name waits under the icon, and the number of issues sits on its corner. */
+:is(.menu-icons header, header.tight) nav { gap: 10px; }
+:is(.menu-icons header, header.tight) a { padding: 9px; }
+:is(.menu-icons header, header.tight) .icon { width: 23px; height: 23px; }
+:is(.menu-icons header, header.tight) #search { padding: 9px 11px; }
+:is(.menu-icons header, header.tight) #search .icon { width: 20px; height: 20px; }
+:is(.menu-icons header, header.tight) .name { position: absolute; z-index: 4; top: calc(100% + 7px); left: 50%; padding: 4px 11px; border: 1px solid var(--edge); border-radius: 6px; background: var(--raised); color: var(--ink); font-size: 16px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, -4px); transition: opacity 0.12s, transform 0.16s var(--ease); }
+:is(.menu-icons header, header.tight) :is(a, button):is(:hover, :focus-visible) > .name { opacity: 1; transform: translate(-50%, 0); }
+:is(.menu-icons header, header.tight) #gear .name { right: 0; left: auto; transform: translateY(-4px); }
+:is(.menu-icons header, header.tight) #gear:is(:hover, :focus-visible) .name { transform: none; }
+:is(.menu-icons header, header.tight) #open-issues:not(:empty) { position: absolute; top: 0; right: -3px; min-width: 18px; margin: 0; padding: 0 5px; font-size: 13px; line-height: 18px; }
 #tab { position: absolute; bottom: 0; left: 0; width: 100px; /* scaled, and with 1 px rounding spoiled the length */ height: 2px; background: var(--accent); transform-origin: left; transition: transform 0.32s var(--ease), opacity 0.2s; }
 #open-issues:not(:empty) { display: inline-block; min-width: 23px; margin-left: 3px; padding: 0 6px; border-radius: 12px; background: var(--alarm); color: #000; font-size: 15px; font-weight: 600; text-align: center; }
 #back { margin-left: -10px; padding: 6px; border-color: transparent; line-height: 0; }
@@ -291,6 +308,13 @@ td.most { font-weight: 600; }
 .side a { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; border-radius: 6px; color: var(--dim); text-decoration: none; transition: background-color 0.15s, color 0.15s; }
 .side a:has(small) { display: block; }
 .side a small { display: block; }
+.side a:has(.icon) { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 13px; align-items: center; }
+.side a:has(.icon) small { grid-column: 2; }
+html:not(.menu-names) .side a:has(.icon) ~ a:not(:has(.icon)) { padding-left: 47px; }
+html:not(.menu-names) .side:has(.icon) p.dim { padding-left: 47px; }
+.menu-names .side .icon { display: none; }
+.menu-names .side a:has(.icon) { grid-template-columns: minmax(0, 1fr) auto; }
+.menu-names .side a:has(.icon) small { grid-column: 1; }
 .side a:hover { color: var(--ink); }
 .side a[aria-current] { background: #24211e; color: var(--ink); }
 .side i { color: var(--faint); font-style: normal; }

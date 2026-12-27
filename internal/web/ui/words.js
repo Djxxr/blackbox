@@ -88,6 +88,17 @@ export function make(tag, text = "", name = "") {
   return node;
 }
 
+/** An icon from the set in index.html. It only decorates: the name always stands next to it or appears on hover. */
+export function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#icon-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 export async function ask(path, query = {}) {
   const response = await fetch(`/api/${path}?${new URLSearchParams(query)}`).catch(() => {
     throw new Error("Blackbox is closed and isn't recording");

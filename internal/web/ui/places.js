@@ -1,6 +1,6 @@
 // A map of the window: what is in which tab. The address is #tab/place.
 
-import { asIs, make, send } from "./words.js";
+import { asIs, icon, make, send } from "./words.js";
 
 /** The second element is the view that draws the place: `system` has a filter and tools, `optimize` is an ordinary column. */
 // The fifth element: a place for those who want more. In simple mode it isn't in the menu, but the address and search still lead to it.
@@ -82,9 +82,9 @@ export function sideMenu(node, tab, chosen) {
   node.replaceChildren(...entries.map((entry) => {
     if (!Array.isArray(entry)) return make("p", entry);
     const [id, , title, note] = entry;
-    const link = make("a", title);
+    const link = make("a");
     link.href = `#${tab}/${id}`;
-    link.append(make("small", note));
+    link.append(icon(id), make("span", title), make("small", note));
     link.toggleAttribute("aria-current", id === chosen);
     return link;
   }), ...(simple && TABS[tab].pages.some((entry) => Array.isArray(entry) && entry[4]) ? [allPlaces()] : []));

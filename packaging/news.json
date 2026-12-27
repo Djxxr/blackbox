@@ -1,20 +1,14 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "news": {
     "en": [
-      "Overview comes alive: fans turn at their real speed, and the CPU, GPU and disk glow as they warm up.",
-      "Settings, Look: pick the color of the window, also your own.",
-      "A short opening when you start Blackbox. You can turn it off in the same place."
+      "Icons in the menus. In Settings, Look you can choose icons and names, only icons with the name on hover, or only names."
     ],
     "pl": [
-      "Overview ożywa: wentylatory kręcą się według prawdziwych obrotów, a CPU, GPU i dysk żarzą się, gdy robią się ciepłe.",
-      "Settings, Look: wybierz kolor okna, także własny.",
-      "Krótka animacja przy otwieraniu Blackboxa. Wyłączysz ją w tym samym miejscu."
+      "Ikonki w menu. W Settings, Look wybierzesz ikonki i nazwy, same ikonki z nazwą po najechaniu albo same nazwy."
     ],
     "de": [
-      "Overview wird lebendig: Lüfter drehen sich mit ihrer echten Drehzahl, und CPU, GPU und Laufwerk glühen, wenn sie warm werden.",
-      "Settings, Look: Wähle die Farbe des Fensters, auch eine eigene.",
-      "Eine kurze Animation beim Öffnen von Blackbox. Du kannst sie an derselben Stelle ausschalten."
+      "Symbole in den Menüs. Unter Settings, Look wählst du Symbole und Namen, nur Symbole mit Namen beim Darüberfahren oder nur Namen."
     ]
   }
 }

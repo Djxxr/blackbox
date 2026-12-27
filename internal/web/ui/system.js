@@ -8,7 +8,7 @@ import { hideNetwork, showNetwork } from "./network.js";
 import { allPlaces, isSimple, sideMenu, tabOf } from "./places.js";
 import { hideSensors, showSensors } from "./sensors.js";
 import { hideStability, showStability } from "./stability.js";
-import { LOCALE, asIs, ask, count, day, element, make, plural } from "./words.js";
+import { LOCALE, asIs, ask, count, day, element, icon, make, plural } from "./words.js";
 
 const DAY = 86_400_000;
 const MOST = 400; // nobody would scroll through a longer list anyway, that is what the filter is for
@@ -74,7 +74,9 @@ function renderCategories() {
   if (tab) return sideMenu(element("categories"), tab, chosen);
   element("categories").ariaLabel = "System";
   const link = (id, title, size) => {
-    const node = make("a", title);
+    const node = make("a");
+    if (size === undefined) node.append(icon(id)); // only the places of Blackbox, not the lists of the system below them
+    node.append(make("span", title));
     node.href = `#system/${id}`;
     node.toggleAttribute("aria-current", id === chosen);
     if (size !== undefined) node.append(make("i", size));

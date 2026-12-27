@@ -25,6 +25,7 @@ var (
 	Styles    = []string{"plain", "technical"}
 	Languages = []string{"auto", "en", "pl", "de"}
 	Modes     = []string{"simple", "full"}
+	Menus     = []string{"both", "icons", "names"}
 	Texts     = []string{"normal", "large"}
 	Starts    = []string{"overview", "issues", "timeline", "hardware/sensors"}
 	Slows     = []string{"low", "normal", "high"} // how easily a moment counts as a freeze
@@ -43,6 +44,7 @@ type Settings struct {
 	Skipped  string `json:"skipped"` // the version someone doesn't want to hear about
 	Text     string `json:"text"`
 	Accent   string `json:"accent"` // the color of buttons, lines and charts, #rrggbb
+	Menu     string `json:"menu"`   // icons, names or both at the top of the window
 	Intro    bool   `json:"intro"`  // the short animation when the window opens
 	Warmth   bool   `json:"warmth"` // parts on the diagram glow with their temperature
 	Language string `json:"language"`
@@ -74,7 +76,7 @@ type Settings struct {
 
 func Default() Settings {
 	return Settings{
-		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "en", Text: "normal", Accent: "#f3f0ea", Intro: true, Warmth: true, Start: "overview", Slow: "normal", Alert: "serious",
+		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "en", Text: "normal", Accent: "#f3f0ea", Menu: "both", Intro: true, Warmth: true, Start: "overview", Slow: "normal", Alert: "serious",
 		EventLog: true, Inventory: true, Window: true, Sensors: true, Outside: true,
 	}
 }
@@ -84,7 +86,7 @@ func (s Settings) valid() error {
 	for _, choice := range []struct {
 		value   string
 		allowed []string
-	}{{s.Motion, Motions}, {s.Style, Styles}, {s.Text, Texts}, {s.Mode, Modes}, {s.Language, Languages}, {s.Start, Starts}, {s.Slow, Slows}, {s.Alert, Alerts}} {
+	}{{s.Motion, Motions}, {s.Style, Styles}, {s.Text, Texts}, {s.Menu, Menus}, {s.Mode, Modes}, {s.Language, Languages}, {s.Start, Starts}, {s.Slow, Slows}, {s.Alert, Alerts}} {
 		known = known && slices.Contains(choice.allowed, choice.value)
 	}
 	if !known || !color.MatchString(s.Accent) || len(s.Card) > 200 || len(s.Skipped) > 40 {

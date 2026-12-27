@@ -51,7 +51,7 @@ At first it runs in **simple mode**: the menu has only the most important places
 - **System:** what changed between two days, **Network** (network or computer?) and the whole **Event Log** with descriptions of known entries.
 - **Apps:** installing, updating and removing programs, **Fresh install** (before and after a format), startup and running programs.
 - **Optimize:** what is worth improving, why the computer is slow right now, settings and services with undo, Game boost, disk space and system repair tools.
-- **Settings:** language, simple or full mode, the look (your own color, the opening animation, motion, text size), notifications, how often to measure, history, and what Blackbox may read.
+- **Settings:** language, simple or full mode, the look (your own color, icons or names in the menu, the opening animation, motion, text size), notifications, how often to measure, history, and what Blackbox may read.
 
 `Ctrl+K` finds an issue, a program or a setting. `Backspace`, `Alt+←` or the side mouse button goes back exactly where you came from, scroll included.
 `Alt+1` to `Alt+7` switches tabs.

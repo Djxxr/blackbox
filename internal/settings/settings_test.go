@@ -33,6 +33,10 @@ func TestSettingsSurviveRestartAndRefuseNonsense(t *testing.T) {
 			t.Errorf("%q was accepted as a color", wrong)
 		}
 	}
+	next = store.Get()
+	if next.Menu = "everything"; store.Set(next) == nil {
+		t.Error("an unknown menu was accepted")
+	}
 	os.WriteFile(filepath.Join(directory, file), []byte(`{"interval":5,"language":"en","mode":"full"}`), 0o600)
 	if old, err := Open(directory); err != nil || old.Get().Accent != Default().Accent || !old.Get().Intro || !old.Get().Warmth {
 		t.Error("settings from an older version lost the look", err)

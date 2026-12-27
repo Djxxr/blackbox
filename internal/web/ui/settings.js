@@ -83,6 +83,7 @@ function look() {
   replay.append(again);
   show(
     group("Color", "Buttons, lines and charts. Text stays white, and orange always means an issue.", palette()),
+    group("Menu", "", choice("Top of the window", "With icons only, the name appears when you point at one.", "menu", [["both", "Icons and names"], ["icons", "Icons"], ["names", "Names"]], settings.menu, (menu) => save({ menu }))),
     group("Motion", "",
       toggle("Animations", "When off, everything appears at once. It also lowers usage while the window is open.", settings.motion === "full", async (on) => {
         await save({ motion: on ? "full" : "reduced" });

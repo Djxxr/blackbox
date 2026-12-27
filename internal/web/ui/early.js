@@ -14,6 +14,7 @@
   try {
     look = JSON.parse(localStorage.getItem("look") ?? "{}");
   } catch { /* the usual look */ }
+  if (["icons", "names"].includes(look.menu)) classList.add(`menu-${look.menu}`);
   if (/^#[0-9a-f]{6}$/.test(look.accent)) style.setProperty("--accent", look.accent);
   if (!title && !left && look.intro !== false && !sessionStorage.getItem("opened") && !matchMedia("(prefers-reduced-motion: reduce)").matches) classList.add("opening");
   sessionStorage.setItem("opened", "yes");

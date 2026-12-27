@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.7.1.** Icons in the menus. Settings, Look: icons and names, only icons with the name on hover, or only names. In a narrow window the names give way by themselves.
 - **1.7.0.** A livelier Overview: case fans at their real pace, heat on parts, the power the CPU and GPU draw. An opening animation. Settings, Look with a color of your own.
 - **1.6.0.** Apps, Startup shows how long each start took. When starts get longer, Issues says since when and what may be behind it.
 - **1.5.1.** When the window opens, Blackbox asks about a new version: update, not now, skip, or see the code. The update shows its progress and the same window continues in the new version.

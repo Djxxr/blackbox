@@ -33,8 +33,17 @@ const scrolled = new Map(); // scroll position of every place one can come back 
 let back = false;
 let depth = 0; // how many steps can be taken back without leaving the window
 
+/** Names give way to icons when they don't fit, for example in a narrow window or next to the button with a new version. */
+function fitMenu() {
+  const header = document.querySelector("header");
+  const recorder = element("recorder");
+  header.classList.remove("tight");
+  header.classList.toggle("tight", header.scrollWidth > header.clientWidth + 1 || recorder.scrollWidth > recorder.clientWidth + 1);
+}
+
 /** The line under the tab slides to the chosen one. Settings stands aside, so then it disappears. */
 function moveTab() {
+  fitMenu();
   const link = document.querySelector("header nav a[aria-current]");
   const { style } = element("tab");
   style.opacity = link ? 1 : 0;
@@ -91,6 +100,7 @@ async function news() {
   const { fresh, skipped } = await ask("setup");
   element("news").hidden = !fresh || skipped;
   element("news").textContent = fresh ? `Update to ${fresh}` : "";
+  moveTab();
 }
 
 /** A closed Blackbox isn't an error to hide: the window has to say that nothing is being recorded any more. */

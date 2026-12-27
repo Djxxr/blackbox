@@ -24,8 +24,9 @@ export function applyLook(settings) {
   classList.toggle("large", settings.text === "large");
   classList.toggle("technical", technical());
   own.setProperty("--accent", settings.accent);
+  for (const kind of ["icons", "names"]) classList.toggle(`menu-${kind}`, settings.menu === kind);
   try { // early.js needs this before the settings arrive
-    localStorage.setItem("look", JSON.stringify({ accent: settings.accent, intro: settings.intro && settings.motion !== "reduced" }));
+    localStorage.setItem("look", JSON.stringify({ accent: settings.accent, menu: settings.menu, intro: settings.intro && settings.motion !== "reduced" }));
   } catch { /* then the next opening simply starts with the usual look */ }
   dispatchEvent(new Event("resize")); // the line under the tab and the charts have to be worked out again
 }
