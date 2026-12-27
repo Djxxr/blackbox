@@ -31,7 +31,7 @@ func installer(command string, arguments []string) error {
 		if setup.Admin() {
 			return setupAsAdmin(command, arguments)
 		}
-		return shell.Elevate(append([]string{command}, arguments...)...)
+		return shell.ElevateAndWait(append([]string{command}, arguments...)...)
 	}
 	if command == "install" {
 		if err := asAdmin(setup.CommandInstall); err != nil {

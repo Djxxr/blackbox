@@ -77,6 +77,9 @@ func Elevate(arguments ...string) error {
 	return err
 }
 
+// ElevateAndWait is here because of Windows. Here Elevate waits too.
+func ElevateAndWait(arguments ...string) error { return Elevate(arguments...) }
+
 // Notify shows a desktop notification. Only newer versions of notify-send support clicking.
 func Notify(title, text string, open func()) {
 	title, text = language.T(title), language.T(text)

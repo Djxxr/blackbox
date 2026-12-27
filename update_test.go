@@ -37,7 +37,8 @@ func TestUpdateKeepsTheWindow(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SETUP") == "" {
 		t.Skip("set BLACKBOX_TEST_SETUP=1")
 	}
-	directory := t.TempDir()
+	directory := filepath.Join(t.TempDir(), "Jan Kowalski") // a user name with a space
+	os.MkdirAll(directory, 0o700)
 	public, private, _ := ed25519.GenerateKey(nil)
 	listener, certificate := listen(t, directory)
 	address := fmt.Sprintf("https://localhost:%d", listener.Addr().(*net.TCPAddr).Port)

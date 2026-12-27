@@ -143,6 +143,62 @@ func Elevate(arguments ...string) error {
 	return fmt.Errorf("Windows didn't start the reading, code %d", code)
 }
 
+// execution is SHELLEXECUTEINFOW.
+type execution struct {
+	size, mask                        uint32
+	window                            uintptr
+	verb, file, parameters, directory *uint16
+	show                              int32
+	instance, list                    uintptr
+	class                             *uint16
+	key                               uintptr
+	hot                               uint32
+	icon                              uintptr
+	process                           syscall.Handle
+}
+
+const (
+	keepProcess = 0x40       // SEE_MASK_NOCLOSEPROCESS
+	quietErrors = 0x400      // SEE_MASK_FLAG_NO_UI
+	cancelled   = 1223       // ERROR_CANCELLED
+	longestWork = 5 * 60_000 // in milliseconds
+)
+
+// ElevateAndWait is like Elevate, but comes back only when the work is done, and an unsuccessful one is an error.
+func ElevateAndWait(arguments ...string) error {
+	program, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	quoted := make([]string, len(arguments)) // a path may contain spaces
+	for i, argument := range arguments {
+		quoted[i] = syscall.EscapeArg(argument)
+	}
+	work := execution{mask: keepProcess | quietErrors, verb: wide("runas"), file: wide(program), parameters: wide(strings.Join(quoted, " "))}
+	work.size = uint32(unsafe.Sizeof(work))
+	if ok, _, failure := shell32.NewProc("ShellExecuteExW").Call(uintptr(unsafe.Pointer(&work))); ok == 0 {
+		if failure == syscall.Errno(cancelled) || failure == syscall.ERROR_ACCESS_DENIED {
+			return ErrDeclined
+		}
+		return fmt.Errorf("Windows didn't start it: %w", failure)
+	}
+	if work.process == 0 {
+		return errors.New("Windows didn't say how it ended")
+	}
+	defer syscall.CloseHandle(work.process)
+	if event, err := syscall.WaitForSingleObject(work.process, longestWork); err != nil || event != syscall.WAIT_OBJECT_0 {
+		return errors.New("it's taking too long")
+	}
+	var code uint32
+	if err := syscall.GetExitCodeProcess(work.process, &code); err != nil {
+		return err
+	}
+	if code != 0 {
+		return errors.New("Windows didn't let the files be replaced. Close other Blackbox windows and try again")
+	}
+	return nil
+}
+
 // OpenPath shows a folder in File Explorer.
 func OpenPath(path string) error {
 	return exec.Command(filepath.Join(windowsDirectory(), "explorer.exe"), path).Start()

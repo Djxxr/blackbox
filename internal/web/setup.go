@@ -82,7 +82,7 @@ func (s *Server) changeSetup(w http.ResponseWriter, r *http.Request) {
 	case "install":
 		started = s.work("Installing", func() error {
 			s.stage("install", "Installing. The system will ask for approval.")
-			if err := s.desk.Elevate(setup.CommandInstall); err != nil {
+			if err := s.desk.ElevateAndWait(setup.CommandInstall); err != nil {
 				return err
 			}
 			return s.handOver(pass)
@@ -201,7 +201,7 @@ func (s *Server) applyUpdate(pass string) error {
 	}
 	defer os.Remove(description)
 	s.stage("install", "Installing. The system will ask for approval.")
-	if err := s.desk.Elevate(setup.CommandUpdate, path, description); err != nil {
+	if err := s.desk.ElevateAndWait(setup.CommandUpdate, path, description); err != nil {
 		return err
 	}
 	return s.handOver(pass)

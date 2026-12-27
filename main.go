@@ -266,7 +266,7 @@ func record(directory string) error {
 	server, err = web.Listen(opened, web.Desk{
 		Version: version, Directory: directory, Settings: choices, Stop: quit,
 		Autostart: shell.Autostart, SetAutostart: shell.SetAutostart, StartupSettings: shell.OpenStartupSettings,
-		Elevate: shell.Elevate, OpenPath: shell.OpenPath, OpenDriverSite: shell.OpenDriverSite, OpenApps: shell.OpenApps, OpenWeb: shell.OpenWeb,
+		Elevate: shell.Elevate, ElevateAndWait: shell.ElevateAndWait, OpenPath: shell.OpenPath, OpenDriverSite: shell.OpenDriverSite, OpenApps: shell.OpenApps, OpenWeb: shell.OpenWeb,
 		StartInstalled: func() error { return startInstalled(continueCommand) },
 		Sensors:        &helper.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined},
 		Cooling:        &cooling.Manager{Version: version, Elevate: shell.Elevate, Declined: shell.ErrDeclined, DriverReady: helper.DriverReady, DriverInstall: helper.InstallDriver},

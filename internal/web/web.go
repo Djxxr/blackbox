@@ -57,7 +57,8 @@ type Desk struct {
 	OpenPath        func(path string) error
 	StartupSettings func() error
 	OpenDriverSite  func() error
-	OpenWeb         func(address string) error // a page in the ordinary browser
+	ElevateAndWait  func(arguments ...string) error // comes back when the work is done, for installing
+	OpenWeb         func(address string) error      // a page in the ordinary browser
 	OpenApps        func() error
 	StartInstalled  func() error // starts the installed program in the background, which will replace this one
 	Sensors         *helper.Manager
