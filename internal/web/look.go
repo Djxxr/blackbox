@@ -45,7 +45,7 @@ func (s *Server) tape(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil || count < 1 || count > maxBuckets {
-		http.Error(w, "zły zakres", http.StatusBadRequest)
+		http.Error(w, "invalid range", http.StatusBadRequest)
 		return
 	}
 	tape, err := s.box.Tape(from, to, count)
@@ -84,7 +84,7 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 	}
 	text, found, err := s.box.Report(r.URL.Query().Get("id"), time.UnixMilli(from), time.UnixMilli(to))
 	if err == nil && !found {
-		http.Error(w, "Tego issue nie ma już na liście.", http.StatusNotFound)
+		http.Error(w, "This issue is no longer on the list.", http.StatusNotFound)
 		return
 	}
 	reply(w, language.Lines(text), err)
@@ -141,7 +141,7 @@ func (s *Server) slowTimes(w http.ResponseWriter, r *http.Request) {
 func (s *Server) eventLog(w http.ResponseWriter, r *http.Request) {
 	days, err := strconv.Atoi(r.URL.Query().Get("days"))
 	if err != nil || days < 1 || days > maxLogDays {
-		http.Error(w, "zły zakres", http.StatusBadRequest)
+		http.Error(w, "invalid range", http.StatusBadRequest)
 		return
 	}
 	if !s.desk.Settings.Get().EventLog {

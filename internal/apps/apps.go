@@ -49,7 +49,7 @@ const (
 )
 
 var (
-	ErrNoManager = errors.New("nie ma tu menedżera pakietów, którego Blackbox zna")
+	ErrNoManager = errors.New("there is no package manager here that Blackbox knows")
 	// Nazwa pakietu nie może zacząć się od myślnika, bo menedżer wziąłby ją za opcję.
 	properID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+:@~-]{0,199}$`)
 	properQ  = regexp.MustCompile(`^[\pL\pN][\pL\pN .,+#_-]{0,79}$`)
@@ -106,7 +106,7 @@ func List() ([]App, error) {
 func Search(text string) ([]App, error) {
 	text = strings.TrimSpace(text)
 	if !properQ.MatchString(text) {
-		return nil, errors.New("wpisz nazwę programu, bez znaków specjalnych")
+		return nil, errors.New("type a program name without special characters")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), searchLimit)
 	defer cancel()
@@ -174,7 +174,7 @@ func Do(operation Operation, app App) error {
 func Parse(text string) (App, error) {
 	source, id, found := strings.Cut(text, ":")
 	if !found || id != "" && !Proper(id) && !removable(id) {
-		return App{}, errors.New("to nie jest nazwa pakietu")
+		return App{}, errors.New("that isn't a package name")
 	}
 	return App{Source: source, ID: id}, nil
 }
@@ -183,7 +183,7 @@ func (a App) String() string { return a.Source + ":" + a.ID }
 
 func do(ctx context.Context, operation Operation, app App) error {
 	if app.ID != "" && !Proper(app.ID) && !(operation == Remove && removable(app.ID)) {
-		return errors.New("to nie jest nazwa pakietu")
+		return errors.New("that isn't a package name")
 	}
 	manager, err := pick(app.Source)
 	if err != nil {

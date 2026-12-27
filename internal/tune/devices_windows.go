@@ -62,5 +62,5 @@ func deviceName(node uint32) string {
 			}
 		}
 	}
-	return "nieznane urządzenie"
+	return "unknown device"
 }

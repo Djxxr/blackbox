@@ -45,19 +45,19 @@ func selfTest(directory string, opened *box.Box, arguments []string) error {
 		answer, err := safely(one.run)
 		mark := "OK "
 		if err != nil {
-			mark, answer = "ZLE", err.Error()
+			mark, answer = "BAD", err.Error()
 			bad++
 		}
 		fmt.Fprintf(output, "%s %-12s %6d ms  %s\r\n", mark, language.T(one.name), time.Since(started).Milliseconds(), strings.ReplaceAll(language.Lines(answer), "\n", "\r\n                             "))
 	}
-	fmt.Fprintf(output, "\r\n%s: %d\r\n", language.T("Problemy"), bad)
+	fmt.Fprintf(output, "\r\n%s: %d\r\n", language.T("Problems"), bad)
 	return nil
 }
 
 func safely(run func() (string, error)) (answer string, err error) {
 	defer func() {
 		if reason := recover(); reason != nil {
-			err = fmt.Errorf("wywrócił się: %v", reason)
+			err = fmt.Errorf("it crashed: %v", reason)
 		}
 	}()
 	return run()
@@ -66,17 +66,17 @@ func safely(run func() (string, error)) (answer string, err error) {
 func probes(directory string, opened *box.Box) []probe {
 	now := time.Now()
 	return []probe{
-		{"instancja", func() (string, error) {
+		{"instance", func() (string, error) {
 			running, err := connect(directory)
-			return "działa " + running.Build, err
+			return running.Build + " works", err
 		}},
-		{"dyski", func() (string, error) {
+		{"disks", func() (string, error) {
 			found, err := disks.Read()
 			lines := []string{fmt.Sprintf("%d", len(found))}
 			for _, disk := range found {
 				line := fmt.Sprintf("%s %s %d GB", disk.Name, disk.Kind, disk.Size/1e9)
 				if disk.Spare != nil && disk.Wear != nil {
-					line += fmt.Sprintf(", zużycie %d%%, zapas %d%%, %d h, zapisane %.1f TB, błędy %d, nagłe wyłączenia %d, ostrzeżenia %#x", *disk.Wear, *disk.Spare, *disk.Hours, *disk.Written, *disk.Errors, *disk.Unsafe, disk.Critical)
+					line += fmt.Sprintf(", wear %d%%, spare %d%%, %d h, written %.1f TB, errors %d, unexpected power-offs %d, warnings %#x", *disk.Wear, *disk.Spare, *disk.Hours, *disk.Written, *disk.Errors, *disk.Unsafe, disk.Critical)
 				}
 				if disk.Spare == nil && disk.Hours != nil {
 					line += fmt.Sprintf(", %d h", *disk.Hours)
@@ -87,35 +87,35 @@ func probes(directory string, opened *box.Box) []probe {
 				lines = append(lines, line)
 			}
 			if err != nil {
-				lines = append(lines, "uwaga: "+err.Error())
+				lines = append(lines, "note: "+err.Error())
 			}
 			return strings.Join(lines, "\n"), nil
 		}},
-		{"czujniki", func() (string, error) {
+		{"sensors", func() (string, error) {
 			tracks, err := opened.Tracks(now.Add(-2*time.Minute).UnixMilli(), now.UnixMilli())
-			lines := []string{fmt.Sprintf("%d odczytów", len(tracks))}
+			lines := []string{fmt.Sprintf("%d readings", len(tracks))}
 			for _, track := range tracks {
 				lines = append(lines, fmt.Sprintf("%s | %s | %.5g %s", track.Device, track.Name, track.Value, units[track.Kind]))
 			}
 			return strings.Join(lines, "\n"), err
 		}},
-		{"usługa", func() (string, error) {
+		{"service", func() (string, error) {
 			state := (&helper.Manager{Version: version}).State()
 			return fmt.Sprintf("%+v", state), nil
 		}},
-		{"dyski", func() (string, error) { return fmt.Sprintf("%+v", meter.Volumes()), nil }},
-		{"programy", func() (string, error) {
+		{"disks", func() (string, error) { return fmt.Sprintf("%+v", meter.Volumes()), nil }},
+		{"programs", func() (string, error) {
 			groups, err := meter.NewWatch().Groups()
-			return fmt.Sprintf("%d programów", len(groups)), err
+			return fmt.Sprintf("%d programs", len(groups)), err
 		}},
 		{"tuning", func() (string, error) {
 			var lines []string
 			for _, item := range tune.Items() {
 				lines = append(lines, fmt.Sprintf("%s = %s (%s)", item.ID, item.Current, item.Suggested))
 			}
-			return fmt.Sprintf("%d ustawień\n", len(lines)) + strings.Join(lines, "\n"), nil
+			return fmt.Sprintf("%d settings\n", len(lines)) + strings.Join(lines, "\n"), nil
 		}},
-		{"fakty", func() (string, error) { return fmt.Sprintf("%+v", tune.Gather()), nil }},
+		{"facts", func() (string, error) { return fmt.Sprintf("%+v", tune.Gather()), nil }},
 		{"check", func() (string, error) {
 			findings, err := opened.Check()
 			var lines []string
@@ -136,24 +136,24 @@ func probes(directory string, opened *box.Box) []probe {
 			verdict, err := opened.Slowdown()
 			return verdict.Title, err
 		}},
-		{"startup", func() (string, error) { return fmt.Sprintf("%d pozycji", len(optimize.Startup())), nil }},
-		{"cleanup", func() (string, error) { return fmt.Sprintf("%d miejsc", len(optimize.Cleanups())), nil }},
-		{"sieć", func() (string, error) { return network.Describe(), nil }},
-		{"połączenia", func() (string, error) {
+		{"startup", func() (string, error) { return fmt.Sprintf("%d items", len(optimize.Startup())), nil }},
+		{"cleanup", func() (string, error) { return fmt.Sprintf("%d places", len(optimize.Cleanups())), nil }},
+		{"network", func() (string, error) { return network.Describe(), nil }},
+		{"connections", func() (string, error) {
 			connections, err := opened.Connections()
-			return fmt.Sprintf("porty %d z %d, programów %d", connections.Used, connections.Limit, len(connections.Programs)), err
+			return fmt.Sprintf("ports %d of %d, programs %d", connections.Used, connections.Limit, len(connections.Programs)), err
 		}},
-		{"maintenance", func() (string, error) { return fmt.Sprintf("%d zadań", len(maintain.Jobs())), nil }},
+		{"maintenance", func() (string, error) { return fmt.Sprintf("%d tasks", len(maintain.Jobs())), nil }},
 		{"stability", func() (string, error) {
 			total, free := stress.Memory()
-			return fmt.Sprintf("RAM %d MB, wolne %d MB, start komputera %s", total, free, moment(stress.Booted())), stress.Check()
+			return fmt.Sprintf("RAM %d MB, %d MB free, computer started %s", total, free, moment(stress.Booted())), stress.Check()
 		}},
 		{"deep", func() (string, error) {
 			report := opened.Deep()
 			if report == nil {
-				return "jeszcze nie uruchamiany", nil
+				return "never run yet", nil
 			}
-			return fmt.Sprintf("dysków %d, dumpów %d", len(report.Disks), len(report.Dumps)), nil
+			return fmt.Sprintf("disks %d, dumps %d", len(report.Disks), len(report.Dumps)), nil
 		}},
 	}
 }

@@ -67,7 +67,7 @@ func Elevate(arguments ...string) error {
 	}
 	pkexec, err := exec.LookPath("pkexec")
 	if err != nil {
-		return errors.New("brakuje programu pkexec z pakietu polkit")
+		return errors.New("the pkexec program from the polkit package is missing")
 	}
 	err = exec.Command(pkexec, append([]string{program}, arguments...)...).Run()
 	var exit *exec.ExitError
@@ -81,7 +81,7 @@ func Elevate(arguments ...string) error {
 func Notify(title, text string, open func()) {
 	title, text = language.T(title), language.T(text)
 	go func() {
-		output, err := exec.Command("notify-send", "--app-name=Blackbox", "--icon=blackbox", "--action=open="+language.T("Otwórz"), title, text).Output()
+		output, err := exec.Command("notify-send", "--app-name=Blackbox", "--icon=blackbox", "--action=open="+language.T("Open"), title, text).Output()
 		if err != nil {
 			exec.Command("notify-send", title, text).Run()
 			return
@@ -95,7 +95,7 @@ func Notify(title, text string, open func()) {
 // OpenPath pokazuje katalog w menedżerze plików.
 func OpenPath(path string) error { return exec.Command("xdg-open", path).Start() }
 
-var errWindowsOnly = errors.New("to działa tylko na Windowsie")
+var errWindowsOnly = errors.New("this only works on Windows")
 
 func OpenDriverSite() error { return errWindowsOnly }
 
@@ -104,7 +104,7 @@ func OpenScreen(string) error { return errWindowsOnly }
 func OpenApps() error { return errWindowsOnly }
 
 func OpenStartupSettings() error {
-	return errors.New("na Linuksie wszystkie wpisy można zmienić w Blackboxie")
+	return errors.New("on Linux all entries can be changed in Blackbox")
 }
 
 // Run czeka na zakończenie. Na Linuksie okno otwiera się z menu programów, bez ikony przy zegarze.

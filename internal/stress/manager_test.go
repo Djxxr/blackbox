@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	case "liar":
-		json.NewEncoder(os.Stdout).Encode(report{Core: 3, Fault: "zły wynik obliczeń (AVX i FMA), różnica w 1 bitach"})
+		json.NewEncoder(os.Stdout).Encode(report{Core: 3, Fault: "wrong result of calculations (AVX and FMA), 1 bits differ"})
 		time.Sleep(time.Minute)
 	case "dies":
 		os.Exit(3)
@@ -94,7 +94,7 @@ func TestRealWorkPassesOnHealthyComputer(t *testing.T) {
 	if result.Outcome != Passed || result.Checks == 0 || result.Checked == 0 || result.Memory == 0 || len(result.Faults) > 0 {
 		t.Errorf("%+v", result)
 	}
-	if verdict := result.Verdict(); verdict.Unknown == "" || !strings.Contains(verdict.Title, "bez błędów") {
+	if verdict := result.Verdict(); verdict.Unknown == "" || !strings.Contains(verdict.Title, "without errors") {
 		t.Errorf("%+v", verdict)
 	}
 	if status := manager.Status(); status.Current != nil || len(status.Results) != 1 {
@@ -170,7 +170,7 @@ func TestCrashIsRecognizedAfterRestart(t *testing.T) {
 		already Outcome
 		want    Outcome
 	}{
-		"komputer padł":             {pulse.Add(time.Minute), "", Crashed},
+		"the computer went down":    {pulse.Add(time.Minute), "", Crashed},
 		"zamknięto tylko Blackboxa": {pulse.Add(-time.Hour), "", Interrupted},
 		"test już się skończył":     {pulse.Add(time.Minute), Passed, Passed},
 	} {
@@ -192,7 +192,7 @@ func TestCrashIsRecognizedAfterRestart(t *testing.T) {
 			t.Errorf("%+v", verdict)
 		}
 		if again, _ := Open(directory, b.system()); again.Status().Current != nil || len(again.Status().Results) != 1 {
-			t.Error("ten sam wynik nie może pojawić się dwa razy")
+			t.Error("ten sam wynik nie może pojawić się dwa times")
 		}
 	}
 }
@@ -233,8 +233,8 @@ func TestPlanFillsTheTime(t *testing.T) {
 	if _, err := Plan(nil, 10); err == nil {
 		t.Error("pusty test")
 	}
-	if _, err := Plan([]Part{"dysk"}, 10); err == nil {
-		t.Error("nieznana część")
+	if _, err := Plan([]Part{"disk"}, 10); err == nil {
+		t.Error("unknown part")
 	}
 }
 

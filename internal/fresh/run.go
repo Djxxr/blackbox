@@ -117,7 +117,7 @@ func (r *Runner) save() {
 	}
 }
 
-var errRunning = errors.New("poprzedni plan jeszcze trwa")
+var errRunning = errors.New("the previous plan is still running")
 
 // Load układa plan z pliku i pokazuje go. Niczego jeszcze nie zmienia.
 func (r *Runner) Load(path string) error {
@@ -155,7 +155,7 @@ func (r *Runner) put(state State) error {
 func (r *Runner) appSteps(chosen []apps.App) ([]Step, error) {
 	installed, err := r.Work.Installed()
 	if err != nil {
-		return nil, fmt.Errorf("nie wiadomo, co już tu jest: %w", err)
+		return nil, fmt.Errorf("it isn't known what is already here: %w", err)
 	}
 	managers := apps.Managers()
 	steps := []Step{}
@@ -163,13 +163,13 @@ func (r *Runner) appSteps(chosen []apps.App) ([]Step, error) {
 		step := Step{Kind: KindApp, ID: app.String(), Title: app.Name, Detail: app.ID, On: true, Status: apps.Waiting}
 		switch {
 		case !slices.Contains(managers, app.Source):
-			step.Blocked = "nie ma go w pakietach tego systemu, zainstaluj ręcznie"
+			step.Blocked = "it isn't in this system's packages, install it manually"
 			if app.Source != "" && app.Source != "winget" && app.Source != "msstore" {
-				step.Blocked = fmt.Sprintf("brakuje tu menedżera pakietów %s", app.Source)
+				step.Blocked = fmt.Sprintf("the %s package manager is missing here", app.Source)
 			}
 		case slices.ContainsFunc(installed, func(one apps.App) bool { return strings.EqualFold(one.ID, app.ID) }):
 			step.Status, step.On = apps.Done, false
-			step.Detail = "już jest"
+			step.Detail = "already here"
 		}
 		if step.Title == "" {
 			step.Title = app.ID
@@ -187,7 +187,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 	}
 	foreign := ""
 	if profile.System != runtime.GOOS {
-		foreign = "profil jest z innego systemu"
+		foreign = "the profile comes from another system"
 	}
 	items := map[string]tune.Item{}
 	for _, item := range r.Work.Items() {
@@ -200,7 +200,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 		switch {
 		case foreign != "":
 		case !known || at < 0:
-			step.Blocked = "tego ustawienia tu nie ma"
+			step.Blocked = "this setting doesn't exist here"
 		case item.Current == setting.Value: // nic do zrobienia, więc nie zaśmieca planu
 			continue
 		default: // opis bierze się z programu, nie z pliku
@@ -212,7 +212,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 	for _, folder := range profile.Folders {
 		_, name, _ := strings.Cut(folder.Name, ":")
 		step := Step{Kind: KindFolder, ID: folder.Place + "|" + folder.Name, Title: name, Status: apps.Waiting,
-			Detail: fmt.Sprintf("%d plików", folder.Files), Blocked: foreign}
+			Detail: fmt.Sprintf("%d files", folder.Files), Blocked: foreign}
 		if foreign == "" {
 			clean := folder
 			clean.Name = name
@@ -223,7 +223,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 			if err != nil {
 				step.Blocked = err.Error()
 			} else if _, err := os.Lstat(target); err == nil {
-				step.Detail += ", obecny folder trafi do kosza"
+				step.Detail += ", the current folder will go to the bin"
 			}
 		}
 		step.On = step.Blocked == ""
@@ -233,7 +233,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 		if entry.On { // programy i tak same się dopisują, a liczy się tylko to, co było wyłączone
 			continue
 		}
-		steps = append(steps, Step{Kind: KindStartup, ID: entry.Name, Title: entry.Name, Detail: "ma nie startować z systemem",
+		steps = append(steps, Step{Kind: KindStartup, ID: entry.Name, Title: entry.Name, Detail: "should not start with the system",
 			Status: apps.Waiting, Blocked: foreign, On: foreign == ""})
 	}
 	names := []string{}
@@ -249,7 +249,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 	return steps, nil
 }
 
-var ownTitles = map[string]string{"settings": "Ustawienia Blackboxa", "boost": "Game boost", "cooling": "Krzywe wentylatorów"}
+var ownTitles = map[string]string{"settings": "Blackbox settings", "boost": "Game boost", "cooling": "Fan curves"}
 
 // Start wykonuje zaznaczone pozycje. Numery odnoszą się do planu, który okno właśnie pokazało.
 func (r *Runner) Start(chosen []int) error {
@@ -267,7 +267,7 @@ func (r *Runner) Start(chosen []int) error {
 		}
 	}
 	if !any {
-		return errors.New("nic nie jest zaznaczone")
+		return errors.New("nothing is ticked")
 	}
 	r.state.Running, r.state.Resumed, r.stop = true, false, false
 	r.state.Ended = time.Time{}
@@ -374,7 +374,7 @@ func (r *Runner) run() {
 			case err != nil:
 				r.set(i, apps.Failed, err.Error())
 			default:
-				r.set(i, apps.Failed, "system nie przyjął zmiany")
+				r.set(i, apps.Failed, "the system didn't accept the change")
 			}
 		}
 	}
@@ -393,7 +393,7 @@ func (r *Runner) run() {
 				return unpack(state.Source, folder, r.Work.Trash)
 			}
 		}
-		return errors.New("tego folderu nie ma już w pliku")
+		return errors.New("this folder is no longer in the file")
 	})
 	each(KindStartup, func(step Step) error {
 		entry, known := r.Work.Startup()[step.ID]

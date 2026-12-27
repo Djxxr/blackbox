@@ -73,7 +73,18 @@ func Parse(id string) (Reading, bool) {
 	if len(parts) != 4 {
 		return Reading{}, false
 	}
-	return Reading{Kind: Kind(parts[0]), Part: Part(parts[1]), Device: parts[2], Name: parts[3]}, true
+	name := parts[3]
+	for old, now := range renamed {
+		if rest, ok := strings.CutPrefix(name, old); ok && (rest == "" || rest[0] == ' ') {
+			name = now + rest
+		}
+	}
+	return Reading{Kind: Kind(parts[0]), Part: Part(parts[1]), Device: parts[2], Name: name}, true
+}
+
+// renamed holds the names from recordings made when the sources were in Polish.
+var renamed = map[string]string{
+	"Temperatura": "Temperature", "Wentylator": "Fan", "Pobór mocy": "Power draw", "Zegar": "Clock", "Średni zegar": "Average clock", "Napięcie": "Voltage",
 }
 
 func clean(text string) string {

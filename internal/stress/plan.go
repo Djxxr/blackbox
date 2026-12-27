@@ -34,28 +34,28 @@ type Phase struct {
 // Plan układa etapy. Osobno, żeby było wiadomo, co zawiodło, a na końcu razem, bo wtedy najwięcej bierze zasilacz.
 func Plan(parts []Part, minutes int) ([]Phase, error) {
 	if len(parts) == 0 {
-		return nil, errors.New("wybierz przynajmniej jedną część")
+		return nil, errors.New("choose at least one part")
 	}
 	if !slices.Contains(Lengths, minutes) {
-		return nil, errors.New("nieznana długość testu")
+		return nil, errors.New("unknown test length")
 	}
 	for _, part := range parts {
 		if !slices.Contains(Parts, part) {
-			return nil, errors.New("nieznana część")
+			return nil, errors.New("unknown part")
 		}
 	}
 	has := func(part Part) bool { return slices.Contains(parts, part) }
 	var phases []Phase
 	add := func(phase Phase) { phases = append(phases, phase) }
 	if has(CPU) {
-		add(Phase{ID: "cpu-all", Title: "CPU, wszystkie rdzenie", Note: "Największe ciepło i pobór mocy.", work: workAll, weight: 2})
-		add(Phase{ID: "cpu-each", Title: "CPU, rdzeń po rdzeniu", Note: "Pojedynczy rdzeń rozpędza się najwyżej i wtedy najłatwiej o błąd.", work: workEach, weight: 2})
+		add(Phase{ID: "cpu-all", Title: "CPU, all cores", Note: "The most heat and power draw.", work: workAll, weight: 2})
+		add(Phase{ID: "cpu-each", Title: "CPU, core by core", Note: "A single core reaches the highest clocks, which is when errors are most likely.", work: workEach, weight: 2})
 	}
 	if has(RAM) {
-		add(Phase{ID: "ram", Title: "RAM", Note: "Zapisuje wolny RAM i sprawdza, czy oddaje to samo.", work: workMemory, weight: 3})
+		add(Phase{ID: "ram", Title: "RAM", Note: "Fills free RAM and checks whether it gives back the same.", work: workMemory, weight: 3})
 	}
 	if has(GPU) {
-		add(Phase{ID: "gpu", Title: "GPU", Note: "Liczy na karcie i porównuje klatki.", work: workAwake, weight: 3, Window: true})
+		add(Phase{ID: "gpu", Title: "GPU", Note: "Computes on the card and compares frames.", work: workAwake, weight: 3, Window: true})
 	}
 	if len(parts) > 1 {
 		work := workMixed
@@ -64,7 +64,7 @@ func Plan(parts []Part, minutes int) ([]Phase, error) {
 		} else if !has(CPU) {
 			work = workMemory
 		}
-		add(Phase{ID: "together", Title: "Wszystko naraz", Note: "Sprawdza zasilacz i chłodzenie całego komputera.", work: work, weight: 2, Window: has(GPU)})
+		add(Phase{ID: "together", Title: "Everything at once", Note: "Checks the power supply and cooling of the whole computer.", work: work, weight: 2, Window: has(GPU)})
 	}
 	total := 0
 	for _, phase := range phases {

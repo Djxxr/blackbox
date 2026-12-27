@@ -30,7 +30,7 @@ func (b *Box) noteDisks(list []disks.Health) { b.warnDisks(b.Disks.Add(list, tim
 
 func (b *Box) warnDisks(notes []disks.Note) {
 	if len(notes) > 0 {
-		b.tell(Alert{Serious: true, Title: notes[0].Text, Text: "Kliknij, żeby zobaczyć stan dysków.", Place: "hardware/disks"})
+		b.tell(Alert{Serious: true, Title: notes[0].Text, Text: "Click to see disk health.", Place: "hardware/disks"})
 	}
 }
 

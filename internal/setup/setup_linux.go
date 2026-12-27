@@ -16,7 +16,7 @@ const (
 	entry   = "/usr/local/share/applications/blackbox.desktop"
 	picture = "/usr/local/share/icons/hicolor/scalable/apps/blackbox.svg"
 	stamp   = "/usr/local/share/blackbox/version"
-	desktop = "[Desktop Entry]\nType=Application\nName=Blackbox\nComment=PC diagnostics and tools\nComment[pl]=Diagnostyka i narzędzia dla komputera\nExec=" + program + "\nIcon=blackbox\nCategories=System;Monitor;\nTerminal=false\n"
+	desktop = "[Desktop Entry]\nType=Application\nName=Blackbox\nComment=PC diagnostics and tools\nComment[pl]=Diagnostyka i narzędzia dla komputera\nComment[de]=Diagnose und Werkzeuge für den Computer\nExec=" + program + "\nIcon=blackbox\nCategories=System;Monitor;\nTerminal=false\n"
 )
 
 func Program() (string, error) { return program, nil }

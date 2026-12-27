@@ -39,7 +39,7 @@ func (s *Server) changeTuning(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(changes) == 0 || len(changes) > mostChanges {
-		http.Error(w, "zła liczba zmian", http.StatusBadRequest)
+		http.Error(w, "invalid number of changes", http.StatusBadRequest)
 		return
 	}
 	err := s.desk.Tuning.Apply(changes)
@@ -65,7 +65,7 @@ func (s *Server) undoTuning(w http.ResponseWriter, r *http.Request) {
 func (s *Server) effect(w http.ResponseWriter, r *http.Request) {
 	at, err := strconv.ParseInt(r.URL.Query().Get("at"), 10, 64)
 	if err != nil {
-		http.Error(w, "zły zakres", http.StatusBadRequest)
+		http.Error(w, "invalid range", http.StatusBadRequest)
 		return
 	}
 	before, after, ready, err := s.box.Effect(time.UnixMilli(at))
@@ -156,7 +156,7 @@ func (s *Server) changeProgram(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(w, map[string]int{"left": len(group.IDs) - done}, failure)
 	default:
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 	}
 }
 
@@ -198,7 +198,7 @@ func (s *Server) screen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains(tune.SystemScreens(), address) {
-		http.Error(w, "nieznany ekran", http.StatusForbidden)
+		http.Error(w, "unknown screen", http.StatusForbidden)
 		return
 	}
 	reply(w, true, s.desk.OpenScreen(address))
@@ -210,7 +210,7 @@ func (s *Server) maintenance(w http.ResponseWriter, _ *http.Request) {
 	quiet := time.Since(s.care.pulse)
 	s.care.mutex.Unlock()
 	if running && quiet > silence {
-		failure, running = "Zadanie zniknęło, zanim skończyło pracę. Można je uruchomić jeszcze raz.", false
+		failure, running = "The task disappeared before it finished. You can start it again.", false
 		s.care.end(token, failure)
 	}
 	reply(w, map[string]any{
@@ -225,12 +225,12 @@ func (s *Server) startMaintenance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, known := maintain.Find(id); !known {
-		http.Error(w, "nieznane zadanie", http.StatusBadRequest)
+		http.Error(w, "unknown task", http.StatusBadRequest)
 		return
 	}
 	token := s.care.begin(id)
 	if token == "" {
-		http.Error(w, "Poprzednie zadanie jeszcze trwa.", http.StatusConflict)
+		http.Error(w, "The previous task is still running.", http.StatusConflict)
 		return
 	}
 	go s.elevate(&s.care, token, maintain.Command, strconv.Itoa(s.Port), token, id)
@@ -245,7 +245,7 @@ func (s *Server) receivePulse(w http.ResponseWriter, r *http.Request) {
 	s.care.mutex.Lock()
 	defer s.care.mutex.Unlock()
 	if !s.care.running || !same(r.Header.Get(deepHeader), s.care.token) {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	s.care.pulse, s.care.percent = time.Now(), percent
@@ -254,7 +254,7 @@ func (s *Server) receivePulse(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) receiveMaintenance(w http.ResponseWriter, r *http.Request) {
 	if !s.care.end(r.Header.Get(deepHeader), "") {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	var result maintain.Result

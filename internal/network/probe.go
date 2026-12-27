@@ -28,7 +28,7 @@ const (
 )
 
 // errCannot znaczy, że system nie pozwala pingować. To co innego niż brak odpowiedzi.
-var errCannot = errors.New("system nie pozwala pingować")
+var errCannot = errors.New("the system doesn't allow pinging")
 
 // Route to droga do internetu: czym i przez jaki router.
 type Route struct {
@@ -121,12 +121,12 @@ func askDNS() uint16 {
 // Describe mówi, co widać na tym komputerze bez wysyłania czegokolwiek poza sieć domową.
 func Describe() string {
 	found := route()
-	text := fmt.Sprintf("łącze %s, %d Mb/s, sygnał %d%%", links[found.Link], found.Speed, found.Signal)
+	text := fmt.Sprintf("connection %s, %d Mb/s, signal %d%%", links[found.Link], found.Speed, found.Signal)
 	if found.Router.IsValid() {
 		if answer := measure(found.Router); answer <= record.Slowest {
-			text += fmt.Sprintf(", router odpowiada w %.1f ms", float64(answer)/10)
+			text += fmt.Sprintf(", the router responds in %.1f ms", float64(answer)/10)
 		} else {
-			text += ", router nie odpowiada na pingi"
+			text += ", the router doesn't answer pings"
 		}
 	}
 	return text

@@ -22,34 +22,34 @@ import (
 
 const help = `Blackbox ` + version + `
 
-  blackbox                   otwiera okno, a w razie potrzeby zaczyna nagrywać
-  blackbox issues [OKRES]    crashe, błędy i freeze z wyjaśnieniem
-  blackbox changes [OKRES]   co się zmieniło w systemie
-  blackbox slow [OKRES]      kiedy komputer był przeciążony i czym
-  blackbox why               czemu komputer muli teraz
-  blackbox sensors           temperatury, napięcia i wentylatory z ostatniej chwili
-  blackbox log [OKRES]       ostrzeżenia i błędy z Event Logu, prostym językiem
-  blackbox scan              robi snapshot systemu teraz
-  blackbox test [PLIK]       sprawdza, co z tego wszystkiego działa na tym komputerze
-  blackbox stop              kończy nagrywanie
-  blackbox menu              dodaje program do menu (Linux)
-  blackbox install           instaluje program w systemie, --quiet bez pytań
-  blackbox uninstall         usuwa program i usługi, --data także nagrania
+  blackbox                    opens the window and starts recording if needed
+  blackbox issues [PERIOD]    crashes, errors and freezes with explanations
+  blackbox changes [PERIOD]   what changed in the system
+  blackbox slow [PERIOD]      when the computer was overloaded and by what
+  blackbox why                why the computer is slow right now
+  blackbox sensors            latest temperatures, voltages and fans
+  blackbox log [PERIOD]       Event Log warnings and errors in plain words
+  blackbox scan               takes a system snapshot now
+  blackbox test [FILE]        checks what works on this computer
+  blackbox stop               stops recording
+  blackbox menu               adds the program to the menu (Linux)
+  blackbox install            installs the program, --quiet without questions
+  blackbox uninstall          removes the program and services, --data also recordings
 
-OKRES to na przykład 12h, 7d albo data 2026-12-20. Bez niego: ostatnia doba.`
+PERIOD is for example 12h, 7d or a date like 2026-12-20. Without it: the last day.`
 
 // out to terminal, ale w wybranym języku.
 var out = language.Through(os.Stdout)
 
 var reasons = map[slow.Reason]string{
-	slow.CPU: "CPU", slow.Memory: "RAM", slow.Disk: "dysk", slow.Lag: "freeze",
+	slow.CPU: "CPU", slow.Memory: "RAM", slow.Disk: "disk", slow.Lag: "freeze",
 }
 
 var (
 	units = map[sensors.Kind]string{
 		sensors.Temperature: "°C", sensors.Voltage: "V", sensors.Fan: "RPM", sensors.Speed: "%", sensors.Power: "W", sensors.Clock: "MHz", sensors.Level: "%",
 	}
-	worries = map[eventlog.Worry]string{eventlog.Act: "[ważne]", eventlog.Watch: "[sprawdź]", eventlog.Ignore: "[pomiń]", eventlog.Unknown: "[nieznane]"}
+	worries = map[eventlog.Worry]string{eventlog.Act: "[important]", eventlog.Watch: "[check]", eventlog.Ignore: "[ignore]", eventlog.Unknown: "[unknown]"}
 )
 
 func console(directory, command string, arguments []string) error {
@@ -63,24 +63,24 @@ func console(directory, command string, arguments []string) error {
 	case "menu":
 		path, err := shell.AddToMenu(icon)
 		if err == nil {
-			fmt.Fprintln(out, "Dodane:", path)
+			fmt.Fprintln(out, "Added:", path)
 		}
 		return err
 	case "stop":
 		running, err := connect(directory)
 		if err != nil {
-			fmt.Fprintln(out, "Blackbox nie działa.")
+			fmt.Fprintln(out, "Blackbox isn't running.")
 			return nil
 		}
 		return running.stop(filepath.Join(directory, instanceFile))
 	case "issues", "changes", "slow", "scan", "why", "sensors", "log", "test":
 	default:
-		return fmt.Errorf("nie znam komendy „%s”\n\n%s", command, help)
+		return fmt.Errorf("unknown command “%s”\n\n%s", command, help)
 	}
 
 	choices, err := settings.Open(directory)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Ustawienia:", err)
+		fmt.Fprintln(os.Stderr, "Settings:", err)
 	}
 	opened, err := box.Open(directory, choices)
 	if err != nil {
@@ -88,7 +88,7 @@ func console(directory, command string, arguments []string) error {
 	}
 	if command == "scan" {
 		if _, err := connect(directory); err == nil {
-			return fmt.Errorf("Blackbox działa i sam robi snapshot co kwadrans")
+			return fmt.Errorf("Blackbox is running and takes a snapshot every 15 minutes by itself")
 		}
 		return opened.TakeInventory()
 	}
@@ -131,7 +131,7 @@ func since(arguments []string, now time.Time) (time.Time, error) {
 	if duration, err := time.ParseDuration(text); err == nil && duration > 0 {
 		return now.Add(-duration), nil
 	}
-	return now, fmt.Errorf("nie rozumiem okresu „%s”, podaj na przykład 12h, 7d albo 2026-12-20", text)
+	return now, fmt.Errorf("can't read the period “%s”, use for example 12h, 7d or 2026-12-20", text)
 }
 
 func printChanges(opened *box.Box, from time.Time) error {
@@ -140,9 +140,9 @@ func printChanges(opened *box.Box, from time.Time) error {
 		return err
 	}
 	if comparison.First.IsZero() {
-		fmt.Fprintln(out, "Nie ma jeszcze żadnego snapshotu.")
+		fmt.Fprintln(out, "There is no snapshot yet.")
 	} else if comparison.First.After(from) {
-		fmt.Fprintln(out, "Pierwszy snapshot jest dopiero z", moment(comparison.First))
+		fmt.Fprintln(out, "The first snapshot is only from", moment(comparison.First))
 	}
 	titles := map[inventory.Category]string{}
 	for _, category := range inventory.Categories {
@@ -169,10 +169,10 @@ func printIssues(opened *box.Box, from time.Time) error {
 		return err
 	}
 	if len(diagnosis.Issues) == 0 {
-		fmt.Fprintln(out, "W tym czasie Blackbox nie znalazł problemów.")
+		fmt.Fprintln(out, "Blackbox found no problems in this period.")
 	}
 	for _, issue := range diagnosis.Issues {
-		fmt.Fprintf(out, "%s\n  razy: %d, ostatnio %s\n", issue.Title, issue.Count, moment(time.UnixMilli(issue.Times[0])))
+		fmt.Fprintf(out, "%s\n  times: %d, most recently %s\n", issue.Title, issue.Count, moment(time.UnixMilli(issue.Times[0])))
 		for _, cause := range issue.Causes {
 			fmt.Fprintf(out, "  %s: %s. %s\n", diagnose.Strengths[cause.Strength], cause.Text, cause.Why)
 		}
@@ -187,7 +187,7 @@ func printSlow(opened *box.Box, from time.Time) error {
 		return err
 	}
 	if len(tape.Episodes) == 0 {
-		fmt.Fprintln(out, "W tym czasie nic nie przeciążało komputera.")
+		fmt.Fprintln(out, "Nothing overloaded the computer in this period.")
 	}
 	table := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	for _, episode := range tape.Episodes {
@@ -227,7 +227,7 @@ func printSensors(opened *box.Box) error {
 		return err
 	}
 	if len(tracks) == 0 {
-		fmt.Fprintln(out, "Brak odczytów z ostatnich 2 minut. Sprawdź, czy Blackbox działa i czy czujniki są włączone.")
+		fmt.Fprintln(out, "No readings from the last 2 minutes. Check that Blackbox is running and that sensors are turned on.")
 		return nil
 	}
 	table := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
@@ -251,10 +251,10 @@ func printLog(from time.Time) error {
 		if group.ID != 0 {
 			source += " " + strconv.Itoa(group.ID)
 		}
-		fmt.Fprintf(out, "%s %s\n  %s, razy: %d, ostatnio %s\n", worries[group.Worry], title, source, group.Count, moment(time.UnixMilli(group.Last)))
+		fmt.Fprintf(out, "%s %s\n  %s, times: %d, most recently %s\n", worries[group.Worry], title, source, group.Count, moment(time.UnixMilli(group.Last)))
 	}
 	if cut {
-		fmt.Fprintln(out, "Wpisów jest więcej. Podaj krótszy okres, żeby zobaczyć wszystkie.")
+		fmt.Fprintln(out, "There are more entries. Use a shorter period to see all of them.")
 	}
 	return nil
 }

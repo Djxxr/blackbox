@@ -13,10 +13,10 @@ func pretend(t *testing.T, admin bool) map[string]string {
 	usual := catalog
 	catalog = func() []tweak {
 		one := func(id string, admin bool) tweak {
-			return tweak{Item: Item{ID: id, Title: "Ustawienie " + id, Options: onOff("Włączone", "Wyłączone"), Admin: admin}, exact: id == "b",
+			return tweak{Item: Item{ID: id, Title: "Ustawienie " + id, Options: onOff("On", "Off"), Admin: admin}, exact: id == "b",
 				read: func() (string, error) {
 					if state[id] == "" {
-						return "", errors.New("brak")
+						return "", errors.New("none")
 					}
 					return state[id], nil
 				},
@@ -55,7 +55,7 @@ func TestUndoRestoresExactValueAfterRestart(t *testing.T) {
 	}
 	manager = open(t, directory, nil)
 	history := manager.History()
-	if len(history) != 3 || history[0].Item != "b" || history[1].Labels != [2]string{"inna wartość", "Włączone"} {
+	if len(history) != 3 || history[0].Item != "b" || history[1].Labels != [2]string{"other value", "On"} {
 		t.Fatalf("%+v", history)
 	}
 	// Obie zmiany `b` naraz: ma wrócić wartość sprzed pierwszej z nich.
@@ -70,7 +70,7 @@ func TestUndoRestoresExactValueAfterRestart(t *testing.T) {
 		t.Errorf("%+v", history)
 	}
 	if manager.Undo([]string{history[0].ID}) == nil {
-		t.Error("tej samej zmiany nie da się cofnąć dwa razy")
+		t.Error("tej samej zmiany nie da się cofnąć dwa times")
 	}
 }
 
@@ -203,10 +203,10 @@ func TestFreshSystem(t *testing.T) {
 	if got := find(facts, "nodriver"); !strings.Contains(got.Title, "Ethernet") || strings.Contains(got.Title, "Kamera") {
 		t.Error(got)
 	}
-	if got := find(facts, "broken"); !strings.Contains(got.Title, "Kamera (kod 10)") {
+	if got := find(facts, "broken"); !strings.Contains(got.Title, "Kamera (code 10)") {
 		t.Error(got)
 	}
 	if find(facts, "updates").Tone != Advice || find(Facts{}, "updates").ID != "" {
-		t.Error("aktualizacje: bez danych nie wolno nic mówić")
+		t.Error("updates: bez danych nie wolno nic mówić")
 	}
 }

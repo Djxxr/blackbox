@@ -4,7 +4,7 @@ import "errors"
 
 // Na Linuksie czujniki podaje jądro, więc nie ma czego instalować.
 
-var errLinux = errors.New("na Linuksie sterownik nie jest potrzebny")
+var errLinux = errors.New("the driver isn't needed on Linux")
 
 func current(string) State  { return State{Service: Missing} }
 func driverVersion() string { return "" }

@@ -18,7 +18,7 @@ func (s *Server) freeze(w http.ResponseWriter, _ *http.Request) {
 	quiet := time.Since(s.hunt.pulse)
 	s.hunt.mutex.Unlock()
 	if running && quiet > silence {
-		failure, running = "Nagranie zniknęło, zanim się skończyło. Można je włączyć jeszcze raz.", false
+		failure, running = "The recording disappeared before it finished. You can start it again.", false
 		s.hunt.end(token, failure)
 	}
 	reply(w, map[string]any{"running": running, "percent": percent, "failure": failure, "minutes": trace.Minutes, "admin": trace.NeedsAdmin, "report": s.box.Trace()}, nil)
@@ -40,12 +40,12 @@ func (s *Server) startFreeze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains(trace.Minutes, minutes) {
-		http.Error(w, "zła długość", http.StatusBadRequest)
+		http.Error(w, "invalid length", http.StatusBadRequest)
 		return
 	}
 	token := s.hunt.begin("trace")
 	if token == "" {
-		http.Error(w, "Nagranie już trwa.", http.StatusConflict)
+		http.Error(w, "A recording is already running.", http.StatusConflict)
 		return
 	}
 	stop := make(chan struct{})
@@ -85,7 +85,7 @@ func (s *Server) receiveTracePulse(w http.ResponseWriter, r *http.Request) {
 	var percent int
 	if read(w, r, &percent) {
 		if !s.huntPulse(r.Header.Get(deepHeader), percent) {
-			http.Error(w, "zatrzymane", http.StatusGone)
+			http.Error(w, "stopped", http.StatusGone)
 			return
 		}
 		reply(w, true, nil)
@@ -99,7 +99,7 @@ func (s *Server) receiveTrace(w http.ResponseWriter, r *http.Request) {
 	}
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxReport)).Decode(&result)
 	if err != nil || !s.hunt.end(r.Header.Get(deepHeader), result.Failure) {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	if result.Failure == "" {

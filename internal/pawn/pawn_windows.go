@@ -69,19 +69,19 @@ func load(name string) (*module, error) {
 	path, _ := syscall.UTF16PtrFromString(device)
 	handle, err := syscall.CreateFile(path, syscall.GENERIC_READ|syscall.GENERIC_WRITE, shareAll, nil, syscall.OPEN_EXISTING, 0, 0)
 	if err != nil {
-		return nil, fmt.Errorf("sterownik PawnIO nie odpowiada: %w", err)
+		return nil, fmt.Errorf("the PawnIO driver isn't responding: %w", err)
 	}
 	var size uint32
 	if err := syscall.DeviceIoControl(handle, loadModule, &code[0], uint32(len(code)), nil, 0, &size, nil); err != nil {
 		syscall.CloseHandle(handle)
-		return nil, fmt.Errorf("moduł %s: %w", name, err)
+		return nil, fmt.Errorf("module %s: %w", name, err)
 	}
 	return &module{handle}, nil
 }
 
 func (m *module) call(function string, results int, arguments ...uint64) (uint64, error) {
 	if m == nil {
-		return 0, errors.New("moduł nie jest wczytany")
+		return 0, errors.New("the module isn't loaded")
 	}
 	question := make([]byte, nameLength, nameLength+8*len(arguments))
 	copy(question[:nameLength-1], function)
@@ -96,7 +96,7 @@ func (m *module) call(function string, results int, arguments ...uint64) (uint64
 	}
 	err := syscall.DeviceIoControl(m.handle, runFunction, &question[0], uint32(len(question)), place, uint32(8*results), &size, nil)
 	if err == nil && size != uint32(8*results) {
-		err = errors.New("niepełna odpowiedź sterownika")
+		err = errors.New("incomplete response from the driver")
 	}
 	return answer, err
 }
@@ -207,7 +207,7 @@ func (d *Driver) MSR(register uint32) (uint64, error) {
 
 func (d *Driver) SMN(address uint32) (uint32, error) {
 	if !d.amd {
-		return 0, errors.New("ten procesor nie ma SMN")
+		return 0, errors.New("this processor has no SMN")
 	}
 	value, err := d.processor.call("ioctl_read_smn", 1, uint64(address))
 	return uint32(value), err

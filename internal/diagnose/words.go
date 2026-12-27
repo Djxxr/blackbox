@@ -7,8 +7,8 @@ import (
 )
 
 var months = []string{
-	"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
-	"lipca", "sierpnia", "września", "października", "listopada", "grudnia",
+	"January", "February", "March", "April", "May", "June",
+	"July", "August", "September", "October", "November", "December",
 }
 
 func date(at time.Time) string {
@@ -16,7 +16,7 @@ func date(at time.Time) string {
 	return fmt.Sprintf("%d %s", at.Day(), months[at.Month()-1])
 }
 
-func moment(at time.Time) string { return date(at) + " o " + at.Local().Format("15:04") }
+func moment(at time.Time) string { return date(at) + " at " + at.Local().Format("15:04") }
 
 func share(permille int) string { return fmt.Sprintf("%d%%", (permille+5)/10) }
 
@@ -28,21 +28,21 @@ func length(milliseconds int64) string {
 	case seconds < 3600:
 		return fmt.Sprintf("%d min %d s", seconds/60, seconds%60)
 	}
-	return fmt.Sprintf("%d godz. %d min", seconds/3600, seconds%3600/60)
+	return fmt.Sprintf("%d h %d min", seconds/3600, seconds%3600/60)
 }
 
 // decimal pisze liczbę z polskim przecinkiem.
-func decimal(value float64) string { return strings.Replace(fmt.Sprintf("%.1f", value), ".", ",", 1) }
+func decimal(value float64) string { return fmt.Sprintf("%.1f", value) }
 
 func volts(value float64) string {
-	return strings.Replace(fmt.Sprintf("%.2f V", value), ".", ",", 1)
+	return fmt.Sprintf("%.2f V", value)
 }
 
 func times(count int) string {
 	if count == 1 {
-		return "raz"
+		return "once"
 	}
-	return fmt.Sprintf("%d razy", count)
+	return fmt.Sprintf("%d times", count)
 }
 
 // plain usuwa końcówkę .exe, która nic nie mówi komuś, kto szuka nazwy gry.

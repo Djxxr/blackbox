@@ -3,7 +3,7 @@
 
 import { t } from "./language.js";
 import { calm } from "./motion.js";
-import { count, make } from "./words.js";
+import { asIs, count, make } from "./words.js";
 
 const WIDTH = 1000; // układ współrzędnych sceny, skalowany do szerokości okna
 const HEIGHT = 240; // bez dolnego rzędu
@@ -14,7 +14,7 @@ const FRAME_MS = 33;
 const DRIFT = 0.055; // punkty na sekundę na jeden obrót na minutę
 const MOST_STREAKS = 60;
 const RADIUS = 34;
-const NAMES = { cpu: "CPU", gpu: "GPU", intake: "Wlot", exhaust: "Wylot", pump: "Pompa", other: "Bez miejsca" };
+const NAMES = { cpu: "CPU", gpu: "GPU", intake: "Intake", exhaust: "Exhaust", pump: "Pump", other: "No space" };
 
 const spread = (n, i, from, to) => from + ((to - from) * (i + 0.5)) / n;
 
@@ -72,9 +72,10 @@ export class Airflow {
       }
       const speed = fan.turns ? `${count(fan.rpm)} RPM` : fan.duty >= 0 ? `${count(fan.duty)}%` : "";
       const [title, value] = button.children;
+      title.setAttribute("translate", "no");
       if (title.textContent !== fan.name) title.textContent = fan.name;
       if (value.textContent !== speed) value.textContent = speed;
-      button.ariaLabel = `${fan.name}, ${NAMES[fan.role]}, ${speed}${fan.problem ? `, ${fan.problem}` : ""}`;
+      button.ariaLabel = `${asIs(fan.name)}, ${NAMES[fan.role]}, ${speed}${fan.problem ? `, ${fan.problem}` : ""}`;
       button.ariaPressed = String(fan.chosen);
       button.className = `spot ${fan.role}${fan.problem ? " trouble" : ""}${fan.turns && !fan.rpm ? " still" : ""}${fan.found ? " found" : ""}`;
     }

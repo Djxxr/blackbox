@@ -117,15 +117,15 @@ var (
 // Check odrzuca ustawienia, których nie wolno użyć. Wywołuje go okno, ale liczy się to, że wywołuje go też usługa.
 func (c Config) Check() error {
 	if !slices.Contains(Profiles, c.Profile) {
-		return errors.New("nieznany profil")
+		return errors.New("unknown profile")
 	}
 	if len(c.Fans) > mostFans || len(c.Games) > 200 {
-		return errors.New("za dużo pozycji")
+		return errors.New("too many items")
 	}
 	seen := map[string]bool{}
 	for _, fan := range c.Fans {
 		if !fanID.MatchString(fan.ID) || seen[fan.ID] {
-			return errors.New("nieznany wentylator")
+			return errors.New("unknown fan")
 		}
 		seen[fan.ID] = true
 		if err := fan.check(); err != nil {
@@ -134,7 +134,7 @@ func (c Config) Check() error {
 	}
 	for name, profile := range c.Games {
 		if !gameName.MatchString(name) || !slices.Contains(Profiles, profile) {
-			return errors.New("zły profil gry")
+			return errors.New("invalid game profile")
 		}
 	}
 	return nil
@@ -142,34 +142,34 @@ func (c Config) Check() error {
 
 func (f Fan) check() error {
 	if !slices.Contains(roles, f.Role) || len([]rune(f.Name)) > 60 {
-		return errors.New("zły opis")
+		return errors.New("invalid description")
 	}
 	if f.MayStop && (f.Role == RoleCPU || f.Role == RolePump) {
-		return errors.New("wentylator CPU i pompa nie mogą się zatrzymywać")
+		return errors.New("the CPU fan and the pump can't be allowed to stop")
 	}
 	if len(f.Sources) == 0 || len(f.Sources) > mostSources || slices.ContainsFunc(f.Sources, func(id string) bool { return !sourceID.MatchString(id) }) {
-		return errors.New("wybierz od jednego do sześciu czujników")
+		return errors.New("choose one to six sensors")
 	}
 	if f.Mix != Hottest && f.Mix != Average {
-		return errors.New("zły sposób łączenia czujników")
+		return errors.New("invalid way of combining sensors")
 	}
 	for _, profile := range Profiles {
 		curve := f.Curves[profile]
 		if len(curve) < 2 || len(curve) > mostPoints {
-			return errors.New("krzywa potrzebuje od 2 do 12 punktów")
+			return errors.New("a curve needs 2 to 12 points")
 		}
 		for i, point := range curve {
 			if !(point.T >= 0 && point.T <= 110 && point.P >= 0 && point.P <= 100) { // tak odpada też NaN
-				return errors.New("punkt krzywej jest poza zakresem")
+				return errors.New("a curve point is out of range")
 			}
 			if i > 0 && (point.T <= curve[i-1].T || point.P < curve[i-1].P) {
-				return errors.New("krzywa nie może opadać")
+				return errors.New("a curve can't go down")
 			}
 		}
 	}
 	if c := f.Calibration; c != nil {
 		if c.Start < 0 || c.Start > 100 || c.Stall < 0 || c.Stall > 100 || len(c.Steps) > 40 {
-			return errors.New("zły zapis kalibracji")
+			return errors.New("invalid calibration data")
 		}
 	}
 	return nil

@@ -46,7 +46,7 @@ func TestPipeServesOnlyKnownUser(t *testing.T) {
 	}
 	c.Work(time.Now())
 	config.Fans[2].MayStop = true
-	if _, err = Send(config); err == nil || !strings.Contains(err.Error(), "pompa") {
+	if _, err = Send(config); err == nil || !strings.Contains(err.Error(), "pump") {
 		t.Error(err)
 	}
 	for range 30 {

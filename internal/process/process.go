@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	ErrProtected = errors.New("ten program jest potrzebny systemowi albo go chroni, więc Blackbox go nie rusza")
-	ErrGone      = errors.New("tego programu już nie ma")
+	ErrProtected = errors.New("the system needs this program or it protects the system, so Blackbox leaves it alone")
+	ErrGone      = errors.New("this program is no longer running")
 )
 
 const (

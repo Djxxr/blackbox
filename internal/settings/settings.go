@@ -22,7 +22,7 @@ var (
 	Keeps     = []int{7, 30, 90} // dni
 	Motions   = []string{"full", "reduced"}
 	Styles    = []string{"plain", "technical"}
-	Languages = []string{"auto", "pl", "en"}
+	Languages = []string{"auto", "en", "pl", "de"}
 	Modes     = []string{"simple", "full"}
 	Texts     = []string{"normal", "large"}
 	Starts    = []string{"overview", "issues", "timeline", "hardware/sensors"}
@@ -64,7 +64,7 @@ type Settings struct {
 
 func Default() Settings {
 	return Settings{
-		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "auto", Text: "normal", Start: "overview", Slow: "normal", Alert: "serious",
+		Interval: 2, Keep: 30, Motion: "full", Style: "plain", Mode: "simple", Language: "en", Text: "normal", Start: "overview", Slow: "normal", Alert: "serious",
 		EventLog: true, Inventory: true, Window: true, Sensors: true, Outside: true,
 	}
 }
@@ -78,7 +78,7 @@ func (s Settings) valid() error {
 		known = known && slices.Contains(choice.allowed, choice.value)
 	}
 	if !known || len(s.Card) > 200 {
-		return errors.New("nieznana wartość ustawienia")
+		return errors.New("unknown setting value")
 	}
 	return nil
 }
@@ -105,6 +105,7 @@ func Open(directory string) (*Store, error) {
 		return store, nil
 	}
 	read := Default()
+	read.Language = "auto" // versions before the choice of language followed the system
 	read.Mode = "full" // kto używał wersji bez trybów, ma dalej wszystko
 	if err == nil {
 		err = json.Unmarshal(content, &read)

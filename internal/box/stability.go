@@ -42,7 +42,7 @@ func (b *Box) HardwareErrors(from, to time.Time) (bad, fixed int) {
 // Tested powiadamia o wyniku testu stabilności.
 func (b *Box) Tested(result stress.Result, _ bool) {
 	verdict := result.Verdict()
-	b.tell(Alert{Serious: result.Bad() || result.Outcome == stress.Hot, Title: verdict.Title, Text: "Kliknij, żeby zobaczyć wynik testu stabilności.", Place: "hardware/stability"})
+	b.tell(Alert{Serious: result.Bad() || result.Outcome == stress.Hot, Title: verdict.Title, Text: "Click to see the stability test result.", Place: "hardware/stability"})
 }
 
 // tests mówi diagnozie, kiedy komputer był celowo obciążany.

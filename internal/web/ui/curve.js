@@ -46,7 +46,7 @@ export class Curve {
     this.change = change;
     this.chosen = 0;
     this.node = make("div", "", "curve");
-    this.svg = shape("svg", "", { role: "group", "aria-label": "Krzywa: temperatura i prędkość" });
+    this.svg = shape("svg", "", { role: "group", "aria-label": "Curve: temperature and speed" });
     this.layers = Object.fromEntries(["zones", "grid", "other", "real", "own", "trail", "points", "now"].map((name) => [name, shape("g", name)]));
     this.svg.append(...Object.values(this.layers));
     this.node.append(this.svg);
@@ -138,11 +138,11 @@ export class Curve {
     const hot = [[this.x(70), this.y(0)], ...HOT.map(([t, p]) => [this.x(t), this.y(p)]), [this.x(100), this.y(0)]];
     zones.replaceChildren(shape("path", "unsafe", { d: `${line(hot)}Z` }));
     if (least) zones.append(shape("rect", "stall", { x: LEFT, y: this.y(least), width: this.width - LEFT - RIGHT, height: this.y(0) - this.y(least) }), shape("path", fan.role === "pump" ? "limit pump" : "limit", { d: `M${LEFT} ${this.y(least)}H${this.width - RIGHT}` }));
-    const words = fan.role === "pump" ? `Pompa nigdy nie zejdzie poniżej ${least}%`
-      : fan.calibration?.stall ? `Poniżej ${least}% może nie ruszyć. Staje przy ${fan.calibration.stall}%`
-      : fan.calibration ? "Nie staje nawet na najniższej prędkości" : fan.mayStop ? "" : `Minimum ${least}%, bo punkt zatrzymania nie jest zmierzony`;
+    const words = fan.role === "pump" ? `The pump will never go below ${least}%`
+      : fan.calibration?.stall ? `Below ${least}% it may not start. Stalls at ${fan.calibration.stall}%`
+      : fan.calibration ? "Doesn't stop even at the lowest speed" : fan.mayStop ? "" : `Minimum ${least}%, because the stall point hasn't been measured`;
     if (words) zones.append(label(words, LEFT + 12, this.y(0) - 12, "start", "words"));
-    zones.append(label("Tu przyspiesza sam", this.x(100) - 10, this.y(0) - 12, "end", "words"));
+    zones.append(label("Speeds up by itself here", this.x(100) - 10, this.y(0) - 12, "end", "words"));
   }
 
   drawCurves() {
@@ -170,8 +170,8 @@ export class Curve {
     points.forEach(({ t, p }, i) => {
       const node = group.children[i];
       node.setAttribute("transform", `translate(${this.x(Math.max(LEAST_T, Math.min(MOST_T, t)))} ${this.y(p)})`);
-      node.setAttribute("aria-label", `Punkt ${i + 1} z ${points.length}`);
-      node.setAttribute("aria-valuetext", `${t} stopni, ${p} procent`);
+      node.setAttribute("aria-label", `Point ${i + 1} of ${points.length}`);
+      node.setAttribute("aria-valuetext", `${t} degrees, ${p} percent`);
       node.setAttribute("aria-valuenow", p);
       node.classList.toggle("chosen", i === this.chosen);
     });
@@ -237,7 +237,7 @@ export class Curve {
 /** Mały wykres tygodnia: co zrobi nowa krzywa i, dla porównania, co robi obecna. */
 export function weekChart(lines) {
   const [width, height] = [1000, 120];
-  const svg = shape("svg", "week", { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", role: "img", "aria-label": "Prędkość na temperaturach z ostatniego tygodnia" });
+  const svg = shape("svg", "week", { viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", role: "img", "aria-label": "Speed on last week's temperatures" });
   const all = lines.flatMap(({ line: dots }) => dots.map(({ at }) => at));
   const [from, to] = [Math.min(...all), Math.max(...all)];
   const gap = (to - from) / 60;

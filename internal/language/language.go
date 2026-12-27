@@ -1,16 +1,18 @@
-// Package language tłumaczy gotowe zdania na angielski. Źródła zostają po polsku, a en.json ma dla każdego zdania jego
-// angielski odpowiednik. {} to miejsce na liczbę, nazwę albo następne zdanie. {2} w tłumaczeniu zmienia kolejność.
+// Package language translates finished sentences. The sources are in English, and pl.json and de.json hold the Polish and
+// German counterpart of each sentence. {} marks the place of a number, a name or another sentence. {2} in a translation
+// changes the order. "few|many" is chosen by the number before it, because Polish needs two plural forms.
 //
-// To samo robi language.js w oknie. Oba muszą dawać ten sam wynik, czego pilnuje test.
+// language.js does the same in the window. Both must give the same result, which a test checks.
 package language
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,57 +20,93 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed en.json
-var Dictionary []byte
+//go:embed pl.json de.json
+var files embed.FS
 
 type pattern struct {
 	expression *regexp.Regexp
-	piece      string // najdłuższy stały kawałek, szybko odrzuca niepasujące
+	piece      string // the longest fixed part, quickly rejects texts that can't match
 	weight     int
-	short      bool // np. „{} z {}”: pasuje prawie do wszystkiego, więc próbowany na końcu
-	english    string
+	short      bool // e.g. "{} of {}": it fits almost anything, so it is tried last
+	key, text  string
+}
+
+// tongue is one language to translate into.
+type tongue struct {
+	code     string
+	at       string // the word between a day and an hour
+	nouns    bool   // nouns are capitalized, so the first letter can't be lowered blindly
+	exact    map[string]string
+	patterns []pattern
 }
 
 var (
-	english  atomic.Bool
-	exact    map[string]string
-	patterns []pattern
-	load     = sync.OnceFunc(prepare)
+	current atomic.Pointer[tongue] // nil means English
+	tongues = map[string]func() *tongue{
+		"pl": sync.OnceValue(func() *tongue { return prepare(tongue{code: "pl", at: "o"}) }),
+		"de": sync.OnceValue(func() *tongue { return prepare(tongue{code: "de", at: "um", nouns: true}) }),
+	}
 
 	hole     = regexp.MustCompile(`\{(\d?)\}`)
 	number   = regexp.MustCompile(`^([\d\s.,–-]+)(\s)(\S.*)$`)
-	clock    = regexp.MustCompile(`^(.*) o (\d{1,2}:\d\d(?::\d\d)?)$`)
+	clock    = regexp.MustCompile(`^(.*) at (\d{1,2}:\d\d(?::\d\d)?)$`)
 	counted  = regexp.MustCompile(`^(.*) \((\d+)\)$`)
 	aside    = regexp.MustCompile(`^(.*) \(([^()]*)\)$`)
-	decimal  = regexp.MustCompile(`(\d),(\d{1,2}\s?(?:s|ms|V|W|MB|GB|TB|%|°C|GHz)(?:\PL|$))`)
+	decimal  = regexp.MustCompile(`(\d)\.(\d{1,2}\s?(?:s|ms|V|W|MB|GB|TB|%|°C|GHz)(?:\PL|$))`)
 	sentence = regexp.MustCompile(`[.!?] \p{Lu}`)
 )
 
-// Use wybiera język. „auto” znaczy polski na polskim systemie, a angielski na każdym innym.
-func Use(name string) { english.Store(name == "en" || name == "auto" && !systemPolish()) }
-
-func English() bool { return english.Load() }
-
-func prepare() {
-	var all map[string]string
-	if json.Unmarshal(Dictionary, &all) != nil {
-		return
+// Use chooses the language. "auto" follows the system and falls back to English.
+func Use(name string) {
+	if name == "auto" {
+		name = system()
 	}
-	exact = make(map[string]string, len(all))
-	for polish, text := range all {
-		polish = strings.ReplaceAll(polish, "\u00a0", " ")
-		if !strings.Contains(polish, "{}") {
-			exact[polish] = text
+	if open := tongues[name]; open != nil {
+		current.Store(open())
+	} else {
+		current.Store(nil)
+	}
+}
+
+// Code is the current language, e.g. "en".
+func Code() string {
+	if to := current.Load(); to != nil {
+		return to.code
+	}
+	return "en"
+}
+
+func English() bool { return current.Load() == nil }
+
+// Dictionary gives the window the dictionary of the current language.
+func Dictionary() []byte {
+	content, err := files.ReadFile(Code() + ".json")
+	if err != nil {
+		return []byte("{}")
+	}
+	return content
+}
+
+func prepare(to tongue) *tongue {
+	content, _ := files.ReadFile(to.code + ".json")
+	var all map[string]string
+	if json.Unmarshal(content, &all) != nil {
+		return nil
+	}
+	to.exact = make(map[string]string, len(all))
+	for key, text := range all {
+		if !strings.Contains(key, "{}") {
+			to.exact[key] = text
 			continue
 		}
-		one := pattern{english: text}
+		one := pattern{key: key, text: text}
 		var expression strings.Builder
-		for i, part := range strings.Split(polish, "{}") {
+		for i, part := range strings.Split(key, "{}") {
 			if i > 0 {
 				expression.WriteString(`([\s\S]*?)`)
 			}
 			expression.WriteString(regexp.QuoteMeta(part))
-			one.weight += strings.IndexFunc(part, unicode.IsLetter) + 1 // same znaki przestankowe niczego nie mówią
+			one.weight += strings.IndexFunc(part, unicode.IsLetter) + 1 // punctuation alone says nothing
 			if len(part) > len(one.piece) {
 				one.piece = part
 			}
@@ -76,116 +114,141 @@ func prepare() {
 		if one.weight == 0 {
 			continue
 		}
-		one.weight = utf8.RuneCountInString(strings.ReplaceAll(polish, "{}", ""))
+		one.weight = utf8.RuneCountInString(strings.ReplaceAll(key, "{}", ""))
 		letters := 0
-		for _, sign := range strings.ReplaceAll(polish, "{}", "") {
+		for _, sign := range strings.ReplaceAll(key, "{}", "") {
 			if unicode.IsLetter(sign) {
 				letters++
 			}
 		}
-		one.short = letters < 5 && !strings.ContainsAny(polish, "„(")
+		one.short = letters < 5 && !strings.ContainsAny(key, "“(")
 		one.expression = regexp.MustCompile(`^` + expression.String() + `$`)
-		patterns = append(patterns, one)
+		to.patterns = append(to.patterns, one)
 	}
-	slices.SortFunc(patterns, func(a, b pattern) int {
+	slices.SortFunc(to.patterns, func(a, b pattern) int {
 		if a.weight != b.weight {
 			return b.weight - a.weight
 		}
-		return strings.Compare(a.english, b.english)
+		return strings.Compare(a.key, b.key)
 	})
+	return &to
 }
 
-// T oddaje zdanie w wybranym języku. Nieznane zostawia bez zmian.
+// T gives the sentence in the chosen language. An unknown one stays as it is.
 func T(text string) string {
-	if !English() || text == "" {
-		return text
+	if to := current.Load(); to != nil && text != "" {
+		return to.translate(text, 8)
 	}
-	return Translate(text)
+	return text
 }
 
-// Translate tłumaczy niezależnie od wybranego języka.
-func Translate(text string) string {
-	load()
-	return translate(text, 8)
+// Into translates regardless of the chosen language.
+func Into(code, text string) string {
+	if open := tongues[code]; open != nil {
+		return open().translate(text, 8)
+	}
+	return text
 }
 
-func translate(text string, depth int) string {
+func (to *tongue) translate(text string, depth int) string {
 	core := strings.TrimSpace(text)
 	if core == "" || depth == 0 {
 		return text
 	}
 	start := strings.Index(text, core)
-	result, _ := find(strings.ReplaceAll(core, "\u00a0", " "), depth)
+	result, _ := to.find(strings.ReplaceAll(core, "\u00a0", " "), depth)
 	if result == "" {
 		result = core
 	}
-	return text[:start] + decimal.ReplaceAllString(result, "$1.$2") + text[start+len(core):]
+	return text[:start] + decimal.ReplaceAllString(result, "$1,$2") + text[start+len(core):]
 }
 
-func find(text string, depth int) (string, bool) {
-	if found, ok := exact[text]; ok {
+// form picks one of "few|many" by the number. Without a number the first one fits best.
+func form(text, amount string) string {
+	few, many, two := strings.Cut(text, "|")
+	if !two {
+		return text
+	}
+	amount = strings.Join(strings.FieldsFunc(amount, unicode.IsSpace), "")
+	value, err := strconv.Atoi(amount)
+	if err != nil || value%10 >= 2 && value%10 <= 4 && (value%100 < 12 || value%100 > 14) {
+		return few
+	}
+	return many
+}
+
+func (to *tongue) known(text string) (string, bool) {
+	found, ok := to.exact[text]
+	return form(found, ""), ok
+}
+
+func (to *tongue) find(text string, depth int) (string, bool) {
+	if found, ok := to.known(text); ok {
 		return found, true
 	}
-	if found, ok := exact[turn(text, unicode.ToUpper)]; ok {
+	if found, ok := to.known(turn(text, unicode.ToUpper)); ok {
+		if to.nouns {
+			return found, true
+		}
 		return turn(found, unicode.ToLower), true
 	}
-	if found, ok := exact[turn(text, unicode.ToLower)]; ok {
+	if found, ok := to.known(turn(text, unicode.ToLower)); ok {
 		return turn(found, unicode.ToUpper), true
 	}
 	if before, ended := strings.CutSuffix(text, "."); ended {
-		if found, ok := exact[before]; ok {
+		if found, ok := to.known(before); ok {
 			return found + ".", true
 		}
 	}
 	if parts := number.FindStringSubmatch(text); parts != nil {
-		if found, ok := exact[parts[3]]; ok {
-			return parts[1] + parts[2] + found, true
+		if found, ok := to.exact[parts[3]]; ok {
+			return parts[1] + parts[2] + form(found, parts[1]), true
 		}
 	}
 	if parts := clock.FindStringSubmatch(text); parts != nil {
-		return translate(parts[1], depth-1) + " at " + parts[2], true
+		return to.translate(parts[1], depth-1) + " " + to.at + " " + parts[2], true
 	}
 	if parts := counted.FindStringSubmatch(text); parts != nil {
-		return translate(parts[1], depth-1) + " (" + parts[2] + ")", true
+		return to.translate(parts[1], depth-1) + " (" + parts[2] + ")", true
 	}
 	if parts := aside.FindStringSubmatch(text); parts != nil {
-		if found, ok := exact[parts[1]]; ok {
-			return found + " (" + translate(parts[2], depth-1) + ")", true
+		if found, ok := to.known(parts[1]); ok {
+			return found + " (" + to.translate(parts[2], depth-1) + ")", true
 		}
 	}
-	if found, ok := match(text, depth, true, false); ok {
+	if found, ok := to.match(text, depth, true, false); ok {
 		return found, true
 	}
-	if found, ok := split(text, depth, group(sentences(text))); ok {
+	if found, ok := to.split(text, depth, to.group(sentences(text))); ok {
 		return found, true
 	}
-	if found, ok := match(text, depth, false, false); ok {
+	if found, ok := to.match(text, depth, false, false); ok {
 		return found, true
 	}
 	if parts := aside.FindStringSubmatch(text); parts != nil {
-		return translate(parts[1], depth-1) + " (" + translate(parts[2], depth-1) + ")", true
+		return to.translate(parts[1], depth-1) + " (" + to.translate(parts[2], depth-1) + ")", true
 	}
 	for _, separator := range []string{"; ", ": ", ", ", "\n"} {
 		if strings.Contains(text, separator) {
 			parts := strings.SplitAfter(text, separator)
-			if found, ok := split(text, depth, parts); ok {
+			if found, ok := to.split(text, depth, parts); ok {
 				return found, true
 			}
 		}
 	}
-	return match(text, depth, false, true)
+	return to.match(text, depth, false, true)
 }
 
-// group skleja sąsiednie zdania, które w słowniku są jednym tekstem.
-func group(parts []string) []string {
+// group joins neighbouring sentences that are one text in the dictionary.
+func (to *tongue) group(parts []string) []string {
 	var result []string
 	for i := 0; i < len(parts); {
 		next := i + 1
 		for j := len(parts); j > i+1; j-- {
 			together := strings.TrimSpace(strings.Join(parts[i:j], ""))
-			_, known := exact[together]
+			_, known := to.exact[together]
 			if !known {
-				_, known = match(together, 1, true, false)
+				_, known = to.match(together, 1, true, false)
 			}
 			if known {
 				next = j
@@ -198,9 +261,9 @@ func group(parts []string) []string {
 	return result
 }
 
-// match szuka wzoru. Przy whole żadne puste miejsce nie może połknąć granicy zdań.
-func match(text string, depth int, whole, short bool) (string, bool) {
-	for _, one := range patterns {
+// match looks for a pattern. With whole, no hole may swallow the end of a sentence.
+func (to *tongue) match(text string, depth int, whole, short bool) (string, bool) {
+	for _, one := range to.patterns {
 		if one.short != short || !strings.Contains(text, one.piece) {
 			continue
 		}
@@ -209,7 +272,7 @@ func match(text string, depth int, whole, short bool) (string, bool) {
 			continue
 		}
 		next := 0
-		return hole.ReplaceAllStringFunc(one.english, func(mark string) string {
+		return hole.ReplaceAllStringFunc(form(one.text, leading(parts[1:])), func(mark string) string {
 			next++
 			index := next
 			if len(mark) == 3 {
@@ -218,10 +281,20 @@ func match(text string, depth int, whole, short bool) (string, bool) {
 			if index >= len(parts) {
 				return ""
 			}
-			return translate(parts[index], depth-1)
+			return to.translate(parts[index], depth-1)
 		}), true
 	}
 	return "", false
+}
+
+// leading is the number that starts the first hole with one.
+func leading(parts []string) string {
+	for _, part := range parts {
+		if digits := strings.TrimLeft(part, "0123456789 \u00a0"); len(digits) < len(part) {
+			return part[:len(part)-len(digits)]
+		}
+	}
+	return ""
 }
 
 func sentences(text string) []string {
@@ -236,15 +309,15 @@ func sentences(text string) []string {
 	}
 }
 
-func split(text string, depth int, parts []string) (string, bool) {
+func (to *tongue) split(text string, depth int, parts []string) (string, bool) {
 	if len(parts) < 2 {
 		return "", false
 	}
 	var whole strings.Builder
 	for _, part := range parts {
-		// Przecinek albo dwukropek należy do podziału, a nie do zdania.
+		// The comma or colon belongs to the split, not to the sentence.
 		core := strings.TrimRight(part, ",:; \n")
-		whole.WriteString(translate(core, depth-1) + part[len(core):])
+		whole.WriteString(to.translate(core, depth-1) + part[len(core):])
 	}
 	return whole.String(), whole.String() != text
 }
@@ -254,7 +327,7 @@ func turn(text string, to func(rune) rune) string {
 	return string(to(first)) + text[size:]
 }
 
-// Lines tłumaczy dłuższy tekst wiersz po wierszu, a w wierszu komórka po komórce.
+// Lines translates a longer text row by row, and each row cell by cell.
 func Lines(text string) string {
 	if !English() {
 		return text
@@ -276,7 +349,7 @@ type through struct {
 	rest []byte
 }
 
-// Through tłumaczy to, co przez niego przechodzi. Zdania muszą kończyć się nową linią.
+// Through translates what passes through it. Sentences must end with a new line.
 func Through(to io.Writer) io.Writer { return &through{to: to} }
 
 func (t *through) Write(content []byte) (int, error) {
@@ -289,7 +362,7 @@ func (t *through) Write(content []byte) (int, error) {
 		return len(content), nil
 	}
 	whole := string(t.rest[:end])
-	translated := Translate(strings.TrimRight(whole, "\n")) // cała pomoc jest jednym tekstem
+	translated := T(strings.TrimRight(whole, "\n")) // the whole help is one text
 	if translated == strings.TrimRight(whole, "\n") {
 		translated = strings.TrimRight(Lines(whole), "\n")
 	}
@@ -297,3 +370,28 @@ func (t *through) Write(content []byte) (int, error) {
 	t.rest = append(t.rest[:0], t.rest[end:]...)
 	return len(content), err
 }
+
+// Original turns the text of an old recording, made when the sources were in Polish, into today's English.
+func Original(text string) string {
+	back := reversed()
+	if found, ok := back[text]; ok {
+		return found
+	}
+	parts := strings.Split(text, ", ")
+	for i, part := range parts {
+		if found, ok := back[part]; ok {
+			parts[i] = found
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+var reversed = sync.OnceValue(func() map[string]string {
+	back := map[string]string{"Włączona": "On", "Włączony": "On", "Wyłączona": "Off", "Wyłączony": "Off"}
+	for english, text := range tongues["pl"]().exact {
+		if before, ok := back[text]; !ok || english < before {
+			back[text] = english
+		}
+	}
+	return back
+})

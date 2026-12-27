@@ -29,8 +29,8 @@ export function driverCard(changed = () => {}) {
     return button;
   };
   const install = (label) => act(label, "install", "main");
-  const remove = () => act("Usuń", "remove", "", () => confirm("Usunąć odczyt temperatury CPU i napięć?",
-    "Zniknie usługa Blackbox Sensors. Nagrane czujniki zostaną. Sterownik PawnIO zostanie w Windowsie, bo mogą go używać inne programy.", "Usuń usługę"));
+  const remove = () => act("Delete", "remove", "", () => confirm("Remove CPU temperature and voltage readings?",
+    "The Blackbox Sensors service will be removed. Recorded sensors stay. The PawnIO driver stays in Windows, because other programs may use it.", "Remove service"));
 
   function content(state) {
     const { driver, service, outdated, chip, readings, problem, step, failure } = state;
@@ -45,33 +45,33 @@ export function driverCard(changed = () => {}) {
     let name = "missing";
     if (service === "running" && outdated) {
       name = "old";
-      say("Usługa jest z innej wersji Blackboxa", "Działa, ale warto ją podmienić, żeby pasowała do reszty programu.");
-      buttons.append(install("Zaktualizuj"), remove());
+      say("The service comes from a different Blackbox version", "It works, but it's worth replacing so it matches the rest of the program.");
+      buttons.append(install("Update now"), remove());
     } else if (service === "running" && readings) {
       name = "works";
-      say(`Działa: ${plural(readings, "czujnik", "czujniki", "czujników")}`, [chip && `Układ na płycie: ${chip}.`, driver && `Sterownik PawnIO ${driver}.`].filter(Boolean).join(" "));
+      say(`Working: ${plural(readings, "sensor", "sensors")}`, [chip && `Chip on the board: ${chip}.`, driver && `PawnIO driver ${driver}.`].filter(Boolean).join(" "));
       buttons.append(remove());
     } else if (service !== "missing") {
       name = "stuck";
-      say("Zainstalowane, ale nie czyta", problem ? `${problem[0].toUpperCase()}${problem.slice(1)}.` : "Usługa Blackbox Sensors jest zatrzymana.");
-      buttons.append(driver ? act("Spróbuj ponownie", "retry", "main") : install("Zainstaluj sterownik"), remove());
+      say("Installed, but not reading", problem ? `${problem[0].toUpperCase()}${problem.slice(1)}.` : "The Blackbox Sensors service is stopped.");
+      buttons.append(driver ? act("Try again", "retry", "main") : install("Install driver"), remove());
     } else {
-      parts.push(make("p", "Windows nie pokazuje tych liczb zwykłym programom. Potrzebny jest darmowy, podpisany sterownik PawnIO z otwartym kodem i mała usługa, która tylko czyta."));
+      parts.push(make("p", "Windows doesn't show these numbers to ordinary programs. It takes PawnIO, a free, signed, open source driver, and a small service that only reads."));
       const facts = make("ul", "", "promise");
       facts.append(
-        make("li", driver ? `PawnIO ${driver} już tu jest. Dojdzie tylko usługa, a Windows zapyta o zgodę.` : "Winget, instalator Windowsa, pobierze PawnIO z oficjalnego źródła. Klikając, zgadzasz się na jego licencję. Windows zapyta o zgodę dwa razy."),
-        make("li", "Usługa działa jako administrator, ale nie przyjmuje poleceń i nie zmienia ustawień wentylatorów ani napięć."),
-        make("li", "Niektóre anti-cheaty, np. FACEIT, potrafią blokować ten sterownik. Usługę usuniesz stąd jednym kliknięciem."));
+        make("li", driver ? `PawnIO ${driver} is already here. Only the service will be added, and Windows will ask for approval.` : "Winget, the Windows package manager, will download PawnIO from its official source. By clicking you accept its license. Windows will ask for approval twice."),
+        make("li", "The service runs as administrator, but it takes no commands and doesn't change fan or voltage settings."),
+        make("li", "Some anti-cheats, such as FACEIT, may block this driver. You can remove the service here with one click."));
       parts.push(facts);
-      buttons.append(install(driver ? "Dodaj odczyt" : "Zainstaluj sterownik"));
+      buttons.append(install(driver ? "Add readings" : "Install driver"));
     }
     if (failure) {
-      parts.push(make("p", `Nie wyszło: ${failure}.`.replace(/\.\.$/, "."), "alarm"));
-      if (!driver) buttons.append(act("Otwórz pawnio.eu", "site"));
+      parts.push(make("p", `It didn't work: ${failure}.`.replace(/\.\.$/, "."), "alarm"));
+      if (!driver) buttons.append(act("Open pawnio.eu", "site"));
     }
     parts.push(buttons);
     if (service === "missing" && driver) {
-      const apps = act("Odinstaluj PawnIO w Ustawieniach Windowsa", "apps", "quiet");
+      const apps = act("Uninstall PawnIO in Windows Settings", "apps", "quiet");
       buttons.append(apps);
     }
     return [name, parts];

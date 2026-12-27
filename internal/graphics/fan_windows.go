@@ -7,7 +7,7 @@ import (
 )
 
 // ErrFixed znaczy, że karta albo sterownik nie pozwala zmieniać prędkości.
-var ErrFixed = errors.New("sterownik karty nie pozwala zmieniać prędkości wentylatora")
+var ErrFixed = errors.New("the card's driver doesn't allow fan speed changes")
 
 const mostGPUFans = 4
 
@@ -44,7 +44,7 @@ func (r *Reader) SetFan(percent int) error {
 		if code, _, _ := set.Call(r.device, uintptr(fan), uintptr(percent)); code == 3 || code == 4 {
 			return ErrFixed
 		} else if code != 0 {
-			return fmt.Errorf("karta odrzuciła zmianę, kod %d", code)
+			return fmt.Errorf("the card rejected the change, code %d", code)
 		}
 	}
 	return nil
@@ -55,7 +55,7 @@ func (r *Reader) ReleaseFan() error {
 	reset := nvml.NewProc("nvmlDeviceSetDefaultFanSpeed_v2")
 	for fan := range r.Fans() {
 		if code, _, _ := reset.Call(r.device, uintptr(fan)); code != 0 && code != 3 && code != 4 {
-			return fmt.Errorf("karta nie przyjęła powrotu do własnej krzywej, kod %d", code)
+			return fmt.Errorf("the card didn't accept going back to its own curve, code %d", code)
 		}
 	}
 	return nil

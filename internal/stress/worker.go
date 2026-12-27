@@ -52,7 +52,7 @@ type worker struct {
 // Work działa w osobnym procesie, aż rodzic zamknie wejście albo sam zniknie.
 func Work(arguments []string, input io.Reader, output io.Writer) error {
 	if len(arguments) != 3 {
-		return fmt.Errorf("tę komendę uruchamia sam Blackbox")
+		return fmt.Errorf("Blackbox runs this command by itself")
 	}
 	megabytes, err := strconv.Atoi(arguments[1])
 	if err != nil {
@@ -101,7 +101,7 @@ func Work(arguments []string, input io.Reader, output io.Writer) error {
 		})
 	case workAwake:
 	default:
-		return fmt.Errorf("nieznany rodzaj pracy")
+		return fmt.Errorf("unknown kind of work")
 	}
 	for !w.stop.Load() {
 		w.tell(report{Checks: w.checks.Load(), MB: w.words.Load() >> 17, Core: int(w.core.Load())})
@@ -134,7 +134,7 @@ func (w *worker) compute(core int, expected []uint64, goOn func() bool) {
 	for i := core; !w.stop.Load() && goOn(); i++ {
 		kernel := i % len(kernels)
 		if got := kernels[kernel].run(scratch); got != expected[kernel] {
-			w.fault(core, fmt.Sprintf("zły wynik obliczeń (%s), różnica w %d bitach", kernels[kernel].name, bits.OnesCount64(got^expected[kernel])))
+			w.fault(core, fmt.Sprintf("wrong result of calculations (%s), %d bits differ", kernels[kernel].name, bits.OnesCount64(got^expected[kernel])))
 		}
 		w.checks.Add(1)
 	}
@@ -163,7 +163,7 @@ func (w *worker) remember(core, words int) {
 				}
 				part := block[step:min(step+stepWords, len(block))]
 				if bad := pass(part, step, seed); bad > 0 {
-					w.fault(core, fmt.Sprintf("RAM oddał co innego, niż dostał, w %d miejscach", bad))
+					w.fault(core, fmt.Sprintf("RAM gave back something other than it received in %d places", bad))
 				}
 				w.words.Add(int64(len(part)))
 			}

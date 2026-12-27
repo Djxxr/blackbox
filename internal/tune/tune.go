@@ -87,7 +87,7 @@ func (c Change) String() string { return c.ID + "=" + c.Value }
 func Parse(text string) (Change, error) {
 	id, value, found := strings.Cut(text, "=")
 	if !found || id == "" || value == "" {
-		return Change{}, errors.New("niezrozumiała zmiana")
+		return Change{}, errors.New("unintelligible change")
 	}
 	return Change{id, value}, nil
 }
@@ -102,7 +102,7 @@ func plan(changes []Change) ([]tweak, error) {
 	for _, change := range changes {
 		tweak, found := known[change.ID]
 		if !found || !tweak.accepts(change.Value) {
-			return nil, fmt.Errorf("nieznane ustawienie %s", change)
+			return nil, fmt.Errorf("unknown setting %s", change)
 		}
 		tweaks = append(tweaks, tweak)
 	}

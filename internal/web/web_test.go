@@ -205,7 +205,7 @@ func TestDeepScanNeedsConsentAndItsOwnToken(t *testing.T) {
 		return code
 	}
 	if deliver("zgaduje") != http.StatusForbidden || deliver("") != http.StatusForbidden || deliver(token) != 200 || deliver(token) != http.StatusForbidden {
-		t.Fatal("wynik wolno oddać raz i tylko z właściwym tokenem")
+		t.Fatal("wynik wolno oddać raz and tylko of właściwym tokenem")
 	}
 	if _, body := get(t, window, address+"/api/deep", nil); !strings.Contains(body, `"running":false`) || !strings.Contains(body, `"read":["boot"]`) {
 		t.Fatal(body)
@@ -270,10 +270,10 @@ func TestMaintenanceEndToEnd(t *testing.T) {
 	if _, body := get(t, window, address+"/api/maintenance", nil); !strings.Contains(body, `"percent":40`) || !strings.Contains(body, `"running":true`) {
 		t.Fatal(body)
 	}
-	if err := hand(server.Port, arguments[2], "maintenance", maintain.Result{ID: jobs[0].ID, OK: true, Verdict: "Gotowe."}); err != nil {
+	if err := hand(server.Port, arguments[2], "maintenance", maintain.Result{ID: jobs[0].ID, OK: true, Verdict: "Done."}); err != nil {
 		t.Fatal(err)
 	}
-	if _, body := get(t, window, address+"/api/maintenance", nil); !strings.Contains(body, `"verdict":"Gotowe."`) || !strings.Contains(body, `"running":false`) {
+	if _, body := get(t, window, address+"/api/maintenance", nil); !strings.Contains(body, `"verdict":"Done."`) || !strings.Contains(body, `"running":false`) {
 		t.Fatal(body)
 	}
 }

@@ -74,7 +74,7 @@ func TestOtherGraphicsSettingsSurvive(t *testing.T) {
 func TestGatherSurvives(t *testing.T) {
 	facts := Gather()
 	if facts.Uptime <= 0 {
-		t.Error("brak czasu od startu")
+		t.Error("brak czasu since startu")
 	}
 	t.Logf("%+v", facts)
 }

@@ -36,9 +36,9 @@ type spare struct {
 }
 
 const (
-	shaderNote  = "Gotowe shadery. Gry zrobią je od nowa, więc przy pierwszym uruchomieniu mogą się przycinać."
-	webNote     = "Pobrane strony i obrazki. Program ściągnie je od nowa. Logowania i ustawienia zostają."
-	packageNote = "Pobrane paczki. Narzędzie ściągnie je od nowa, gdy będą potrzebne."
+	shaderNote  = "Compiled shaders. Games will make them again, so they may stutter on the first launch."
+	webNote     = "Downloaded pages and images. The program will download them again. Logins and settings stay."
+	packageNote = "Downloaded packages. The tool downloads them again when needed."
 )
 
 // labels to wszystko, co wiadomo o miejscach na dysku. Klucze to całe ścieżki, na Windowsie małymi literami.
@@ -144,7 +144,7 @@ func (l *labels) of(path string, above Label) (Label, *spare) {
 	parent := filepath.Dir(path)
 	if label, ok := l.children[fold(parent)]; ok {
 		if label.Kind == Yours && strings.HasPrefix(filepath.Base(path), ".") { // .vscode, .ssh i podobne
-			return Label{Kind: Data, Note: "Ustawienia i dane programu."}, nil
+			return Label{Kind: Data, Note: "Program settings and data."}, nil
 		}
 		return label, nil
 	}
@@ -152,12 +152,12 @@ func (l *labels) of(path string, above Label) (Label, *spare) {
 	name, over := strings.ToLower(filepath.Base(path)), strings.ToLower(filepath.Base(parent))
 	switch {
 	case over == "common" && strings.EqualFold(filepath.Base(filepath.Dir(parent)), "steamapps"):
-		return Label{Kind: Program, Note: "Gra ze Steama. Odinstaluj ją w Steamie, wtedy zniknie cała i Steam będzie o tym wiedział."}, nil
+		return Label{Kind: Program, Note: "A Steam game. Uninstall it in Steam, so all of it goes and Steam knows about it."}, nil
 	case over == "steamapps" && name == "shadercache":
-		one := spare{"steam-shaders", "Steam, shadery", shaderNote, []string{"steam.exe", "steam"}}
+		one := spare{"steam-shaders", "Steam, shaders", shaderNote, []string{"steam.exe", "steam"}}
 		return Label{Kind: Cache, Note: one.note}, &one
 	case over == "steamapps" && name == "workshop":
-		return Label{Kind: Data, Note: "Mody ze Steam Workshop. Steam pobierze je od nowa, dopóki je subskrybujesz."}, nil
+		return Label{Kind: Data, Note: "Steam Workshop mods. Steam downloads them again as long as you are subscribed."}, nil
 	case name == "steamapps" || over == "steamapps" && name == "common":
 		return Label{Kind: Hub}, nil
 	}
@@ -173,13 +173,13 @@ type windowsLayout struct {
 	volumes                                                           []string
 }
 
-var programLabel = Label{Kind: Program, Note: "Zainstalowany program. Usuń go w Apps, bo sam folder to nie wszystko.", Link: "#apps/installed", Action: "Znajdź w Apps"}
+var programLabel = Label{Kind: Program, Note: "An installed program. Remove it in Apps, because the folder alone isn't all of it.", Link: "#apps/installed", Action: "Find in Apps"}
 
 func windowsLabels(at windowsLayout) *labels {
 	l := newLabels()
 	in := filepath.Join
 	low := in(filepath.Dir(at.local), "LocalLow")
-	data := Label{Kind: Data, Note: "Dane programu: ustawienia, zapisy, konta. Bez nich program zacznie od zera albo przestanie działać."}
+	data := Label{Kind: Data, Note: "Program data: settings, saves, accounts. Without it the program starts from scratch or stops working."}
 	system := Label{Kind: System}
 
 	l.set(Label{Kind: Hub}, append([]string{at.programs, at.programs86, at.shared, filepath.Dir(at.home), at.home, filepath.Dir(at.local), at.local, at.roaming, low,
@@ -196,36 +196,36 @@ func windowsLabels(at windowsLayout) *labels {
 			l.set(system, in(base, name))
 		}
 	}
-	l.set(Label{Kind: System, Note: "Programy z Microsoft Store. Usuwa się je w Apps.", Link: "#apps/installed", Action: "Znajdź w Apps"}, in(at.programs, "WindowsApps"))
-	l.set(Label{Kind: System, Note: "Instalatory, bez których nie da się odinstalować ani naprawić części programów."}, in(at.shared, "Package Cache"))
-	l.set(Label{Kind: System, Note: "Pliki systemu i stare aktualizacje. Bezpiecznie zmniejsza go Maintenance.", Link: "#optimize/maintenance", Action: "Otwórz Maintenance"}, in(at.windows, "WinSxS"))
-	l.set(Label{Kind: System, Note: "Poprzednia wersja Windowsa, na wypadek powrotu do niej. Usuwa ją sam Windows, zwykle po 10 dniach.", Link: "ms-settings:storagesense", Action: "Otwórz ustawienia pamięci"}, at.root+"Windows.old")
-	l.set(Label{Kind: System, Note: "Zapis RAM-u dla hibernacji i Fast Startup. Znika po wyłączeniu hibernacji.", Link: "#optimize/tuning", Action: "Otwórz Tuning"}, at.root+"hiberfil.sys")
+	l.set(Label{Kind: System, Note: "Microsoft Store programs. They are removed in Apps.", Link: "#apps/installed", Action: "Find in Apps"}, in(at.programs, "WindowsApps"))
+	l.set(Label{Kind: System, Note: "Installers some programs need to be uninstalled or repaired."}, in(at.shared, "Package Cache"))
+	l.set(Label{Kind: System, Note: "System files and old updates. Maintenance shrinks it safely.", Link: "#optimize/maintenance", Action: "Open Maintenance"}, in(at.windows, "WinSxS"))
+	l.set(Label{Kind: System, Note: "The previous version of Windows, in case you want to go back. Windows removes it by itself, usually after 10 days.", Link: "ms-settings:storagesense", Action: "Open storage settings"}, at.root+"Windows.old")
+	l.set(Label{Kind: System, Note: "A copy of RAM for hibernation and Fast Startup. It goes away when hibernation is off.", Link: "#optimize/tuning", Action: "Open Tuning"}, at.root+"hiberfil.sys")
 	for _, volume := range at.volumes {
-		l.set(Label{Kind: System, Note: "Pamięć na wypadek, gdy zabraknie RAM-u. Zostaw ją Windowsowi."}, volume+"pagefile.sys", volume+"swapfile.sys")
-		l.set(Label{Kind: System, Note: "Punkty przywracania systemu."}, volume+"System Volume Information")
-		l.set(Label{Kind: System, Note: "Kosz. Opróżnisz go wyżej na tej stronie."}, volume+"$Recycle.Bin")
+		l.set(Label{Kind: System, Note: "Memory for when RAM runs out. Leave it to Windows."}, volume+"pagefile.sys", volume+"swapfile.sys")
+		l.set(Label{Kind: System, Note: "System restore points."}, volume+"System Volume Information")
+		l.set(Label{Kind: System, Note: "The bin. You can empty it higher up on this page."}, volume+"$Recycle.Bin")
 	}
-	l.set(Label{Kind: Data, Note: "Całe systemy Linux razem z Twoimi plikami. Usuwa je komenda „wsl --unregister”, a nie kosz."}, in(at.local, "wsl"))
-	l.set(Label{Kind: Data, Note: "Obrazy i dane Dockera. Zwalnia je „docker system prune”."}, in(at.local, "Docker"))
+	l.set(Label{Kind: Data, Note: "Whole Linux systems together with your files. The “wsl --unregister” command removes them, not the bin."}, in(at.local, "wsl"))
+	l.set(Label{Kind: Data, Note: "Docker images and data. “docker system prune” frees them."}, in(at.local, "Docker"))
 	if windowsPackages, _ := filepath.Glob(in(at.local, "Packages", "Microsoft*Windows*")); windowsPackages != nil {
 		l.set(system, windowsPackages...)
 	}
 
 	l.webs = []string{at.local, at.roaming}
-	l.spare(spare{"nvidia-shaders", "NVIDIA, shadery", shaderNote, nil}, in(at.local, "NVIDIA", "DXCache"), in(at.local, "NVIDIA", "GLCache"), in(low, "NVIDIA", "PerDriverVersion", "DXCache"))
-	l.spare(spare{"amd-shaders", "AMD, shadery", shaderNote, nil}, in(at.local, "AMD", "DxCache"), in(at.local, "AMD", "DxcCache"), in(at.local, "AMD", "VkCache"), in(at.local, "AMD", "GLCache"))
-	l.spare(spare{"d3d-shaders", "DirectX, shadery", shaderNote, nil}, in(at.local, "D3DSCache"))
+	l.spare(spare{"nvidia-shaders", "NVIDIA, shaders", shaderNote, nil}, in(at.local, "NVIDIA", "DXCache"), in(at.local, "NVIDIA", "GLCache"), in(low, "NVIDIA", "PerDriverVersion", "DXCache"))
+	l.spare(spare{"amd-shaders", "AMD, shaders", shaderNote, nil}, in(at.local, "AMD", "DxCache"), in(at.local, "AMD", "DxcCache"), in(at.local, "AMD", "VkCache"), in(at.local, "AMD", "GLCache"))
+	l.spare(spare{"d3d-shaders", "DirectX, shaders", shaderNote, nil}, in(at.local, "D3DSCache"))
 	fivem := in(at.local, "FiveM", "FiveM.app", "data")
-	l.spare(spare{"fivem", "FiveM, pliki serwerów", "Pojazdy, mapy i skrypty z odwiedzonych serwerów. Pobiorą się przy następnym wejściu, więc pierwsze ładowanie potrwa dłużej.", []string{"FiveM.exe"}},
+	l.spare(spare{"fivem", "FiveM, server files", "Vehicles, maps and scripts from servers you visited. They download again on the next visit, so the first loading takes longer.", []string{"FiveM.exe"}},
 		in(fivem, "server-cache-priv"), in(fivem, "cache", "browser"), in(fivem, "cache", "subprocess"))
-	l.spare(spare{"spotify", "Spotify, odtworzone utwory", "Kopie muzyki, która już leciała. Spotify ściągnie je od nowa. Playlisty i konto zostają.", []string{"Spotify.exe"}},
+	l.spare(spare{"spotify", "Spotify, played tracks", "Copies of music that has already been played. Spotify will download them again. Playlists and the account stay.", []string{"Spotify.exe"}},
 		in(at.local, "Packages", "SpotifyAB.SpotifyMusic_*", "LocalCache", "Spotify", "Data"), in(at.local, "Spotify", "Data"))
 	l.spare(spare{"firefox", "Firefox", webNote, []string{"firefox.exe"}}, in(at.local, "Mozilla", "Firefox", "Profiles", "*", "cache2"))
 	l.spare(spare{"npm", "npm", packageNote, nil}, in(at.local, "npm-cache", "_cacache"))
 	l.spare(spare{"pip", "pip", packageNote, nil}, in(at.local, "pip", "cache"))
 	l.spare(spare{"yarn", "Yarn", packageNote, nil}, in(at.local, "Yarn", "Cache"))
-	l.spare(spare{"go", "Go", "Skompilowane kawałki programów. Następna kompilacja potrwa dłużej.", nil}, in(at.local, "go-build"))
+	l.spare(spare{"go", "Go", "Compiled pieces of programs. The next build will take longer.", nil}, in(at.local, "go-build"))
 	l.spare(spare{"gradle", "Gradle", packageNote, []string{"java.exe"}}, in(at.home, ".gradle", "caches"))
 	return l
 }
@@ -237,19 +237,19 @@ func linuxLabels(home, cache string) *labels {
 	for _, name := range []string{"usr", "etc", "boot", "efi", "var", "bin", "sbin", "lib", "lib64", "proc", "sys", "dev", "run", "nix", "snap", "swapfile"} {
 		l.set(system, "/"+name)
 	}
-	l.set(Label{Kind: System, Note: "Dziennik, paczki i dane usług. Część zwalnia Maintenance.", Link: "#optimize/maintenance", Action: "Otwórz Maintenance"}, "/var")
+	l.set(Label{Kind: System, Note: "Logs, packages and service data. Maintenance frees some of it.", Link: "#optimize/maintenance", Action: "Open Maintenance"}, "/var")
 	l.set(Label{Kind: Hub}, "/", "/home", "/opt", "/mnt", "/media", home, cache, in(home, ".config"), in(home, ".local"), in(home, ".local", "share"), in(home, ".var"), in(home, ".var", "app"))
-	l.inside(Label{Kind: Program, Note: "Program zainstalowany poza menedżerem pakietów. Usuń go w ten sam sposób, w jaki został zainstalowany."}, "/opt")
-	data := Label{Kind: Data, Note: "Dane programu: ustawienia, zapisy, konta. Bez nich program zacznie od zera albo przestanie działać."}
+	l.inside(Label{Kind: Program, Note: "A program installed outside the package manager. Remove it the same way it was installed."}, "/opt")
+	data := Label{Kind: Data, Note: "Program data: settings, saves, accounts. Without it the program starts from scratch or stops working."}
 	l.inside(data, in(home, ".config"), in(home, ".local", "share"), in(home, ".var", "app"))
 	l.inside(Label{Kind: Yours}, home)
-	l.set(Label{Kind: System, Note: "Kosz. Opróżnisz go wyżej na tej stronie."}, in(home, ".local", "share", "Trash"))
+	l.set(Label{Kind: System, Note: "The bin. You can empty it higher up on this page."}, in(home, ".local", "share", "Trash"))
 	l.webs = []string{cache, in(home, ".config"), in(home, ".var", "app")}
 	// Wszystko w ~/.cache jest z definicji do odtworzenia (XDG Base Directory).
 	if entries, err := filepath.Glob(in(cache, "*")); err == nil {
 		for _, path := range entries {
 			name := filepath.Base(path)
-			l.spare(spare{"cache:" + name, name, "Cache programu. Zrobi albo pobierze go od nowa.", []string{name}}, path)
+			l.spare(spare{"cache:" + name, name, "A program's cache. It will make or download it again.", []string{name}}, path)
 		}
 	}
 	l.spare(spare{"npm", "npm", packageNote, nil}, in(home, ".npm", "_cacache"))

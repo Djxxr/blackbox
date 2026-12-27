@@ -33,68 +33,68 @@ func explainEpisodes(found []slow.Episode) Issue {
 	slices.Reverse(issue.Times)
 	issue.Times = issue.Times[:min(len(issue.Times), mostTimes)]
 
-	seen := fmt.Sprintf("Blackbox zmierzył to %s, ostatnio %s.", times(len(found)), moment(time.UnixMilli(last.From)))
+	seen := fmt.Sprintf("Blackbox measured this %s, most recently %s.", times(len(found)), moment(time.UnixMilli(last.From)))
 	if longest >= 1000 {
-		seen += " Najdłużej trwało " + length(longest) + "."
+		seen += " The longest lasted " + length(longest) + "."
 	}
 	issue.Facts = append(issue.Facts, seen)
 	used := func(what string) {
 		if name != "" {
-			issue.Facts = append(issue.Facts, "Ostatnim razem "+what+" najwięcej używał program "+name+": "+amount(last)+".")
+			issue.Facts = append(issue.Facts, "Last time, the program using the most "+what+" was "+name+": "+amount(last)+".")
 		}
 	}
 	busiest := func(what string) {
 		if name != "" {
-			issue.Causes = append(issue.Causes, Cause{"Program " + name, Possible, "Używał wtedy " + what + " najwięcej. To nie znaczy, że działał źle."})
+			issue.Causes = append(issue.Causes, Cause{"Program " + name, Possible, "It was using the most " + what + " then. That doesn't mean it was misbehaving."})
 		}
 	}
-	look := "Obejrzyj tę chwilę na Timeline: widać, co pracowało i co zmieniło się wcześniej."
+	look := "Look at this moment on the Timeline: you can see what was running and what changed before it."
 	switch last.Reason {
 	case slow.Lag:
 		issue.Weight = Notable
 		issue.Title = "System freeze"
-		issue.Meaning = "Komputer na chwilę przestał nadążać. Blackbox mierzy co kilka sekund i tu nie dostał na to czasu, więc inne programy najpewniej też czekały."
+		issue.Meaning = "For a moment the computer couldn't keep up. Blackbox measures every few seconds and got no time for it here, so other programs were most likely waiting too."
 		used("CPU")
 		busiest("CPU")
-		issue.Causes = append(issue.Causes, Cause{"Sterownik albo dysk, na który system czekał", Weak, "Takiego czekania nie widać w zużyciu programów."})
-		issue.Steps = []string{look, "Sprawdź na liście kłopotów, czy w tym samym czasie nie ma wpisu o dysku albo GPU."}
+		issue.Causes = append(issue.Causes, Cause{"A driver or disk the system was waiting for", Weak, "Waiting like this doesn't show up in program usage."})
+		issue.Steps = []string{look, "Check the list of issues for a disk or GPU entry from the same time."}
 	case slow.Memory:
 		issue.Weight = Notable
-		issue.Title = "RAM prawie pełny"
-		issue.Meaning = "Gdy kończy się RAM, system przenosi dane na dysk, a to jest wiele razy wolniejsze."
-		used("RAM-u")
-		busiest("RAM-u")
-		issue.Steps = []string{"Zamknij programy, których nie używasz, i karty w przeglądarce.", look}
+		issue.Title = "RAM almost full"
+		issue.Meaning = "When RAM runs out, the system moves data to the disk, which is many times slower."
+		used("RAM")
+		busiest("RAM")
+		issue.Steps = []string{"Close programs and browser tabs you aren't using.", look}
 	case slow.Disk:
-		issue.Title = "Dysk na 100%"
-		issue.Meaning = "Dysk pracował cały czas na pełnych obrotach. Otwieranie plików i programów mogło trwać dłużej."
-		used("dysku")
-		busiest("dysku")
-		issue.Steps = []string{"Jeśli to pobieranie, aktualizacja albo skanowanie, poczekaj, aż się skończy.", look}
+		issue.Title = "Disk at 100%"
+		issue.Meaning = "The disk was working flat out. Opening files and programs may have taken longer."
+		used("disk")
+		busiest("disk")
+		issue.Steps = []string{"If this is a download, an update or a scan, wait until it finishes.", look}
 	default:
-		issue.Title = "CPU na 100%"
-		issue.Meaning = "To normalne przy grach, montażu filmów i instalowaniu. Kłopotem jest dopiero wtedy, gdy nic takiego nie robiono."
+		issue.Title = "CPU at 100%"
+		issue.Meaning = "This is normal for gaming, video editing and installing. It's a problem only if nothing like that was going on."
 		used("CPU")
 		busiest("CPU")
-		issue.Steps = []string{"Jeśli to program, którego wtedy używano, nic nie rób.", look}
+		issue.Steps = []string{"If it's the program you were using then, do nothing.", look}
 	}
 	if name != "" && last.Reason != slow.Lag {
 		issue.Title += ": " + name
 	}
 	if worst >= choking {
 		issue.Weight = Notable
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Pomiary spóźniały się wtedy nawet o %s s, więc komputer reagował z opóźnieniem.", decimal(float64(worst)/1000)))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("Measurements were up to %s s late then, so the computer responded with a delay.", decimal(float64(worst)/1000)))
 	}
-	issue.Unknown = "Pomiar pokazuje, co było zajęte i kto używał tego najwięcej, a nie dlaczego."
+	issue.Unknown = "The measurement shows what was busy and who used it the most, not why."
 	for _, episode := range slices.Backward(found) {
 		if len(issue.Records) == mostRecord {
 			break
 		}
-		issue.Records = append(issue.Records, Record{time.UnixMilli(episode.From), "pomiar Blackboxa", []events.Field{
-			{Name: "Czas trwania", Value: length(episode.To - episode.From)},
-			{Name: "Powód", Value: string(episode.Reason)},
-			{Name: "Najwięcej używał", Value: strings.TrimSpace(episode.Culprit + " " + amount(episode))},
-			{Name: "Na ekranie", Value: episode.Front},
+		issue.Records = append(issue.Records, Record{time.UnixMilli(episode.From), "Blackbox measurement", []events.Field{
+			{Name: "Duration", Value: length(episode.To - episode.From)},
+			{Name: "Reason", Value: string(episode.Reason)},
+			{Name: "Used the most by", Value: strings.TrimSpace(episode.Culprit + " " + amount(episode))},
+			{Name: "On screen", Value: episode.Front},
 		}})
 	}
 	return issue.complete()

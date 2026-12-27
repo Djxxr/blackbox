@@ -7,7 +7,7 @@ import (
 
 func TestVectorsAgreeWithPlainMath(t *testing.T) {
 	if !vectors {
-		t.Skip("ten procesor nie ma AVX z FMA")
+		t.Skip("ten procesor nie ma AVX of FMA")
 	}
 	fast, offsets := start()
 	slow := fast
@@ -42,7 +42,7 @@ func TestKernelsRepeatThemselves(t *testing.T) {
 		first := kernel.run(scratch)
 		took := time.Since(started)
 		if first != kernel.run(scratch) {
-			t.Errorf("%s: dwa różne wyniki", kernel.name)
+			t.Errorf("%s: two different results", kernel.name)
 		}
 		if took > 2*time.Second {
 			t.Errorf("%s: jeden kawałek trwa %v, więc przerwanie byłoby za wolne", kernel.name, took)

@@ -17,7 +17,7 @@ const replayBack = 7 * 24 * time.Hour
 var rivals = map[string]string{
 	"fancontrol.exe": "FanControl", "argusmonitor.exe": "Argus Monitor", "speedfan.exe": "SpeedFan", "siv.exe": "Gigabyte SIV", "gcc.exe": "Gigabyte Control Center",
 	"icue.exe": "iCUE", "nzxt cam.exe": "NZXT CAM", "armourycrate.exe": "Armoury Crate", "msi center.exe": "MSI Center", "msiafterburner.exe": "MSI Afterburner",
-	"coolercontrold": "CoolerControl", "fancontrol": "fancontrol z lm-sensors",
+	"coolercontrold": "CoolerControl", "fancontrol": "fancontrol from lm-sensors",
 }
 
 // Anti-cheaty, które potrafią odmówić gry, gdy w systemie jest sterownik z dostępem do sprzętu.
@@ -55,7 +55,7 @@ func (s *Server) coolingService(w http.ResponseWriter, r *http.Request) {
 	case "remove":
 		reply(w, true, s.desk.Cooling.Remove())
 	default:
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 	}
 }
 
@@ -85,7 +85,7 @@ func (s *Server) coolingAct(w http.ResponseWriter, r *http.Request) {
 	case "cancel":
 		state, err = cooling.CancelJob()
 	default:
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
 	reply(w, state, err)
@@ -101,7 +101,7 @@ func (s *Server) coolingPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := (cooling.Config{Profile: cooling.Normal, Fans: []cooling.Fan{ask.Fan}}).Check(); err != nil || len(ask.Profiles) > len(cooling.Profiles) {
-		http.Error(w, "zła krzywa", http.StatusBadRequest)
+		http.Error(w, "invalid curve", http.StatusBadRequest)
 		return
 	}
 	now := time.Now()

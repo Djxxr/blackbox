@@ -4,14 +4,14 @@ import { driverCard } from "./driver.js";
 import { applyLook } from "./look.js";
 import { enter } from "./motion.js";
 import { openSetup } from "./setup.js";
-import { ask, button, bytes, choice, confirm, count, element, group, make, memory, plural, send, share, toggle, when } from "./words.js";
+import { asIs, ask, button, bytes, choice, confirm, count, element, group, make, memory, plural, send, share, toggle, when } from "./words.js";
 
 const TABS = { general, recording, sensors, access, about };
 const POLL_MS = 700;
 const SOURCES = {
-  smart: ["SMART", "Stan dysków: zużycie, temperatura, błędy. Ostrzega, zanim dysk padnie."],
-  dumps: ["Minidumpy", "Pliki po Blue Screen. Potrafią wskazać sterownik, w którym wystąpił błąd."],
-  boot: ["Boot log", "Ile trwał start systemu i co go spowolniło."],
+  smart: ["SMART", "Disk health: wear, temperature, errors. Warns you before a disk fails."],
+  dumps: ["Minidumps", "Files left by a Blue Screen. They can point to the driver where the error occurred."],
+  boot: ["Boot log", "How long the system took to boot and what slowed it down."],
 };
 
 let tab = "";
@@ -44,60 +44,60 @@ function general() {
     await save({ [name]: value });
     if (name === "language") location.reload();
   });
-  const again = make("button", "Otwórz konfigurator");
+  const again = make("button", "Open setup");
   again.type = "button";
   again.addEventListener("click", () => openSetup().catch((error) => (again.textContent = error.message)));
   const wizard = make("div", "", "toggle");
   const text = make("span");
-  text.append(make("b", "Konfigurator"), make("small", "Te same pytania co przy pierwszym uruchomieniu."));
+  text.append(make("b", "Setup"), make("small", "The same questions as on first launch."));
   wizard.append(text, again);
 
   show(
-    group("Wygląd i język", "",
-      pick("Zakres", "Prosty pokazuje najważniejsze miejsca. Niczego nie wyłącza, a wyszukiwarka i tak znajdzie resztę.", "mode", [["simple", "Prosty"], ["full", "Pełny"]]),
-      pick("Language / Język", "Okno, powiadomienia i terminal.", "language", [["auto", "Jak w systemie"], ["pl", "Polski"], ["en", "English"]]),
-      pick("Opisy", "Technicznie znaczy: źródło, ID i oryginalna treść wpisu, bez wyjaśnień na wierzchu.", "style", [["plain", "Prostym językiem"], ["technical", "Technicznie"]]),
-      pick("Tekst", "Większy powiększa całe okno.", "text", [["normal", "Zwykły"], ["large", "Większy"]]),
-      pick("Widok po otwarciu", "Od czego zaczyna się okno.", "start", [["overview", "Overview"], ["issues", "Issues"], ["timeline", "Timeline"], ["hardware/sensors", "Sensors"]]),
-      toggle("Animacje", "Po wyłączeniu wszystko pojawia się od razu. Zmniejsza to też zużycie, gdy okno jest otwarte.", settings.motion === "full", (on) => save({ motion: on ? "full" : "reduced" }))),
-    group("Działanie", "",
-      toggle("Autostart", "Blackbox widzi tylko to, co dzieje się, gdy działa. Bez autostartu po crashu może nie być pomiarów.", state.autostart, (on) => send("autostart", on)),
-      pick("Powiadomienia", "„Ważne” to Blue Screen, nagłe wyłączenie, błąd dysku i przegrzanie CPU. „Wszystkie” to także crashe programów.", "alert", [["off", "Żadne"], ["serious", "Ważne"], ["all", "Wszystkie"]]),
+    group("Look and language", "",
+      pick("Scope", "Simple shows the most important places. It turns nothing off, and search still finds the rest.", "mode", [["simple", "Simple"], ["full", "Full"]]),
+      pick("Language", "The window, notifications and terminal.", "language", [["en", "English"], ["pl", "Polski"], ["de", "Deutsch"], ["auto", "Same as the system"]]),
+      pick("Descriptions", "Technical means source, ID and the original text of an entry, with no explanations up front.", "style", [["plain", "In plain words"], ["technical", "Technical"]]),
+      pick("Text", "Larger enlarges the whole window.", "text", [["normal", "Normal"], ["large", "Larger"]]),
+      pick("Start view", "Where the window opens.", "start", [["overview", "Overview"], ["issues", asIs("Issues")], ["timeline", "Timeline"], ["hardware/sensors", asIs("Sensors")]]),
+      toggle("Animations", "When off, everything appears at once. It also lowers usage while the window is open.", settings.motion === "full", (on) => save({ motion: on ? "full" : "reduced" }))),
+    group("At work", "",
+      toggle("Autostart", "Blackbox only sees what happens while it runs. Without autostart there may be no measurements after a crash.", state.autostart, (on) => send("autostart", on)),
+      pick("Notifications", "“Important” means a Blue Screen, a sudden power-off, a disk error or CPU overheating. “All” adds program crashes.", "alert", [["off", "None"], ["serious", "Important"], ["all", "All"]]),
       wizard));
 }
 
 function recording(now) {
   const { settings, directory, size } = state;
-  const open = make("button", "Otwórz folder");
+  const open = make("button", "Open folder");
   open.type = "button";
   open.addEventListener("click", () => send("open", directory).catch((error) => (open.textContent = error.message)));
-  const erase = make("button", "Usuń historię");
+  const erase = make("button", "Delete history");
   erase.type = "button";
   erase.addEventListener("click", async () => {
-    if (!await confirm("Usunąć całą historię?", "Znikną pomiary, snapshoty systemu i wynik Deep scan. Ustawienia zostaną. Tego nie da się cofnąć.", "Usuń historię")) return;
+    if (!await confirm("Delete the whole history?", "Measurements, system snapshots and the Deep scan result will be deleted. Settings stay. This can't be undone.", "Delete history")) return;
     erase.disabled = true;
     try {
       await send("erase", true);
-      erase.textContent = "Usunięta";
+      erase.textContent = "Deleted";
     } catch (error) {
       erase.textContent = error.message;
     }
   });
   const data = make("div", "", "toggle");
   const text = make("span");
-  text.append(make("b", `Historia zajmuje ${bytes(size)}`), make("small", directory));
+  text.append(make("b", `The history takes up ${bytes(size)}`), make("small", directory));
   const buttons = make("span", "", "buttons");
   buttons.append(open, erase);
   data.append(text, buttons);
 
-  show(group("Recording", `Od startu Blackbox zużywa średnio ${share(now.selfCpu)} CPU, a teraz zajmuje ${memory(now.selfMem)} RAM-u. Otwarte okno liczy się osobno, bo rysuje je przeglądarka.`,
-    choice("Częstotliwość", "Eco mierzy rzadziej, więc jest lżejszy dla laptopa na baterii, ale krótkie freeze mogą mu umknąć.", "interval",
-      state.intervals.map((seconds) => [seconds, seconds === 2 ? "Standard, co 2 s" : `Eco, co ${seconds} s`]), settings.interval, (interval) => save({ interval })),
-    choice("Czułość na freeze", "Wysoka pokaże też drobne przycięcia. Niska zostawi tylko te, które naprawdę czuć.", "slow",
-      [["low", "Niska"], ["normal", "Zwykła"], ["high", "Wysoka"]], settings.slow, (slow) => save({ slow })),
-    choice("Ile pamiętać", "Starsze pomiary są usuwane same. Zmiany w systemie i eventy zostają 120 dni.", "keep",
-      state.keeps.map((days) => [days, `${days} dni`]), settings.keep, async (keep) => {
-        if (keep < state.settings.keep && !await confirm(`Zostawić tylko ${keep} dni?`, "Starsze pomiary zostaną od razu usunięte.", "Usuń starsze")) return showSettings("recording");
+  show(group(asIs("Recording"), `Since it started, Blackbox has used ${share(now.selfCpu)} CPU on average, and now takes ${memory(now.selfMem)} of RAM. An open window counts separately, because the browser draws it.`,
+    choice("Frequency", "Eco measures less often, so it is lighter for a laptop on battery, but short freezes may slip through.", "interval",
+      state.intervals.map((seconds) => [seconds, seconds === 2 ? "Standard, every 2 s" : `Eco, every ${seconds} s`]), settings.interval, (interval) => save({ interval })),
+    choice("Freeze sensitivity", "High also shows small stutters. Low keeps only those you really feel.", "slow",
+      [["low", "Low"], ["normal", "Medium"], ["high", "High"]], settings.slow, (slow) => save({ slow })),
+    choice("How much to keep", "Older measurements are deleted automatically. System changes and events stay for 120 days.", "keep",
+      state.keeps.map((days) => [days, `${days} days`]), settings.keep, async (keep) => {
+        if (keep < state.settings.keep && !await confirm(`Keep only ${keep} days?`, "Older measurements will be deleted right away.", "Delete older")) return showSettings("recording");
         await save({ keep });
       }),
     data));
@@ -107,33 +107,33 @@ function sensors() {
   const { settings } = state;
   const windows = system === "windows";
   const own = (name, title, note) => toggle(title, note, settings[name], (on) => save({ [name]: on }));
-  const view = make("a", "Zobacz czujniki");
+  const view = make("a", "See sensors");
   view.href = "#hardware/sensors";
   const link = make("p");
   link.append(view);
   const cards = [...new Set(state.cards ?? [])];
   const main = cards.length > 1 ? [group("GPU", "",
-    choice("Główna karta", "Z tej karty pochodzą obciążenie i temperatura. Automatycznie wybierana jest osobna, a nie wbudowana w procesor.", "card",
-      [["", "Automatycznie"], ...cards.toSorted().map((name) => [name, name])], cards.includes(settings.card) ? settings.card : "", (card) => save({ card })))] : [];
+    choice("Main card", "Load and temperature come from this card. The automatic choice is the dedicated card, not the one built into the processor.", "card",
+      [["", "Automatic"], ...cards.toSorted().map((name) => [name, name])], cards.includes(settings.card) ? settings.card : "", (card) => save({ card })))] : [];
   show(
     ...main,
-    group("Sensors", "", own("sensors", "Nagrywaj czujniki", "Po crashu widać dzięki temu ostatnie temperatury i napięcia."), link),
+    group(asIs("Sensors"), "", own("sensors", "Record sensors", "After a crash this shows the last temperatures and voltages."), link),
     ...(windows ? [
-      group("Temperatura CPU, napięcia i wentylatory", "", driverCard()),
-      group("Inne programy", "", own("outside", "Czytaj z LibreHardwareMonitor i HWiNFO", "Działa zamiast sterownika, gdy jeden z tych programów jest włączony na tym komputerze. LibreHardwareMonitor musi mieć uruchomiony Remote Web Server, a HWiNFO opcję Shared Memory Support.")),
-    ] : [make("p", "Na Linuksie czujniki podaje sam system, więc nie trzeba nic instalować.", "dim")]));
+      group("CPU temperature, voltages and fans", "", driverCard()),
+      group("Other programs", "", own("outside", "Read from LibreHardwareMonitor and HWiNFO", "Works instead of the driver when one of these programs is running on this computer. LibreHardwareMonitor needs its Remote Web Server on, and HWiNFO its Shared Memory Support option.")),
+    ] : [make("p", "On Linux the system itself reports the sensors, so there is nothing to install.", "dim")]));
 }
 
 async function access() {
   const { settings } = state;
   const windows = system === "windows";
   const own = (name, title, note) => toggle(title, note, settings[name], (on) => save({ [name]: on }));
-  const basic = group("Zwykłe konto", "Działa cały czas w tle. Bez hasła i bez praw administratora.",
-    own("eventLog", windows ? "Event Log" : "Journal", "Crashe, Blue Screeny, błędy dysku. Bez tego Blackbox zobaczy tylko obciążenie i freeze."),
-    own("sensors", "Czujniki", "Temperatury, napięcia, wentylatory, pobór mocy i bateria, co kilkanaście sekund."),
-    own("inventory", "Lista programów, sterowników i ustawień", "Pozwala powiedzieć, co zmieniło się przed awarią."),
-    own("window", "Program na pierwszym planie", "Zapisuje samą nazwę programu, nigdy tytuł okna. Dzięki temu wiadomo, w czym był freeze."),
-    own("network", "Sprawdzanie sieci", "Co kilka sekund pinguje router, 1.1.1.1 i 8.8.8.8 oraz pyta DNS o example.com. Dzięki temu wiadomo, czy laguje net, czy komputer. To wychodzi do internetu."));
+  const basic = group("Standard account", "Runs in the background all the time. No password and no administrator rights.",
+    own("eventLog", windows ? "Event Log" : "Journal", "Crashes, Blue Screens, disk errors. Without it Blackbox sees only load and freezes."),
+    own("sensors", "Sensors", "Temperatures, voltages, fans, power draw and battery, every dozen seconds or so."),
+    own("inventory", "List of programs, drivers and settings", "Makes it possible to say what changed before a failure."),
+    own("window", "Program in the foreground", "Records only the program's name, never the window title. This shows what the freeze happened in."),
+    own("network", "Network checks", "Every few seconds it pings the router, 1.1.1.1 and 8.8.8.8, and asks DNS for example.com. This shows whether the network or the computer is lagging. This goes out to the internet."));
 
   const deep = await ask("deep");
   if (tab !== "access") return;
@@ -143,8 +143,8 @@ async function access() {
   const paint = ({ running, failure, report }) => {
     const any = Object.keys(SOURCES).some((name) => state.settings[name]);
     run.disabled = running || !any;
-    run.textContent = running ? "Czekam na zgodę systemu" : "Uruchom Deep scan";
-    answer.replaceChildren(...(failure ? [make("p", `Nie wyszło: ${failure}.`.replace(/\.\.$/, "."))] : []), ...(report ? result(report) : []));
+    run.textContent = running ? "Waiting for system approval" : "Run Deep scan";
+    answer.replaceChildren(...(failure ? [make("p", `It didn't work: ${failure}.`.replace(/\.\.$/, "."))] : []), ...(report ? result(report) : []));
     clearTimeout(polling);
     if (running) polling = setTimeout(async () => tab === "access" && paint(await ask("deep")), POLL_MS);
   };
@@ -163,17 +163,17 @@ async function access() {
   });
   const promise = make("ul", "", "promise");
   promise.append(
-    make("li", `${windows ? "Windows" : "System"} zapyta o zgodę za każdym razem. Blackbox nie widzi hasła i nie zapamiętuje zgody.`),
-    make("li", "Osobny proces odczyta tylko to, co włączysz, i zaraz się zamknie. Niczego nie zmienia ani nie instaluje."),
-    make("li", "Wynik zostaje na tym komputerze razem z resztą historii."));
-  const scan = group("Administrator: Deep scan", "Głębszy odczyt na żądanie. Domyślnie wszystko jest wyłączone.", ...sources, promise, run, answer);
-  const never = group("Czego Blackbox nie czyta", "Treści plików, haseł, klawiszy, historii przeglądarki, tytułów okien i ekranu. Nie ma na to przełącznika, bo program tego nie potrafi.");
+    make("li", `${windows ? "Windows" : "System"} will ask for approval every time. Blackbox doesn't see the password and doesn't remember the approval.`),
+    make("li", "A separate process reads only what you turn on and closes right away. It changes and installs nothing."),
+    make("li", "The result stays on this computer with the rest of the history."));
+  const scan = group("Administrator: Deep scan", "A deeper reading on request. Everything is off by default.", ...sources, promise, run, answer);
+  const never = group("What Blackbox doesn't read", "File contents, passwords, keystrokes, browser history, window titles or the screen. There is no switch for it, because the program can't do it.");
   show(basic, scan, never);
   paint(deep);
 }
 
 function result({ time, disks, dumps, boots, problems, read }) {
-  const rows = [make("h3", `Ostatni Deep scan: ${when(Date.parse(time)).toLowerCase()}`)];
+  const rows = [make("h3", `Last Deep scan: ${when(Date.parse(time), true)}`)];
   const line = (name, text, alarm) => {
     const row = make("p", "", alarm ? "file alarm" : "file");
     row.append(make("span", name), make("b", text));
@@ -181,18 +181,18 @@ function result({ time, disks, dumps, boots, problems, read }) {
   };
   for (const { name, status, wear, temperature, hours, errors } of disks) {
     const facts = [status === "Healthy" || status === "OK" ? "SMART OK" : status];
-    if (wear !== null) facts.push(`zużycie ${wear}%`);
+    if (wear !== null) facts.push(`wear ${wear}%`);
     if (temperature !== null) facts.push(`${temperature}°C`);
-    if (hours !== null) facts.push(`${count(hours)} godz. pracy`);
-    if (errors) facts.push(plural(errors, "błąd", "błędy", "błędów"));
+    if (hours !== null) facts.push(`${count(hours)} h of use`);
+    if (errors) facts.push(plural(errors, "error", "errors"));
     line(name, facts.join(", "), !["Healthy", "OK"].includes(status) || errors > 0 || wear >= 90);
   }
   for (const { file, code, module, kernel } of dumps) {
-    line(file, `${code}, ${module ? `${module}${kernel ? " (część Windowsa)" : ""}` : "bez wskazania sterownika"}`);
+    line(file, `${code}, ${module ? `${module}${kernel ? " (part of Windows)" : ""}` : "no driver named"}`);
   }
-  if (read.includes("dumps") && !dumps.length && system === "windows") line("Minidumpy", "Windows nie zapisał żadnego");
-  if (boots[0]) line("Start systemu", `${count(boots[0].total / 1000)} s`);
-  else if (read.includes("boot")) line("Start systemu", "brak wpisów");
+  if (read.includes("dumps") && !dumps.length && system === "windows") line("Minidumps", "Windows hasn't saved any");
+  if (boots[0]) line("System boot", `${count(boots[0].total / 1000)} s`);
+  else if (read.includes("boot")) line("System boot", "no entries");
   for (const [source, problem] of Object.entries(problems)) line(SOURCES[source][0], problem, true);
   return rows;
 }
@@ -200,14 +200,14 @@ function result({ time, disks, dumps, boots, problems, read }) {
 function about(now) {
   const facts = make("dl");
   for (const [term, text] of [
-    ["Wersja", now.version],
-    ["Do czego służy", "Pomaga dojść, czemu coś zaliczyło crash, zawiesiło się albo zwolniło. Podaje fakty z Event Logu i pomiarów, a przyczyny opisuje jako poszlaki."],
-    ["Czym nie jest", "Nie jest antywirusem i go nie zastępuje. Nie szuka malware'u i nie mówi, czy coś jest bezpieczne."],
-    ["Sieć", state.settings.network ? "Sprawdzanie sieci jest włączone, więc Blackbox pinguje router, 1.1.1.1 i 8.8.8.8 oraz pyta DNS o example.com. Niczego więcej nie wysyła." : "Sam z siebie nigdzie się nie łączy. Okno rozmawia tylko z tym komputerem, a z internetem łączy się dopiero to, co włączysz albo klikniesz."],
-    ["Licencja", "GNU GPL 3 lub późniejsza, bez żadnej gwarancji. Copyright (C) 2026 djxxr."],
+    ["Version", now.version],
+    ["What it's for", "Helps find out why something crashed, froze or slowed down. It gives facts from the Event Log and measurements, and describes causes as leads."],
+    ["What it isn't", "It isn't an antivirus and doesn't replace one. It doesn't look for malware or tell you whether something is safe."],
+    ["Network", state.settings.network ? "Network checks are on, so Blackbox pings the router, 1.1.1.1 and 8.8.8.8, and asks DNS for example.com. It sends nothing else." : "It never connects anywhere by itself. The window talks only to this computer, and only what you turn on or click goes to the internet."],
+    ["License", "GNU GPL 3 or later, with no warranty. Copyright (C) 2026 djxxr."],
   ]) facts.append(make("dt", term), make("dd", text));
   const place = make("article");
-  show(place, group("Blackbox", "Open source system diagnostics", facts));
+  show(place, group("Blackbox", asIs("Open source system diagnostics"), facts));
   installation(place).catch((error) => place.replaceChildren(make("p", error.message, "alarm")));
 }
 
@@ -221,32 +221,32 @@ async function installation(box) {
   dispatchEvent(new Event("news"));
   const again = () => box.isConnected && installation(box);
   const act = (action) => async () => { await send("setup", action); again(); };
-  const parts = [make("h2", "Instalacja i aktualizacje")];
+  const parts = [make("h2", "Installation and updates")];
   if (step) {
     parts.push(make("p", percent >= 0 ? `${step}, ${percent}%` : step, "working"));
     following = setTimeout(() => again()?.catch?.(() => {}), 1000);
   }
   if (failure) parts.push(make("p", failure, "alarm"));
-  if (setup.managed) parts.push(make("p", "Program zainstalował menedżer pakietów i on go aktualizuje, razem z resztą systemu albo w Apps.", "dim"));
-  else if (setup.here) parts.push(make("p", `Wersja ${version} jest zainstalowana w systemie. Odinstalujesz ją jak każdy inny program.`, "dim"));
+  if (setup.managed) parts.push(make("p", "A package manager installed the program and keeps it up to date, with the rest of the system or in Apps.", "dim"));
+  else if (setup.here) parts.push(make("p", `Version ${version} is installed in the system. You can uninstall it like any other program.`, "dim"));
   else {
     const row = make("div", "", "toggle");
     const text = make("span");
-    text.append(make("b", setup.version ? `Zainstalowana jest wersja ${setup.version}, a działa ${version}` : "Ten plik działa stamtąd, gdzie leży"),
-      make("small", "Instalacja przenosi go tam, gdzie zapisuje tylko administrator, więc nikt go nie podmieni. Dodaje też program do menu i do listy programów. Nagrania i ustawienia zostają."));
-    row.append(text, button(setup.version ? "Zastąp tą wersją" : "Zainstaluj", act("install"), setup.version || fresh ? "" : "main"));
+    text.append(make("b", setup.version ? `Version ${setup.version} is installed, but ${version} is running` : "This file runs from where it lies"),
+      make("small", "Installing moves it to a place only an administrator can write to, so nobody can swap it. It also adds the program to the menu and to the list of programs. Recordings and settings stay."));
+    row.append(text, button(setup.version ? "Replace with this version" : "Install", act("install"), setup.version || fresh ? "" : "main"));
     parts.push(row);
   }
   if (available && !setup.managed) {
-    parts.push(toggle("Sprawdzaj nowe wersje", "Raz na dobę pyta serwer z wydaniami. Nie wysyła numeru wersji ani niczego o komputerze. Instaluje dopiero po kliknięciu.", state.settings.updates, async (on) => {
+    parts.push(toggle("Check for new versions", "Asks the release server once a day. It doesn't send the version number or anything about the computer. It installs only after a click.", state.settings.updates, async (on) => {
       await save({ updates: on, asked: true });
       if (on) await act("check")();
     }));
     const row = make("div", "", "toggle");
     const text = make("span");
-    text.append(make("b", fresh ? `Jest wersja ${fresh}` : "Nowa wersja"), make("small", fresh ? notes.join(" ") : Date.parse(at) > 0 ? `Sprawdzone ${when(Date.parse(at)).toLowerCase()}. Masz najnowszą.` : "Jeszcze nie sprawdzone."));
-    row.append(text, fresh ? button("Pobierz i zainstaluj", act("update"), "main") : button("Sprawdź teraz", act("check")));
+    text.append(make("b", fresh ? `Version ${fresh} is available` : "New version"), make("small", fresh ? notes.join(" ") : Date.parse(at) > 0 ? `Checked ${when(Date.parse(at), true)}. You have the latest.` : "Not checked yet."));
+    row.append(text, fresh ? button("Download and install", act("update"), "main") : button("Check now", act("check")));
     parts.push(row);
-  } else if (!setup.managed) parts.push(make("p", "Ta kompilacja nie ma adresu z wydaniami, więc sama niczego nie sprawdza. Nowszy plik po prostu uruchom i kliknij tutaj „Zastąp tą wersją”.", "dim"));
+  } else if (!setup.managed) parts.push(make("p", "This build has no release address, so it never checks by itself. Just run the newer file and click “Replace with this version” here.", "dim"));
   box.replaceChildren(...parts);
 }

@@ -41,7 +41,7 @@ var (
 )
 
 // ErrDenied znaczy, że zwykłe konto nie może słuchać tych zdarzeń.
-var ErrDenied = errors.New("Windows wymaga do tego administratora")
+var ErrDenied = errors.New("Windows requires an administrator for this")
 
 // Event to jedno zdarzenie. Data jest ważna tylko w trakcie wywołania.
 type Event struct {
@@ -184,7 +184,7 @@ func Start(name string, id syscall.GUID, system uint32, sources []Source, hear f
 		return nil, ErrDenied
 	}
 	if code != 0 {
-		return nil, fmt.Errorf("Windows nie zaczął oddawać zdarzeń: %w", syscall.Errno(code))
+		return nil, fmt.Errorf("Windows didn't start delivering events: %w", syscall.Errno(code))
 	}
 	for _, source := range sources {
 		wanted := make([]byte, 4+2*len(source.Events))
@@ -202,7 +202,7 @@ func Start(name string, id syscall.GUID, system uint32, sources []Source, hear f
 			if code == denied {
 				return nil, ErrDenied
 			}
-			return nil, fmt.Errorf("Windows nie włączył zdarzeń: %w", syscall.Errno(code))
+			return nil, fmt.Errorf("Windows didn't turn on events: %w", syscall.Errno(code))
 		}
 	}
 	opened := logfile{logger: text, mode: realTime | recordMode | rawTime}
@@ -217,7 +217,7 @@ func Start(name string, id syscall.GUID, system uint32, sources []Source, hear f
 	handle, _, err := openTrace.Call(uintptr(unsafe.Pointer(&opened)))
 	if handle == ^uintptr(0) {
 		s.end()
-		return nil, fmt.Errorf("Windows nie oddał zdarzeń: %w", err)
+		return nil, fmt.Errorf("Windows didn't deliver events: %w", err)
 	}
 	s.consumer = handle
 	go func() {
@@ -236,6 +236,6 @@ func (s *Session) Stop() (int64, error) {
 	case <-s.finished:
 		return lost, nil
 	case <-time.After(5 * time.Second):
-		return lost, errors.New("Windows nie zakończył oddawania zdarzeń")
+		return lost, errors.New("Windows didn't finish delivering events")
 	}
 }

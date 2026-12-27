@@ -25,13 +25,13 @@ func worthNoting(protocol string, port uint16, local bool) bool {
 // portItem opisuje program, który czeka na połączenia. Porty losowane przy każdym starcie
 // zlewają się w jeden wpis na program, bo inaczej każdy restart wyglądałby jak zmiana.
 func portItem(protocol string, port uint16, program string, local bool) Item {
-	reach := "z sieci"
+	reach := "from the network"
 	if local {
-		reach = "tylko ten komputer"
+		reach = "this computer only"
 	}
 	number, value := fmt.Sprint(port), program
 	if port >= firstTemporaryPort {
-		number = "tymczasowy"
+		number = "temporary"
 	}
 	key := fmt.Sprintf("%s:%s:%s:%t", protocol, number, program, local)
 	name := fmt.Sprintf("%s %s", protocol, number)
@@ -48,12 +48,12 @@ func hosts(path string) []Item {
 	for line := range strings.Lines(string(content)) {
 		line, _, _ = strings.Cut(line, "#")
 		if line = strings.Join(strings.Fields(line), " "); line != "" {
-			items = append(items, Item{Key: "hosts:" + line, Name: line, Note: "plik hosts"})
+			items = append(items, Item{Key: "hosts:" + line, Name: line, Note: "hosts file"})
 		}
 	}
 	return items
 }
 
 func fingerprint(content []byte) string {
-	return fmt.Sprintf("treść %x", sha256.Sum256(content))[:len("treść ")+8]
+	return fmt.Sprintf("content %x", sha256.Sum256(content))[:len("content ")+8]
 }

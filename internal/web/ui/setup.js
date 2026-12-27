@@ -4,10 +4,11 @@ import { driverCard } from "./driver.js";
 import { Trace } from "./live.js";
 import { applyLook } from "./look.js";
 import { enter } from "./motion.js";
-import { ask, confirm, element, make, send, toggle } from "./words.js";
+import { asIs, ask, confirm, element, make, send, toggle } from "./words.js";
 
-const ALL = [hello, voice, reading, hardware, running, deeper];
-const UPDATES = "Raz na dobę Blackbox zapyta GitHuba o numer najnowszej wersji. Nie wyśle niczego o Tobie ani o komputerze, ale GitHub zobaczy adres IP. Instaluje dopiero po kliknięciu.";
+const ALL = [tongue, hello, voice, reading, hardware, running, deeper];
+const UPDATES = "Once a day, Blackbox asks GitHub for the latest version number. It sends nothing about you or the computer, but GitHub sees the IP address. It installs only when you click.";
+const TONGUES = [["en", "English", "Choose your language"], ["pl", "Polski", "Wybierz język"], ["de", "Deutsch", "Wähle deine Sprache"]];
 let steps = ALL;
 
 let step = 0;
@@ -29,7 +30,7 @@ export async function offerDriver() {
 export async function askAboutUpdates() {
   const { available, setup } = await ask("setup");
   if (!available || setup.managed) return;
-  const updates = await confirm("Sprawdzać nowe wersje?", UPDATES, "Sprawdzaj");
+  const updates = await confirm("Check for new versions?", UPDATES, "Check daily");
   await send("settings", { updates, asked: true });
   if (updates) await send("setup", "check");
 }
@@ -91,24 +92,45 @@ function render(direction) {
   if (direction) enter(page, { x: direction * 44, duration: 320 });
   element("setup-problem").textContent = "";
   element("setup-back").hidden = !step;
-  element("setup-next").textContent = steps.length === 1 ? "Zamknij" : step === steps.length - 1 ? "Gotowe" : "Dalej";
+  element("setup-next").textContent = steps.length === 1 ? "Close" : step === steps.length - 1 ? "Done" : "Next";
   element("setup-skip").hidden = steps.length === 1;
-  element("setup-count").textContent = steps.length > 1 ? `${step + 1} z ${steps.length}` : "";
+  element("setup-count").textContent = steps.length > 1 ? `${step + 1} of ${steps.length}` : "";
   element("setup-line").style.transform = `scaleX(${(step + 1) / steps.length})`;
 }
 
 const change = (name) => async (value) => { draft[name] = value; };
 
+/** The first question has to be readable for everyone, so it stands in all three languages at once. */
+function tongue() {
+  const options = make("div", "", "voices three");
+  for (const [value, name, question] of TONGUES) {
+    const label = make("label");
+    label.lang = value;
+    const input = make("input");
+    Object.assign(input, { type: "radio", name: "tongue", value, checked: document.documentElement.lang === value });
+    input.addEventListener("change", async () => {
+      sessionStorage.setItem("setup", "open"); // the window comes back in the new language, on the same page
+      await send("settings", { language: value });
+      location.reload();
+    });
+    const body = make("span");
+    body.append(make("b", name), make("small", question));
+    label.append(input, body);
+    options.append(label);
+  }
+  return ["Choose your language", options, make("p", "You can change it later in Settings, General.", "dim")];
+}
+
 function hello() {
   const facts = make("ul", "", "plain-list");
   facts.append(
-    row("Nagrywa", "Co 2 sekundy zapisuje, co robi CPU, RAM, dysk i GPU. Dzięki temu po crashu da się cofnąć i zobaczyć, co było chwilę wcześniej."),
-    row("Tłumaczy", "Blue Screen, freeze i wpisy z Event Logu zamienia na zrozumiałe zdania. Fakty zawsze stoją osobno od przypuszczeń."),
-    row("Zostaje u Ciebie", "Nie ma konta ani chmury. Nic nie wychodzi z tego komputera, chyba że sam skopiujesz raport."),
+    row("Recording", "Every 2 seconds it records what the CPU, RAM, disk and GPU are doing. After a crash you can go back and see what was happening a moment earlier."),
+    row("Explains", "Turns Blue Screens, freezes and Event Log entries into plain sentences. Facts always stand apart from guesses."),
+    row("Stays with you", "No account and no cloud. Nothing leaves this computer unless you copy the report yourself."),
   );
-  return ["Blackbox pamięta, co działo się z komputerem", facts,
-    make("p", "To nie jest antywirus i żadnego nie zastępuje. Niczego też nie naprawia bez pytania.", "dim"),
-    make("p", "Twój CPU w tej chwili:", "live-title"), make("canvas")];
+  return ["Blackbox remembers what happened to your computer", facts,
+    make("p", "This isn't an antivirus and doesn't replace one. It also repairs nothing without asking.", "dim"),
+    make("p", "Your CPU right now:", "live-title"), make("canvas")];
 }
 
 function row(name, text) {
@@ -130,35 +152,35 @@ function voice() {
     options.append(label);
   };
   const plain = make("span", "", "sample");
-  plain.append(make("strong", "Dysk odpowiadał za wolno"), "Windows musiał powtórzyć zapis albo odczyt. Komputer mógł w tym czasie stanąć.");
+  plain.append(make("strong", "The disk responded too slowly"), "Windows had to repeat a write or a read. The computer may have frozen at that moment.");
   const raw = make("span", "", "sample");
-  raw.append(make("strong", "disk, ID 153"), "The IO operation at logical block address 0x2a4c10 for Disk 0 was retried.");
-  add("plain", "Prostym językiem", "Każdy znany wpis ma wyjaśnienie i podpowiedź, co dalej.", plain);
-  add("technical", "Technicznie", "Źródło, ID i oryginalna treść. Bez wyjaśnień na wierzchu.", raw);
-  const large = toggle("Większy tekst", "Powiększa całe okno.", draft.text === "large", async (on) => {
+  raw.append(make("strong", asIs("disk, ID 153")), "The IO operation at logical block address 0x2a4c10 for Disk 0 was retried.");
+  add("plain", "In plain words", "Every known entry comes with an explanation and a hint about what to do next.", plain);
+  add("technical", "Technical", "Source, ID and original text. No explanations up front.", raw);
+  const large = toggle("Larger text", "Enlarges the whole window.", draft.text === "large", async (on) => {
     draft.text = on ? "large" : "normal";
     applyLook({ ...draft, style: "plain" });
   });
-  const whole = toggle("Pokaż od razu wszystko", "Bez tego menu ma tylko najważniejsze miejsca. Resztę odsłania przycisk „Pokaż wszystko”.", draft.mode === "full", async (on) => { draft.mode = on ? "full" : "simple"; });
-  return ["Jak ma do Ciebie mówić?", options, large, whole];
+  const whole = toggle("Show everything right away", "Without this the menu has only the most important places. The “Show everything” button reveals the rest.", draft.mode === "full", async (on) => { draft.mode = on ? "full" : "simple"; });
+  return ["How should it talk to you?", options, large, whole];
 }
 
 function reading() {
   const own = (name, title, note) => toggle(title, note, draft[name], change(name));
-  return ["Co może czytać?", make("p", "Wszystko działa na zwykłym koncie, bez administratora. Wyłącz to, czego nie chcesz.", "dim"),
-    own("eventLog", windows ? "Event Log" : "Journal", "Crashe, Blue Screeny i błędy dysku. Bez tego Blackbox zobaczy tylko obciążenie i freeze."),
-    own("sensors", "Czujniki", "Temperatury, napięcia, wentylatory i bateria. Pomagają odróżnić przegrzanie od awarii."),
-    own("inventory", "Lista programów, sterowników i ustawień", "Pozwala powiedzieć, co zmieniło się przed awarią."),
-    own("window", "Nazwa programu na pierwszym planie", "Sama nazwa, nigdy tytuł okna."),
-    own("network", "Sprawdzanie sieci", "Powie, czy laguje net, czy komputer. Pinguje router, 1.1.1.1 i 8.8.8.8 oraz pyta DNS o example.com. To wychodzi do internetu, więc jest wyłączone, dopóki nie zdecydujesz inaczej."),
-    ...(releases ? [own("updates", "Sprawdzaj nowe wersje", UPDATES)] : [])];
+  return ["What may it read?", make("p", "Everything works on a standard account, without an administrator. Turn off what you don't want.", "dim"),
+    own("eventLog", windows ? "Event Log" : "Journal", "Crashes, Blue Screens and disk errors. Without it Blackbox sees only load and freezes."),
+    own("sensors", "Sensors", "Temperatures, voltages, fans and battery. They help tell overheating from a fault."),
+    own("inventory", "List of programs, drivers and settings", "Makes it possible to say what changed before a failure."),
+    own("window", "Name of the program in the foreground", "Only the name, never the window title."),
+    own("network", "Network checks", "Tells you whether the network or the computer is lagging. It pings the router, 1.1.1.1 and 8.8.8.8, and asks DNS for example.com. This goes out to the internet, so it stays off until you decide otherwise."),
+    ...(releases ? [own("updates", "Check for new versions", UPDATES)] : [])];
 }
 
 function hardware() {
-  return ["Dodać temperaturę CPU i napięcia?",
-    make("p", "Przydają się, gdy komputer sam się wyłącza: widać wtedy, czy się przegrzał albo czy siadał zasilacz.", "dim"),
+  return ["Add CPU temperature and voltages?",
+    make("p", "They help when the computer turns itself off: you can see whether it overheated or the power supply was sagging.", "dim"),
     driverCard(),
-    make("p", "Nic nie zainstaluje się bez kliknięcia. Wrócisz do tego w Settings, Sensors.")];
+    make("p", "Nothing gets installed without a click. You can come back to this in Settings, Sensors.")];
 }
 
 function segments(title, note, name, options) {
@@ -179,21 +201,21 @@ function segments(title, note, name, options) {
 }
 
 function running() {
-  return ["Kiedy ma działać?",
-    toggle("Autostart", "Polecane. Blackbox widzi tylko to, co dzieje się, gdy działa, więc bez autostartu po crashu może nie być pomiarów.", autostart, async (on) => { autostart = on; }),
-    segments("Częstotliwość", "Eco jest lżejszy dla laptopa na baterii, ale krótki freeze może mu umknąć.", "interval", [[2, "Standard"], [5, "Eco"]]),
-    segments("Ile pamiętać", "Miesiąc zajmuje zwykle mniej niż 200 MB.", "keep", [[7, "7 dni"], [30, "30 dni"], [90, "90 dni"]]),
-    segments("Powiadomienia", "„Ważne” to Blue Screen, nagłe wyłączenie, błąd dysku i przegrzanie.", "alert", [["off", "Żadne"], ["serious", "Ważne"], ["all", "Wszystkie"]])];
+  return ["When should it run?",
+    toggle("Autostart", "Recommended. Blackbox only sees what happens while it runs, so without autostart there may be no measurements after a crash.", autostart, async (on) => { autostart = on; }),
+    segments("Frequency", "Eco is lighter for a laptop on battery, but a short freeze may slip through.", "interval", [[2, "Standard"], [5, "Eco"]]),
+    segments("How much to keep", "A month usually takes less than 200 MB.", "keep", [[7, "7 days"], [30, "30 days"], [90, "90 days"]]),
+    segments("Notifications", "“Important” means a Blue Screen, a sudden power-off, a disk error or overheating.", "alert", [["off", "None"], ["serious", "Important"], ["all", "All"]])];
 }
 
 function deeper() {
   const own = (name, title, note) => toggle(title, note, draft[name], change(name));
-  return ["Głębszy odczyt, tylko gdy poprosisz",
-    make("p", `Te źródła wymagają administratora. Włączenie ich tutaj niczego nie uruchamia: odczyt zaczyna się dopiero po kliknięciu Deep scan w Settings, a ${windows ? "Windows" : "system"} za każdym razem pyta o zgodę.`, "dim"),
-    own("smart", "SMART", "Stan dysków: zużycie, temperatura, błędy. Ostrzega, zanim dysk padnie."),
-    ...(windows ? [own("dumps", "Minidumpy", "Pliki po Blue Screen. Potrafią wskazać sterownik, w którym wystąpił błąd.")] : []),
-    own("boot", "Boot log", "Ile trwał start systemu i co go spowolniło."),
-    make("p", "Wszystko zmienisz później w Settings.")];
+  return ["A deeper reading, only when you ask",
+    make("p", `These sources need an administrator. Turning them on here starts nothing: reading begins only after you click Deep scan in Settings, and ${windows ? "Windows" : "system"} asks for approval every time.`, "dim"),
+    own("smart", "SMART", "Disk health: wear, temperature, errors. Warns you before a disk fails."),
+    ...(windows ? [own("dumps", "Minidumps", "Files left by a Blue Screen. They can point to the driver where the error occurred.")] : []),
+    own("boot", "Boot log", "How long the system took to boot and what slowed it down."),
+    make("p", "You can change all of this later in Settings.")];
 }
 
 element("setup-next").addEventListener("click", () => {

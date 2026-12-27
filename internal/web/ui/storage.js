@@ -5,7 +5,7 @@
 
 import { bar, pickRow } from "./apps.js";
 import { enter } from "./motion.js";
-import { ask, button, bytes, confirm, count, day, duration, make, plural, segments, send } from "./words.js";
+import { asIs, ask, button, bytes, confirm, count, day, duration, make, plural, segments, send } from "./words.js";
 
 const DAY = 86_400_000;
 const POLL_MS = 400;
@@ -13,7 +13,7 @@ const TIGHT = 0.1;
 const GAP = 3;
 const NEST = 74; // mniejsze pole nie ma miejsca na swoją zawartość
 const FEW = 40;
-const PARTS = [["free", "Zwolnij miejsce"], ["disk", "Co zajmuje dysk"], ["twins", "Duplikaty"]];
+const PARTS = [["free", "Free up space"], ["disk", "What takes up the disk"], ["twins", "Duplicates"]];
 
 let polling = 0;
 let twinPolling = 0;
@@ -44,7 +44,7 @@ export async function storage(show, alive, place = "", moved = true) {
   volume ||= state.scan.volume || state.volumes[0];
   page = { ...next, alive, volumes, cleanups, state, twins, open: "", from: "", box: make("article", "", "storage") };
   const [{ free, total } = { free: 0, total: 0 }] = volumes;
-  show(!total ? "Storage" : free < total * TIGHT ? `Wolne ${bytes(free)} z ${bytes(total)}, to mało` : `Wolne ${bytes(free)} z ${bytes(total)}`, page.box);
+  show(!total ? "Storage" : free < total * TIGHT ? `${bytes(free)} of ${bytes(total)} free, which is low` : `${bytes(free)} of ${bytes(total)} free`, page.box);
   draw();
 }
 
@@ -78,7 +78,7 @@ function heading() {
   if (page.part === "twins") return row;
   const side = make("div", "", "buttons");
   if (volumes.length > 1 && !scan.running) side.append(segments("volume", volumes.map((one) => [one, one.replace(/\\$/, "")]), volume, (value) => { volume = value; scanNow(true); }));
-  side.append(button(scan.running ? "Przerwij" : scan.root ? "Skanuj ponownie" : "Skanuj", () => scanNow(!scan.running), scan.running || scan.root ? "" : "main"));
+  side.append(button(scan.running ? "Stop" : scan.root ? "Scan again" : "Scan", () => scanNow(!scan.running), scan.running || scan.root ? "" : "main"));
   row.append(side);
   return row;
 }
@@ -98,7 +98,7 @@ function progress(content) {
   const line = make("p", "", "progress");
   const where = make("p", "", "dim path");
   const say = ({ files, size, current }) => {
-    line.textContent = files ? `${plural(files, "plik", "pliki", "plików")}, ${bytes(size)}` : "Zaczynam skan";
+    line.textContent = files ? `${plural(files, "file", "files")}, ${bytes(size)}` : "Starting the scan";
     where.textContent = current;
   };
   say(page.state.scan);
@@ -124,18 +124,18 @@ function drawFreeing(box) {
   const spares = scan.spares ?? [];
   for (const id of ticked) if (!spares.some((one) => one.id === id) || busy.includes(id)) ticked.delete(id);
   const sum = (list) => list.reduce((all, { size }) => all + size, 0);
-  const parts = [make("h2", spares.length ? `Możesz spokojnie zwolnić ${bytes(sum(spares))}` : "Co można zwolnić")];
-  if (!scan.root) parts.push(make("p", "Skan znajdzie cache programów i gier, czyli pliki, które zrobią albo pobiorą się od nowa.", "dim"));
-  else if (!spares.length) parts.push(make("p", "Na tym dysku nie ma większych plików cache.", "dim"));
+  const parts = [make("h2", spares.length ? `You can safely free ${bytes(sum(spares))}` : "What can be freed")];
+  if (!scan.root) parts.push(make("p", "A scan finds the caches of programs and games: files that get made or downloaded again.", "dim"));
+  else if (!spares.length) parts.push(make("p", "There are no larger cache files on this disk.", "dim"));
   else {
-    parts.push(make("p", "To kopie i cache. Programy zrobią je albo pobiorą od nowa. Nie ma tu Twoich plików, ustawień ani niczego z systemu.", "dim"));
+    parts.push(make("p", "These are copies and caches. Programs will make or download them again. None of your files or settings are here, and nothing from the system.", "dim"));
     const action = button("", async (node) => {
       const list = spares.filter(({ id }) => ticked.has(id));
-      if (!(await confirm(`Przenieść do kosza ${bytes(sum(list))}?`, `${list.map(({ title }) => title).join(", ")}. Miejsce zwolni się po opróżnieniu kosza.`, "Do kosza"))) return;
-      node.textContent = "Przenoszę";
+      if (!(await confirm(`Move ${bytes(sum(list))} to the bin?`, `${list.map(({ title }) => title).join(", ")}. The space is freed when you empty the bin.`, "Move to bin"))) return;
+      node.textContent = "Moving";
       await free(list.map(({ id }) => id));
     }, "main");
-    const every = button("Zaznacz wszystko", async () => {
+    const every = button("Tick all", async () => {
       const open = spares.filter(({ id }) => !busy.includes(id));
       const all = open.every(({ id }) => ticked.has(id));
       for (const { id } of open) ticked[all ? "delete" : "add"](id);
@@ -143,12 +143,12 @@ function drawFreeing(box) {
     });
     const label = () => {
       const size = sum(spares.filter(({ id }) => ticked.has(id)));
-      action.textContent = ticked.size ? `Do kosza ${bytes(size)}` : "Nic nie zaznaczone";
+      action.textContent = ticked.size ? `Move ${bytes(size)} to bin` : "Nothing ticked";
       action.disabled = !ticked.size;
-      every.textContent = ticked.size && ticked.size === spares.length - busy.length ? "Odznacz wszystko" : "Zaznacz wszystko";
+      every.textContent = ticked.size && ticked.size === spares.length - busy.length ? "Untick all" : "Tick all";
     };
     parts.push(...spares.map(({ id, title, note, size, paths }) => {
-      const row = pickRow(title, note, bytes(size), ticked.has(id), (on) => { ticked[on ? "add" : "delete"](id); label(); }, busy.includes(id) ? "Ten program teraz działa. Zamknij go, żeby zwolnić to miejsce." : "");
+      const row = pickRow(title, note, bytes(size), ticked.has(id), (on) => { ticked[on ? "add" : "delete"](id); label(); }, busy.includes(id) ? "This program is running. Close it to free this space." : "");
       row.title = paths.join("\n");
       return row;
     }));
@@ -171,7 +171,7 @@ function gauges() {
     const used = make("i");
     used.style.transform = `scaleX(${1 - one.free / one.total})`;
     gauge.append(used);
-    row.append(make("b", one.name), gauge, make("span", `wolne ${bytes(one.free)} z ${bytes(one.total)}`));
+    row.append(make("b", asIs(one.name)), gauge, make("span", `${bytes(one.free)} of ${bytes(one.total)} free`));
     return row;
   }));
   return disks;
@@ -180,7 +180,7 @@ function gauges() {
 async function free(ids) {
   const { freed, kept, failures } = await send("storage/free", ids);
   ticked.clear();
-  outcome = [freed ? `W koszu jest ${bytes(freed)} więcej. Opróżnij go, żeby odzyskać miejsce.` : "", kept ? `${plural(kept, "rzecz była", "rzeczy były", "rzeczy było")} w użyciu, więc zostało na miejscu.` : "", ...failures.map((text) => `${text}.`)].filter(Boolean).join(" ");
+  outcome = [freed ? `The bin holds ${bytes(freed)} more. Empty it to get the space back.` : "", kept ? `${plural(kept, "item was", "items were")} in use, so it stayed in place.` : "", ...failures.map((text) => `${text}.`)].filter(Boolean).join(" ");
   await refresh();
 }
 
@@ -195,16 +195,16 @@ async function refresh() {
 function cleanupRow({ id, title, note, size, count: files }, box) {
   const row = make("div", "", "toggle");
   const text = make("span");
-  text.append(make("b", title), make("small", id === "trash" ? note : `${note} Znikają od razu, bez kosza.`));
-  const clean = button(files ? `${id === "trash" ? "Opróżnij" : "Wyczyść"} ${bytes(size)}` : "Pusto", async (node) => {
-    const sure = await confirm(`${title}: usunąć ${plural(files, "plik", "pliki", "plików")}?`, `Zwolni się około ${bytes(size)}. Tych plików nie da się przywrócić.`, "Usuń na stałe");
+  text.append(make("b", title), make("small", id === "trash" ? note : `${note} They go right away, without the bin.`));
+  const clean = button(files ? `${id === "trash" ? "Empty bin" : "Clean up"} ${bytes(size)}` : "Empty", async (node) => {
+    const sure = await confirm(`${title}: delete ${plural(files, "file", "files")}?`, `This frees about ${bytes(size)}. These files can't be restored.`, "Delete permanently");
     if (!sure) return;
-    node.textContent = "Usuwam";
+    node.textContent = "Removing";
     const { freed, kept } = await send("cleanup", id);
-    outcome = `Zwolnione ${bytes(freed)}${kept ? `, ${plural(kept, "plik był zajęty", "pliki były zajęte", "plików było zajętych")}` : ""}`;
+    outcome = `Freed ${bytes(freed)}${kept ? `, ${plural(kept, "file was in use", "files were in use")}` : ""}`;
     page.cleanups = await ask("cleanup");
     drawFreeing(box);
-  }, id === "trash" && files && outcome.startsWith("W koszu") ? "main" : "");
+  }, id === "trash" && files && outcome.startsWith("The bin holds") ? "main" : "");
   clean.disabled = !files;
   row.append(text, clean);
   return row;
@@ -215,15 +215,15 @@ function cleanupRow({ id, title, note, size, count: files }, box) {
 const SVG = "http://www.w3.org/2000/svg";
 // Znaczek i słowo stoją zawsze razem, żeby nikt nie musiał zgadywać z samego koloru.
 const KINDS = {
-  system: ["System", "M5 9V6.5a3 3 0 0 1 6 0V9M3.5 9h9v5.500h-9z", "Część systemu. Bez niej komputer może nie wstać, więc stąd nie da się jej usunąć."],
+  system: ["System", "M5 9V6.5a3 3 0 0 1 6 0V9M3.5 9h9v5.500h-9z", "Part of the system. Without it the computer may not start, so it can't be deleted from here."],
   program: ["Program", "M2 3h12v10H2zM2 6h12", ""],
-  data: ["Dane programu", "M2 3h12v10H2zM2 6h12M5 9.500h6", ""],
-  cache: ["Można zwolnić", "M13 8a5 5 0 1 1-1.500-3.500M13 2v3h-3", "Program zrobi albo pobierze to od nowa."],
-  yours: ["Twoje pliki", "M4 2h5l3 3v9H4zM9 2v3h3", ""],
-  hub: ["Wspólny folder", "M2 4h4l1.500 1.500H14V13H2z", "Leżą tu rzeczy wielu programów. Wejdź i wybierz coś ze środka."],
-  "": ["Nie wiem, co to", "M5.300 5.800a2.700 2.700 0 1 1 3.600 2.500c-.6.2-.9.6-.9 1.400M8 12.700v.01", "Blackbox nie zna tego miejsca. Zajrzyj do środka, zanim coś usuniesz."],
+  data: ["Program data", "M2 3h12v10H2zM2 6h12M5 9.500h6", ""],
+  cache: ["Can be freed", "M13 8a5 5 0 1 1-1.500-3.500M13 2v3h-3", "The program will make or download this again."],
+  yours: ["Your files", "M4 2h5l3 3v9H4zM9 2v3h3", ""],
+  hub: ["Shared folder", "M2 4h4l1.500 1.500H14V13H2z", "Many programs keep things here. Open it and pick something inside."],
+  "": ["Unknown", "M5.300 5.800a2.700 2.700 0 1 1 3.600 2.500c-.6.2-.9.6-.9 1.400M8 12.700v.01", "Blackbox doesn't know this place. Look inside before you delete anything."],
 };
-const SHARES = [["system", ["system"], "System"], ["program", ["program", "data"], "Programy i gry"], ["yours", ["yours"], "Twoje pliki"], ["cache", ["cache"], "Można zwolnić"], ["", ["", "hub"], "Inne"]];
+const SHARES = [["system", ["system"], "System"], ["program", ["program", "data"], "Programs and games"], ["yours", ["yours"], "Your files"], ["cache", ["cache"], "Can be freed"], ["", ["", "hub"], "Other"]];
 
 function mark(kind) {
   const icon = document.createElementNS(SVG, "svg");
@@ -256,7 +256,7 @@ function shares({ kinds, size }) {
   return [strip, legend];
 }
 
-const VIEWS = [["most", "Największe"], ["list", "Foldery"], ["map", "Mapa"]];
+const VIEWS = [["most", "Largest"], ["list", "Folders"], ["map", "Map"]];
 let view = "most";
 
 const cut = (where) => where.replace(/[\\/][^\\/]+$/, "") || "/";
@@ -265,7 +265,7 @@ const under = (where, folder) => where === folder || where.startsWith(`${folder.
 function drawDisk(box) {
   const { scan } = page.state;
   if (!scan.root) {
-    box.append(make("p", "Skan tylko czyta rozmiary plików. Zwykle trwa od kilku do kilkudziesięciu sekund.", "dim"));
+    box.append(make("p", "The scan only reads file sizes. It usually takes a few seconds up to a minute.", "dim"));
     return;
   }
   const trail = steps(scan.root, page.where);
@@ -275,7 +275,7 @@ function drawDisk(box) {
   const top = open === scan.root;
   const parts = [...(top ? shares(scan) : []), line, ...(top ? [] : [about(scan, open, true)])];
   parts.push(view === "map" ? treemap(scan, open) : rows(scan, view === "most" ? flat(open) : open.children, view === "most", open));
-  if (top) parts.push(...growth(scan), biggest(scan), make("p", `Policzone w ${duration(scan.took)}.${scan.skipped ? ` ${plural(scan.skipped, "katalog był niedostępny", "katalogi były niedostępne", "katalogów było niedostępnych")} dla zwykłego konta, więc suma może być mniejsza niż zajęte miejsce. Folder WinSxS w Windowsie pokazuje z kolei więcej, niż naprawdę zajmuje.` : ""}`, "dim"));
+  if (top) parts.push(...growth(scan), biggest(scan), make("p", `Counted in ${duration(scan.took)}.${scan.skipped ? ` ${plural(scan.skipped, "folder was not accessible", "folders were not accessible")} to a standard account, so the total may be smaller than the space in use. The WinSxS folder in Windows, on the other hand, shows more than it really takes.` : ""}`, "dim"));
   box.replaceChildren(...parts);
 }
 
@@ -294,7 +294,7 @@ function crumbs(trail) {
   const line = make("nav", "", "crumbs");
   line.ariaLabel = "Folder";
   line.append(...trail.map((folder, i) => {
-    const link = make("a", i ? folder.name : folder.path);
+    const link = make("a", asIs(i ? folder.name : folder.path));
     link.href = address("disk", i ? folder.path : "");
     link.toggleAttribute("aria-current", i === trail.length - 1);
     return link;
@@ -322,12 +322,12 @@ function rows(scan, items, wide, open) {
   const all = items.map((item) => row(scan, item, most, wide));
   list.append(...all.slice(0, FEW));
   if (all.length > FEW) {
-    const more = button(`Pokaż jeszcze ${count(all.length - FEW)}`, async () => more.replaceWith(...all.slice(FEW)));
+    const more = button(`Show ${count(all.length - FEW)} more`, async () => more.replaceWith(...all.slice(FEW)));
     list.append(more);
   }
-  if (!all.length) list.append(make("p", "Nie ma tu nic większego niż 100 MB.", "dim"));
+  if (!all.length) list.append(make("p", "Nothing here is larger than 100 MB.", "dim"));
   const rest = open ? open.size - open.children.reduce((sum, { size }) => sum + size, 0) : 0;
-  if (rest > 1e6 && !wide) list.append(make("p", `Drobne pliki i foldery poniżej 100 MB: razem ${bytes(rest)}`, "dim"));
+  if (rest > 1e6 && !wide) list.append(make("p", `Small files and folders under 100 MB: ${bytes(rest)} in total`, "dim"));
   list.addEventListener("keydown", (event) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step || event.altKey) return;
@@ -349,9 +349,9 @@ function row(scan, item, most, wide) {
   const name = make("span", "", "name");
   const facts = make("small");
   facts.append(make("span", KINDS[item.kind][0]));
-  if (wide) facts.append(make("span", `w ${home(cut(item.path).replace(/:$/, ":\\"))}`, "at"));
-  if (item.free && item.kind !== "cache") facts.append(make("span", `do zwolnienia ${bytes(item.free)}`, "spare"));
-  name.append(make("b", wide ? nice(item.name) : item.name), facts);
+  if (wide) facts.append(make("span", `in ${home(cut(item.path).replace(/:$/, ":\\"))}`, "at"));
+  if (item.free && item.kind !== "cache") facts.append(make("span", `${bytes(item.free)} can be freed`, "spare"));
+  name.append(make("b", asIs(wide ? nice(item.name) : item.name)), facts);
   const gauge = make("span", "", "takes");
   const used = make("i");
   used.style.transform = `scaleX(${item.size / most})`;
@@ -378,7 +378,7 @@ function row(scan, item, most, wide) {
     head.addEventListener("click", toggle);
   }
   const more = make("button", "⋯", "more");
-  Object.assign(more, { type: "button", title: "Co to jest i co można z tym zrobić", ariaLabel: `Co zrobić z ${item.name}`, ariaExpanded: String(on) });
+  Object.assign(more, { type: "button", title: "What this is and what you can do with it", ariaLabel: `What to do with ${asIs(item.name)}`, ariaExpanded: String(on) });
   more.addEventListener("click", toggle);
   box.addEventListener("contextmenu", (event) => { if (!event.target.closest(".about")) { event.preventDefault(); toggle(); } });
   box.append(head, more);
@@ -389,7 +389,7 @@ function row(scan, item, most, wide) {
 /** Szuka folderu w całym skanie, żeby nie trzeba było pamiętać, gdzie leży. */
 function finder(scan, box) {
   const field = make("input");
-  Object.assign(field, { type: "search", placeholder: "Znajdź folder", ariaLabel: "Znajdź folder", autocomplete: "off", spellcheck: false });
+  Object.assign(field, { type: "search", placeholder: "Find a folder", ariaLabel: "Find a folder", autocomplete: "off", spellcheck: false });
   field.addEventListener("input", () => {
     const words = field.value.toLowerCase().split(/\s+/).filter(Boolean);
     const found = [];
@@ -399,7 +399,7 @@ function finder(scan, box) {
     const rest = [...box.children].slice([...box.children].indexOf(field.closest(".row")) + 1);
     for (const node of rest) node.hidden = words.length > 0;
     if (!words.length) return;
-    const list = found.length ? rows(scan, found.sort((a, b) => b.size - a.size), true) : make("p", "W skanie nie ma takiego folderu od 100 MB w górę.", "dim");
+    const list = found.length ? rows(scan, found.sort((a, b) => b.size - a.size), true) : make("p", "The scan has no such folder of 100 MB or more.", "dim");
     list.classList.add("found");
     box.append(list);
   });
@@ -407,10 +407,10 @@ function finder(scan, box) {
 }
 
 function growth(scan) {
-  if (!(Date.parse(scan.since) > 0)) return [make("p", "Następny skan, zrobiony co najmniej pół doby później, pokaże, które foldery rosną.", "dim")];
-  if (!scan.grown.length) return [make("p", `Od ${day(Date.parse(scan.since))} żaden folder nie urósł o 100 MB albo więcej.`, "dim")];
+  if (!(Date.parse(scan.since) > 0)) return [make("p", "The next scan, made at least half a day later, will show which folders are growing.", "dim")];
+  if (!scan.grown.length) return [make("p", `No folder has grown by 100 MB or more since ${day(Date.parse(scan.since))}.`, "dim")];
   const list = make("div", "", "grown");
-  list.append(make("h3", `Urosło od ${day(Date.parse(scan.since))}`), ...scan.grown.map(({ path, more, size }) => fileRow(path, path, `+${bytes(more)}`, `Teraz ${bytes(size)}`)));
+  list.append(make("h3", `Grown since ${day(Date.parse(scan.since))}`), ...scan.grown.map(({ path, more, size }) => fileRow(path, path, `+${bytes(more)}`, `Now ${bytes(size)}`)));
   return [list];
 }
 
@@ -419,13 +419,13 @@ function fileRow(path, folder, side, title) {
   const link = make("a", "", "file");
   link.href = address("disk", folder);
   link.title = title;
-  link.append(make("span", path), make("b", side));
+  link.append(make("span", asIs(path)), make("b", side));
   return link;
 }
 
 function biggest({ biggest: files }) {
   const box = make("details");
-  box.append(make("summary", `Największe pliki (${count(files.length)})`));
+  box.append(make("summary", `Largest files (${count(files.length)})`));
   for (const { path, size, kind } of files) {
     const link = fileRow(path, cut(path), bytes(size), KINDS[kind][0]);
     link.firstChild.prepend(mark(kind));
@@ -438,36 +438,36 @@ function biggest({ biggest: files }) {
 function about(scan, one, whole = false) {
   const box = make("div", "", whole ? "about whole" : "about");
   const change = one.before === undefined ? 0 : one.size - one.before;
-  const stay = one.locked && one.kind === "yours" ? "To Twój główny folder. Wybierz coś ze środka." : "";
-  const facts = [stay || one.note || KINDS[one.kind][2], Math.abs(change) > 1e8 ? `${change > 0 ? "Urosło" : "Zmalało"} o ${bytes(Math.abs(change))} od ${day(Date.parse(scan.since))}.` : ""].filter(Boolean).join(" ");
+  const stay = one.locked && one.kind === "yours" ? "This is one of your main folders. Pick something inside." : "";
+  const facts = [stay || one.note || KINDS[one.kind][2], Math.abs(change) > 1e8 ? `${change > 0 ? "Grew" : "Shrank"} by ${bytes(Math.abs(change))} since ${day(Date.parse(scan.since))}.` : ""].filter(Boolean).join(" ");
   const text = make("div");
   if (whole) {
     const title = make("p", "", "what");
-    title.append(mark(one.kind), make("b", one.name), make("span", KINDS[one.kind][0]), make("span", bytes(one.size)));
+    title.append(mark(one.kind), make("b", asIs(one.name)), make("span", KINDS[one.kind][0]), make("span", bytes(one.size)));
     text.append(title);
   }
   if (facts) text.append(make("p", facts));
-  if (!whole) text.append(make("p", one.path, "dim path"));
+  if (!whole) text.append(make("p", asIs(one.path), "dim path"));
   const actions = make("div", "", "buttons");
   // W cache oddaje się cały jego program, a w zwykłym folderze tylko te, które w całości w nim leżą.
   const spares = scan.spares.filter(({ paths }) => (one.kind === "cache" ? paths.some((where) => under(one.path, where)) : paths.every((where) => under(where, one.path))));
   const spare = spares.reduce((sum, { size }) => sum + size, 0);
-  if (spares.length && (one.kind === "cache" || one.kind === "data")) actions.append(button(one.kind === "cache" ? `Zwolnij ${bytes(spare)}` : `Zwolnij tylko cache, ${bytes(spare)}`, async () => {
-    if (await confirm(`Przenieść do kosza ${bytes(spare)}?`, `${spares.map(({ title, note }) => `${title}. ${note}`).join(" ")} Miejsce zwolni się po opróżnieniu kosza.`, "Do kosza")) {
+  if (spares.length && (one.kind === "cache" || one.kind === "data")) actions.append(button(one.kind === "cache" ? `Free ${bytes(spare)}` : `Free only the cache, ${bytes(spare)}`, async () => {
+    if (await confirm(`Move ${bytes(spare)} to the bin?`, `${spares.map(({ title, note }) => `${title}. ${note}`).join(" ")} The space is freed when you empty the bin.`, "Move to bin")) {
       await free(spares.map(({ id }) => id));
       location.hash = address("free");
     }
   }, "main"));
   if (one.link) actions.append(button(one.action, async () => { if (one.link.startsWith("#")) location.hash = one.link; else await send("screen", one.link); }));
-  if (!one.locked && !(one.kind === "cache" && spares.length)) actions.append(button("Do kosza", async () => {
-    const risk = one.kind === "data" ? "To dane programu, więc możesz stracić jego ustawienia, zapisy albo konto. Jeśli chcesz się go pozbyć, lepiej odinstaluj go w Apps."
-      : one.kind === "" ? "Blackbox nie wie, co to jest. Usuń to tylko wtedy, gdy sam wiesz." : "";
-    if (!(await confirm(`Przenieść do kosza ${one.name}?`, `To ${bytes(one.size)}${one.file ? "" : " razem ze wszystkim w środku"}. ${risk} Miejsce zwolni się dopiero po opróżnieniu kosza.`.replace("  ", " "), "Do kosza"))) return;
+  if (!one.locked && !(one.kind === "cache" && spares.length)) actions.append(button("Move to bin", async () => {
+    const risk = one.kind === "data" ? "This is program data, so you may lose its settings, saves or account. If you want to get rid of the program, uninstall it in Apps instead."
+      : one.kind === "" ? "Blackbox doesn't know what this is. Delete it only if you do." : "";
+    if (!(await confirm(`Move ${asIs(one.name)} to the bin?`, `That's ${bytes(one.size)}${one.file ? "" : " with everything inside"}. ${risk} The space is freed only when you empty the bin.`.replace("  ", " "), "Move to bin"))) return;
     await send("storage/remove", one.path);
-    outcome = `W koszu jest ${bytes(one.size)} więcej. Opróżnij go, żeby odzyskać miejsce.`;
+    outcome = `The bin holds ${bytes(one.size)} more. Empty it to get the space back.`;
     await refresh();
   }));
-  actions.append(button("Pokaż na dysku", () => send("open", one.file ? cut(one.path) : one.path)));
+  actions.append(button("Show on disk", () => send("open", one.file ? cut(one.path) : one.path)));
   box.append(text, actions);
   return box;
 }
@@ -524,17 +524,17 @@ function treemap(scan, open) {
 function fillMap(map, folder, box, depth, tell) {
   const listed = folder.children.reduce((sum, { size }) => sum + size, 0);
   const rest = folder.size - listed;
-  const items = [...folder.children, ...(rest > folder.size * 0.01 ? [{ name: "Reszta", size: rest, rest: true, children: [] }] : [])].filter(({ size }) => size > 0).sort((a, b) => b.size - a.size);
+  const items = [...folder.children, ...(rest > folder.size * 0.01 ? [{ name: "The rest", size: rest, rest: true, children: [] }] : [])].filter(({ size }) => size > 0).sort((a, b) => b.size - a.size);
   for (const [item, at] of squares(items, box)) {
     if (at.w < 4 || at.h < 4) continue;
     const inner = depth < 1 && item.children.length && at.w > NEST && at.h > NEST;
     const inside = item.children.length > 0;
     const tile = make(item.rest ? "div" : inside ? "a" : "button", "", `tile ${item.rest ? "" : tone(item.kind)}${inner ? " holder" : ""}${item.file ? " single" : ""}${item.rest ? " rest" : ""}${depth ? " deep" : ""}`);
     Object.assign(tile.style, { left: `${at.x}px`, top: `${at.y}px`, width: `${at.w - GAP}px`, height: `${at.h - GAP}px` });
-    tile.title = item.rest ? `Reszta, ${bytes(item.size)}` : `${item.path}, ${bytes(item.size)}, ${KINDS[item.kind][0]}`;
+    tile.title = item.rest ? `The rest, ${bytes(item.size)}` : `${asIs(item.path)}, ${bytes(item.size)}, ${KINDS[item.kind][0]}`;
     if (at.w > 58 && at.h > 24) {
       if (!item.rest) tile.append(mark(item.kind));
-      tile.append(make("b", item.name));
+      tile.append(make("b", asIs(item.name)));
     }
     if (at.w > 58 && (at.h > 50 || inner)) tile.append(make("span", bytes(item.size)));
     if (inside) {
@@ -559,47 +559,47 @@ function drawTwins(box, state, alive) {
   page.twins = state;
   const again = (next) => alive() && drawTwins(box, next, alive);
   const heading = make("div", "", "row");
-  heading.append(make("h2", state.done ? (state.groups.length ? `Duplikaty zajmują ${bytes(state.wasted)}` : "Nie ma duplikatów") : "Duplikaty"));
+  heading.append(make("h2", state.done ? (state.groups.length ? `Duplicates take up ${bytes(state.wasted)}` : "There are no duplicates") : "Duplicates"));
   const parts = [heading];
   if (state.running) {
-    heading.append(button("Przerwij", async () => again(await send("twins", { start: false }))));
-    parts.push(make("p", state.left ? `Porównuję, zostało ${bytes(state.left)}` : `Oglądam pliki: ${count(state.files)}`, "working"));
+    heading.append(button("Stop", async () => again(await send("twins", { start: false }))));
+    parts.push(make("p", state.left ? `Comparing, ${bytes(state.left)} left` : `Looking through files: ${count(state.files)}`, "working"));
     twinPolling = setTimeout(async () => again(await ask("twins")), POLL_MS);
     box.replaceChildren(...parts);
     return;
   }
   const field = make("input");
-  Object.assign(field, { type: "text", placeholder: "Twój folder użytkownika", value: state.folder ?? "", ariaLabel: "Gdzie szukać", autocomplete: "off", spellcheck: false });
+  Object.assign(field, { type: "text", placeholder: "Your user folder", value: state.folder ?? "", ariaLabel: "Where to look", autocomplete: "off", spellcheck: false });
   const adder = make("div", "", "adder");
-  adder.append(field, button(state.done ? "Szukaj ponownie" : "Szukaj", async () => {
+  adder.append(field, button(state.done ? "Search again" : "Search", async () => {
     chosen.clear();
     again(await send("twins", { start: true, folder: field.value.trim().replace(/^"|"$/g, "") }));
   }));
-  parts.push(make("p", "Pliki od 1 MB o dokładnie tej samej treści, niezależnie od nazwy. Foldery programów, gier i repozytoriów są pomijane, bo tam kopie są potrzebne.", "dim"), adder);
+  parts.push(make("p", "Files of 1 MB or more with exactly the same content, whatever their names. Folders of programs, games and repositories are skipped, because they need their copies.", "dim"), adder);
   if (state.groups.length) {
     const summary = make("span");
-    const remove = button("Do kosza", async () => {
+    const remove = button("Move to bin", async () => {
       const paths = [...chosen];
-      if (!(await confirm(`Przenieść do kosza ${plural(paths.length, "plik", "pliki", "plików")}?`, "Z każdej grupy zostanie co najmniej jedna kopia.", "Do kosza"))) return;
+      if (!(await confirm(`Move ${plural(paths.length, "file", "files")} to the bin?`, "At least one copy from each group will stay.", "Move to bin"))) return;
       const { freed, failure } = await send("twins/remove", paths);
       chosen.clear();
       again(await ask("twins"));
       if (failure) box.append(make("p", failure, "alarm"));
-      else if (freed) box.append(make("p", `W koszu jest ${bytes(freed)} więcej.`, "dim"));
+      else if (freed) box.append(make("p", `The bin holds ${bytes(freed)} more.`, "dim"));
     });
-    const actions = bar(summary, button("Zostaw najstarsze", async () => {
+    const actions = bar(summary, button("Keep the oldest", async () => {
       chosen.clear();
       for (const { files } of state.groups) for (const { path: file } of files.slice(1)) chosen.add(file);
       again(state);
     }), remove);
     const label = () => {
       const size = state.groups.reduce((sum, { size: one, files }) => sum + one * files.filter(({ path: file }) => chosen.has(file)).length, 0);
-      summary.textContent = chosen.size ? `${plural(chosen.size, "zaznaczony", "zaznaczone", "zaznaczonych")}, ${bytes(size)}` : "Nic nie zaznaczone";
+      summary.textContent = chosen.size ? `${plural(chosen.size, "ticked", "ticked")}, ${bytes(size)}` : "Nothing ticked";
       remove.disabled = !chosen.size;
     };
     for (const { size, files } of state.groups.slice(0, 60)) {
       const set = make("div", "", "twin");
-      set.append(make("p", `${bytes(size)}, ${plural(files.length, "kopia", "kopie", "kopii")}`, "dim"));
+      set.append(make("p", `${bytes(size)}, ${plural(files.length, "copy", "copies")}`, "dim"));
       const boxes = files.map(({ path: file, time }) => pickRow(file, "", day(Date.parse(time)), chosen.has(file), (on) => {
         if (on && files.filter((one) => chosen.has(one.path)).length === files.length - 1) { // ostatnia kopia zostaje
           boxes.find((row) => row.querySelector("b").textContent === file).querySelector("input").checked = false;
@@ -611,7 +611,7 @@ function drawTwins(box, state, alive) {
       set.append(...boxes);
       parts.push(set);
     }
-    if (state.groups.length > 60) parts.push(make("p", `I jeszcze ${plural(state.groups.length - 60, "mniejsza grupa", "mniejsze grupy", "mniejszych grup")}.`, "dim"));
+    if (state.groups.length > 60) parts.push(make("p", `And ${plural(state.groups.length - 60, "smaller group", "smaller groups")} more.`, "dim"));
     label();
     parts.push(actions);
   }

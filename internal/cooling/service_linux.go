@@ -23,11 +23,11 @@ const (
 	unitName   = "blackbox-cooling.service"
 	unitPath   = "/etc/systemd/system/" + unitName
 	socketPath = "/run/blackbox-cooling/socket"
-	markFile   = "steruje"
-	failFile   = "blad"
-	userFile   = "konto"
+	markFile   = "driving"
+	failFile   = "problem"
+	userFile   = "account"
 	unit       = `[Unit]
-Description=Blackbox Cooling, wentylatory i pompa
+Description=Blackbox Cooling, fans and pump
 After=multi-user.target
 
 [Service]
@@ -76,13 +76,13 @@ func Command(name string, arguments []string) error {
 		return err
 	}
 	if len(arguments) != 1 {
-		return errors.New("nie wiadomo, dla kogo jest sterowanie")
+		return errors.New("it isn't known who fan control is for")
 	}
 	if _, err := strconv.ParseUint(arguments[0], 10, 31); err != nil {
-		return errors.New("nie wiadomo, dla kogo jest sterowanie")
+		return errors.New("it isn't known who fan control is for")
 	}
 	if _, err := exec.LookPath("systemctl"); err != nil {
-		return errors.New("sterowanie na Linuksie wymaga systemd")
+		return errors.New("fan control on Linux needs systemd")
 	}
 	exec.Command("systemctl", "stop", unitName).Run()
 	if err := os.MkdirAll(directory, 0o755); err != nil {
@@ -103,7 +103,7 @@ func Command(name string, arguments []string) error {
 	}
 	exec.Command("systemctl", "daemon-reload").Run()
 	if output, err := exec.Command("systemctl", "enable", "--now", unitName).CombinedOutput(); err != nil {
-		return fmt.Errorf("usługa nie ruszyła: %s", strings.TrimSpace(string(output)))
+		return fmt.Errorf("the service didn't start: %s", strings.TrimSpace(string(output)))
 	}
 	return nil
 }
@@ -180,7 +180,7 @@ func Guard() error {
 func listen(serve func(readWriter)) (func(), error) {
 	user, err := strconv.Atoi(content(filepath.Join(directory, userFile)))
 	if err != nil {
-		return nil, errors.New("nie wiadomo, dla kogo jest sterowanie. Włącz je jeszcze raz w Blackboksie")
+		return nil, errors.New("it isn't known who fan control is for. Turn it on again in Blackbox")
 	}
 	os.Remove(socketPath)
 	listener, err := net.Listen("unix", socketPath)

@@ -350,7 +350,7 @@ func scan(file *os.File, names *[]string, visit visitor) (int64, error) {
 		return 0, nil // pusty albo urwany na samym początku
 	}
 	if string(head) != magic {
-		return 0, fmt.Errorf("%s: nieznany format pliku", file.Name())
+		return 0, fmt.Errorf("%s: unknown file format", file.Name())
 	}
 	good := int64(len(magic))
 	payload := make([]byte, maxPayload)

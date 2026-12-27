@@ -100,7 +100,7 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 	h.controller <- controller
 
 	if wanted && h.marked {
-		controller.Stand("Poprzednim razem komputer wyłączył się w pierwszej minucie sterowania, więc wentylatorami rządzi BIOS. Włącz je jeszcze raz, jeśli to był przypadek.")
+		controller.Stand("Last time the computer turned off within the first minute of fan control, so the BIOS controls the fans. Turn it on again if that was a coincidence.")
 	} else if wanted {
 		config = controller.State().Config
 		config.On = true
@@ -146,4 +146,4 @@ func (c *Controller) Stand(problem string) {
 }
 
 // errNever znaczy, że czekanie nic nie da.
-var errNever = errors.New("ten sprzęt nie jest obsługiwany")
+var errNever = errors.New("this hardware isn't supported")

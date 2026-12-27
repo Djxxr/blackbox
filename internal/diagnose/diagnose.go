@@ -39,11 +39,11 @@ var Areas = []struct {
 	ID    Area   `json:"id"`
 	Title string `json:"title"`
 }{
-	{Shutdowns, "Wyłączenia i BSOD"},
-	{Programs, "Crashe"},
-	{Freezes, "Freeze i obciążenie"},
+	{Shutdowns, "Shutdowns and BSODs"},
+	{Programs, "Crashes"},
+	{Freezes, "Freezes and load"},
 	{Hardware, "Hardware"},
-	{Updates, "Aktualizacje"},
+	{Updates, "Updates"},
 }
 
 // Part to miejsce na schemacie komputera, przy którym okno pokazuje kłopot.
@@ -257,18 +257,18 @@ func (issue *Issue) tested(tests []Test, last events.Event) {
 	}
 	for _, test := range tests {
 		if last.Time.After(test.From) && last.Time.Before(test.To.Add(sameCrash)) {
-			issue.Facts = append(issue.Facts, "Stało się to w trakcie testu stabilności, na etapie „"+test.Where+"”.")
+			issue.Facts = append(issue.Facts, "This happened during the stability test, at the “"+test.Where+"” stage.")
 			return
 		}
 	}
 	for _, test := range tests {
 		if test.Bad {
-			issue.Facts = append(issue.Facts, "Test stabilności, "+moment(test.From)+": "+strings.ToLower(test.Title[:1])+test.Title[1:]+".")
+			issue.Facts = append(issue.Facts, "Stability test, "+moment(test.From)+": "+strings.ToLower(test.Title[:1])+test.Title[1:]+".")
 			return
 		}
 	}
 	if len(tests) == 0 {
-		issue.Steps = append(issue.Steps, "Uruchom test w Hardware, Stability. Pokaże, czy komputer myli się pod obciążeniem.")
+		issue.Steps = append(issue.Steps, "Run the test in Hardware, Stability. It shows whether the computer makes mistakes under load.")
 	}
 }
 
@@ -291,7 +291,7 @@ func fieldsOf(event events.Event) []events.Field {
 	if len(event.Raw) > 0 {
 		return event.Raw
 	}
-	return []events.Field{{Name: "Wpis", Value: strings.TrimSpace(event.Title + " " + event.Detail)}}
+	return []events.Field{{Name: "Entry", Value: strings.TrimSpace(event.Title + " " + event.Detail)}}
 }
 
 // complete pilnuje, żeby okno zawsze dostało listy, a najmocniejsza poszlaka była pierwsza.

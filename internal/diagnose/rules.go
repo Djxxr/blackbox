@@ -56,15 +56,15 @@ const (
 	choking      = 500                // milisekundy spóźnienia pomiaru
 	freshReading = 5 * time.Minute    // starszy pomiar nie opisuje już chwili awarii
 	recently     = 3 * 24 * time.Hour // zmiana starsza niż to raczej nie jest iskrą
-	copyFirst    = "Najpierw skopiuj ważne pliki na inny dysk albo do chmury. Dopiero potem sprawdzaj i naprawiaj."
-	coincidence  = "Zbieg w czasie to poszlaka, a nie dowód."
+	copyFirst    = "First copy important files to another disk or the cloud. Only then check and repair."
+	coincidence  = "A match in time is a lead, not proof."
 )
 
 func (i incident) counted(issue *Issue) {
 	if i.count > 1 {
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Zapisano to %s, pierwszy raz %s, ostatni %s.", times(i.count), moment(i.first), moment(i.last.Time)))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("Recorded %s, first %s, last %s.", times(i.count), moment(i.first), moment(i.last.Time)))
 	} else {
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Zapisano to raz, %s.", moment(i.last.Time)))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("Recorded once, %s.", moment(i.last.Time)))
 	}
 }
 
@@ -102,9 +102,9 @@ func (i incident) beside(kinds ...events.Type) (events.Event, bool) {
 func (i incident) blamesHardware(issue *Issue) bool {
 	found, known := i.beside(events.HardwareError)
 	if known {
-		issue.Facts = append(issue.Facts, "Prawie w tej samej chwili, "+moment(found.Time)+", system zapisał też poważny błąd sprzętu.")
-		issue.Causes = append(issue.Causes, Cause{"Hardware: CPU, RAM, płyta główna albo zasilacz", Strong,
-			"Sprzęt sam zgłosił poważny błąd, a taki błąd potrafi od razu wyłączyć komputer."})
+		issue.Facts = append(issue.Facts, "At almost the same moment, "+moment(found.Time)+", the system also recorded a serious hardware error.")
+		issue.Causes = append(issue.Causes, Cause{"Hardware: CPU, RAM, motherboard or power supply", Strong,
+			"The hardware itself reported a serious error, and such an error can turn the computer off at once."})
 	}
 	return known
 }
@@ -116,20 +116,20 @@ func (i incident) measured(issue *Issue) (Reading, bool) {
 	}
 	reading, known := i.Before(i.window())
 	if !known {
-		issue.Facts = append(issue.Facts, "Blackbox nie nagrywał w tamtej chwili, więc nie ma pomiarów.")
+		issue.Facts = append(issue.Facts, "Blackbox wasn't recording at that moment, so there are no measurements.")
 		return reading, false
 	}
-	parts := []string{"CPU " + share(reading.CPU), "RAM " + share(reading.Mem), "dysk " + share(reading.Disk)}
+	parts := []string{"CPU " + share(reading.CPU), "RAM " + share(reading.Mem), "disk " + share(reading.Disk)}
 	if reading.GPU >= 0 {
 		card := "GPU " + share(reading.GPU)
 		if reading.GPUTemp > 0 {
-			card += fmt.Sprintf(" i %d°C", reading.GPUTemp)
+			card += fmt.Sprintf(" and %d°C", reading.GPUTemp)
 		}
 		parts = append(parts, card)
 	}
-	text := "Ostatnia minuta pomiarów: " + strings.Join(parts, ", ") + "."
+	text := "Last minute of measurements: " + strings.Join(parts, ", ") + "."
 	if reading.Front != "" {
-		text += " Na ekranie: " + plain(reading.Front) + "."
+		text += " On screen: " + plain(reading.Front) + "."
 	}
 	issue.Facts = append(issue.Facts, text)
 	i.sensed(issue, reading.Sensors)
@@ -142,7 +142,7 @@ func (i incident) sensed(issue *Issue, readings []sensors.Reading) {
 	if hottest, known := sensors.Hottest(readings, sensors.CPU); known {
 		parts = append(parts, "CPU "+decimal(hottest.Value)+"°C")
 		if hottest.Value >= hottest.Limit() {
-			issue.Causes = append(issue.Causes, Cause{"Przegrzanie CPU", Possible, "Chwilę wcześniej CPU miał " + decimal(hottest.Value) + "°C."})
+			issue.Causes = append(issue.Causes, Cause{"CPU overheating", Possible, "A moment earlier the CPU was at " + decimal(hottest.Value) + "°C."})
 		}
 	}
 	for _, reading := range readings {
@@ -150,14 +150,14 @@ func (i incident) sensed(issue *Issue, readings []sensors.Reading) {
 		if !rail {
 			continue
 		}
-		parts = append(parts, "linia +12V "+volts(reading.Value))
+		parts = append(parts, "+12V rail "+volts(reading.Value))
 		if reading.Value < least || reading.Value > most {
-			issue.Causes = append(issue.Causes, Cause{"Zasilacz", Possible,
-				"Linia 12 V miała " + volts(reading.Value) + ", a norma to od " + volts(least) + " do " + volts(most) + ". Czujniki płyt bywają niedokładne, więc sprawdź miernikiem albo w BIOS-ie."})
+			issue.Causes = append(issue.Causes, Cause{"Power supply", Possible,
+				"The 12 V rail was at " + volts(reading.Value) + ", and the normal range is " + volts(least) + " to " + volts(most) + ". Board sensors can be inaccurate, so check with a multimeter or in the BIOS."})
 		}
 	}
 	if len(parts) > 0 {
-		issue.Facts = append(issue.Facts, "Czujniki tuż przed: "+strings.Join(parts, ", ")+".")
+		issue.Facts = append(issue.Facts, "Sensors right before: "+strings.Join(parts, ", ")+".")
 	}
 }
 
@@ -178,7 +178,7 @@ func (i incident) changed(issue *Issue, related func(Change) bool, what string) 
 	}
 	issue.Causes = append(issue.Causes, Cause{
 		Text: what, Strength: Possible,
-		Why: "Krótko przed pierwszym razem zmieniło się: " + strings.Join(found, "; ") + ". " + coincidence,
+		Why: "Shortly before the first time, these changed: " + strings.Join(found, "; ") + ". " + coincidence,
 	})
 }
 
@@ -199,72 +199,72 @@ func aboutProgram(program string) func(Change) bool {
 // memoryTest i kolejne kroki zależą od systemu, bo narzędzia są inne.
 func (i incident) memoryTest() string {
 	if i.Windows {
-		return "Zrób test RAM-u: w menu Start wpisz „Diagnostyka pamięci systemu Windows”. Komputer uruchomi się ponownie, a test nie rusza plików."
+		return "Run a RAM test: type “Windows Memory Diagnostic” in the Start menu. The computer will restart, and the test doesn't touch your files."
 	}
-	return "Zrób test RAM-u programem MemTest86+ z pendrive'a. Test nie rusza plików."
+	return "Run a RAM test with MemTest86+ from a USB stick. The test doesn't touch your files."
 }
 
 func (i incident) diskTest() string {
 	if i.Windows {
-		return "Zobacz stan dysków w Hardware, Disks. Jeśli któryś milczy, przeczyta go Deep scan. To tylko odczyt, niczego nie zmienia."
+		return "See disk health in Hardware, Disks. If a disk is silent, Deep scan can read it. It only reads and changes nothing."
 	}
-	return "Sprawdź kondycję dysku komendą „sudo smartctl -a /dev/NAZWA” z pakietu smartmontools. To tylko odczyt, niczego nie zmienia."
+	return "Check disk health with “sudo smartctl -a /dev/NAME” from the smartmontools package. It only reads and changes nothing."
 }
 
 func (i incident) graphicsDriver() string {
 	if i.Windows {
-		return "Zainstaluj aktualny sterownik GPU ze strony producenta. Jeśli kłopot zaczął się po aktualizacji, wróć do poprzedniego: Menedżer urządzeń, GPU, Właściwości, Sterownik, „Przywróć sterownik”."
+		return "Install the current GPU driver from the manufacturer's site. If the issue started after an update, go back to the previous one: Device Manager, GPU, Properties, Driver, “Roll Back Driver”."
 	}
-	return "Zaktualizuj system razem ze sterownikiem GPU. Jeśli kłopot zaczął się po aktualizacji, uruchom poprzedni kernel z menu startowego."
+	return "Update the system together with the GPU driver. If the issue started after an update, boot the previous kernel from the boot menu."
 }
 
 func powerLoss(issue *Issue, i incident) {
-	issue.Title = "Nagłe wyłączenie komputera"
-	issue.Meaning = "System przestał działać nagle, zamiast zamknąć się po kolei. Zauważył to dopiero przy następnym starcie, więc godzina wpisu to chwila ponownego włączenia."
+	issue.Title = "Sudden power-off"
+	issue.Meaning = "The system stopped abruptly instead of shutting down step by step. It noticed only at the next start, so the time of the entry is when the computer was turned back on."
 	i.counted(issue)
 	hardwareFailed := i.blamesHardware(issue)
 	held := i.last.Field("LongPowerButtonPressDetected") == "true" || !slices.Contains([]string{"", "0"}, i.last.Field("PowerButtonTimestamp"))
 	if held {
-		issue.Facts = append(issue.Facts, "System zapisał użycie przycisku zasilania.")
+		issue.Facts = append(issue.Facts, "The system recorded the power button being used.")
 	}
 	if state := i.last.Field("SleepInProgress"); state != "" && state != "0" && state != "false" {
-		issue.Facts = append(issue.Facts, "Komputer był wtedy w trakcie usypiania albo wybudzania.")
-		issue.Causes = append(issue.Causes, Cause{"Kłopot z usypianiem", Possible, "Wyłączenie wypadło w trakcie usypiania albo wybudzania."})
+		issue.Facts = append(issue.Facts, "The computer was going to sleep or waking up at the time.")
+		issue.Causes = append(issue.Causes, Cause{"Trouble with sleep", Possible, "The power-off came while going to sleep or waking up."})
 	}
 	reading, known := i.measured(issue)
 	if known {
-		issue.Facts = append(issue.Facts, "Ostatni pomiar jest z "+moment(reading.Last)+". Potem nagranie się urywa.")
+		issue.Facts = append(issue.Facts, "The last measurement is from "+moment(reading.Last)+". Then the recording breaks off.")
 	}
-	frozen := Cause{"Zawieszenie i wyłączenie przyciskiem", Weak, "Tak samo wygląda w dzienniku, ale nic konkretnego na to nie wskazuje."}
+	frozen := Cause{"A hang, then a power-off with the button", Weak, "It looks the same in the log, but nothing concrete points to it."}
 	switch {
 	case held:
-		frozen.Strength, frozen.Why = Strong, "System zapisał przycisk zasilania, a zwykle przytrzymuje się go wtedy, gdy komputer nie reaguje."
+		frozen.Strength, frozen.Why = Strong, "The system recorded the power button, and people usually hold it when the computer doesn't respond."
 	case known && reading.Lag >= choking:
-		frozen.Strength, frozen.Why = Possible, "Tuż przed końcem nagrania komputer reagował z opóźnieniem."
+		frozen.Strength, frozen.Why = Possible, "Right before the recording ended, the computer was responding with a delay."
 	}
 	issue.Causes = append(issue.Causes, frozen,
-		Cause{"Zanik prądu albo odłączony kabel", Possible, "To najzwyklejsze wyjaśnienie pojedynczego wyłączenia. Dziennik nie potrafi go potwierdzić ani wykluczyć."})
+		Cause{"A power cut or an unplugged cable", Possible, "The simplest explanation for a single power-off. The log can neither confirm nor rule it out."})
 	if hardwareFailed {
 		issue.Weight = Serious
-		issue.Causes[len(issue.Causes)-1] = Cause{"Zanik prądu albo odłączony kabel", Weak, "Sam zanik prądu zwykle nie zostawia wpisu o błędzie sprzętu."}
+		issue.Causes[len(issue.Causes)-1] = Cause{"A power cut or an unplugged cable", Weak, "A power cut alone usually leaves no hardware error entry."}
 	}
-	heat := Cause{"Zasilacz albo przegrzanie", Weak, "Nie widać na to śladów, ale takie wyłączenia nie zostawiają wpisu o przyczynie."}
+	heat := Cause{"Power supply or overheating", Weak, "There are no signs of it, but such power-offs leave no entry about the cause."}
 	loaded := known && (reading.CPU >= busy || reading.GPU >= busy)
 	switch {
 	case known && reading.GPUTemp >= hot:
-		heat.Strength, heat.Why = Possible, fmt.Sprintf("GPU miał chwilę wcześniej %d°C.", reading.GPUTemp)
+		heat.Strength, heat.Why = Possible, fmt.Sprintf("The GPU was at %d°C a moment earlier.", reading.GPUTemp)
 	case loaded && i.count >= often:
-		heat.Strength, heat.Why = Possible, "Komputer był mocno obciążony, a takie wyłączenia się powtarzają."
+		heat.Strength, heat.Why = Possible, "The computer was under heavy load, and such power-offs keep happening."
 	case loaded:
-		heat.Why = "Komputer był wtedy mocno obciążony, ale to za mało, żeby coś przesądzać."
+		heat.Why = "The computer was under heavy load then, but that isn't enough to settle anything."
 	}
 	issue.Causes = append(issue.Causes, heat)
 	issue.Steps = []string{
-		"Przypomnij sobie tamtą chwilę: czy zgasło światło, czy komputer zamarł i przytrzymano przycisk. To rozstrzyga najwięcej.",
-		"Jeśli zdarza się to pod obciążeniem, sprawdź, czy wentylatory się kręcą i czy w środku nie ma kurzu.",
-		"Sprawdź kabel zasilający i listwę. Jeśli wyłączenia wracają, warto podmienić zasilacz na próbę.",
+		"Think back to that moment: did the lights go out, or did the computer freeze and someone hold the button? That settles the most.",
+		"If it happens under load, check that the fans spin and that there is no dust inside.",
+		"Check the power cable and the power strip. If the power-offs keep coming back, try another power supply.",
 	}
-	issue.Unknown = "Po nagłym wyłączeniu system nie zdąża zapisać powodu, więc przyczyny nie da się tu ustalić na pewno."
+	issue.Unknown = "After a sudden power-off the system has no time to save the reason, so the cause can't be established for certain here."
 	if i.count >= often {
 		issue.Weight = Serious
 	}
@@ -273,18 +273,18 @@ func powerLoss(issue *Issue, i incident) {
 func blueScreen(issue *Issue, i incident) {
 	known, found := stopCodes[i.last.Code]
 	issue.Title = "Blue Screen, stop code " + i.last.Code
-	issue.Meaning = "Windows trafił na błąd, przy którym dalsza praca groziła uszkodzeniem danych, więc zatrzymał się celowo."
+	issue.Meaning = "Windows hit an error where carrying on risked damaging data, so it stopped on purpose."
 	i.counted(issue)
 	if found {
 		issue.Title = "Blue Screen: " + known.name
 		issue.Meaning += " " + known.meaning
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Stop code to %s, czyli %s.", i.last.Code, known.name))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("The stop code is %s, meaning %s.", i.last.Code, known.name))
 	} else {
-		issue.Facts = append(issue.Facts, "Stop code to "+i.last.Code+". Blackbox nie ma jego opisu.")
+		issue.Facts = append(issue.Facts, "The stop code is "+i.last.Code+". Blackbox has no description for it.")
 	}
 	for _, event := range slices.Backward(i.all) {
 		if path := event.Field("param2"); path != "" {
-			issue.Facts = append(issue.Facts, "Windows zapisał memory dump: "+path+".")
+			issue.Facts = append(issue.Facts, "Windows saved a memory dump: "+path+".")
 			break
 		}
 	}
@@ -295,33 +295,33 @@ func blueScreen(issue *Issue, i incident) {
 	if known.suspect != hardware || !found {
 		i.blamesHardware(issue)
 	}
-	why := "Ten kod zwykle na to wskazuje, ale miewa też inne przyczyny."
+	why := "This code usually points to that, but it can have other causes too."
 	switch {
 	case !found:
 	case known.suspect == graphics:
-		issue.Causes = append(issue.Causes, Cause{"Sterownik GPU albo sam GPU", Strong, "Ten stop code dotyczy wprost GPU."})
+		issue.Causes = append(issue.Causes, Cause{"GPU driver or the GPU itself", Strong, "This stop code concerns the GPU directly."})
 		issue.Steps = append(issue.Steps, i.graphicsDriver())
 	case known.suspect == memory:
-		issue.Causes = append(issue.Causes, Cause{"RAM", Possible, why}, Cause{"Sterownik, który nadpisał cudzą pamięć", Possible, "Daje dokładnie ten sam kod."})
+		issue.Causes = append(issue.Causes, Cause{"RAM", Possible, why}, Cause{"A driver that overwrote someone else's memory", Possible, "Gives exactly the same code."})
 		issue.Steps = append(issue.Steps, i.memoryTest())
 	case known.suspect == disk:
-		issue.Causes = append(issue.Causes, Cause{"Dysk albo jego połączenie", Possible, why})
+		issue.Causes = append(issue.Causes, Cause{"The disk or its connection", Possible, why})
 		issue.Steps = append(issue.Steps, copyFirst, i.diskTest())
 	case known.suspect == hardware:
-		issue.Causes = append(issue.Causes, Cause{"Hardware: CPU, RAM, płyta główna albo zasilacz", Strong, "Ten stop code pojawia się, gdy błąd zgłasza sam sprzęt."},
-			Cause{"Overclocking albo undervolting", Possible, "Częsty powód tego kodu na komputerach ze zmienionymi ustawieniami."})
-		issue.Steps = append(issue.Steps, "Jeśli CPU, RAM albo GPU jest po overclockingu, wróć do ustawień fabrycznych. W RAM-ie dotyczy to też profilu XMP lub EXPO.", i.memoryTest())
+		issue.Causes = append(issue.Causes, Cause{"Hardware: CPU, RAM, motherboard or power supply", Strong, "This stop code appears when the hardware itself reports an error."},
+			Cause{"Overclocking or undervolting", Possible, "A common reason for this code on computers with changed settings."})
+		issue.Steps = append(issue.Steps, "If the CPU, RAM or GPU is overclocked, go back to factory settings. For RAM that includes the XMP or EXPO profile.", i.memoryTest())
 	case known.suspect == systemFiles:
-		issue.Causes = append(issue.Causes, Cause{"Uszkodzone pliki Windowsa albo dysk", Possible, why})
-		issue.Steps = append(issue.Steps, i.diskTest(), "Sprawdź pliki systemu komendą „sfc /scannow” w terminalu otwartym jako administrator. Naprawi uszkodzone pliki Windowsa, Twoich nie rusza.")
+		issue.Causes = append(issue.Causes, Cause{"Damaged Windows files or disk", Possible, why})
+		issue.Steps = append(issue.Steps, i.diskTest(), "Check system files with “sfc /scannow” in a terminal opened as administrator. It repairs damaged Windows files and doesn't touch yours.")
 	default:
-		issue.Causes = append(issue.Causes, Cause{"Sterownik któregoś urządzenia", Possible, why}, Cause{"RAM", Weak, "Wadliwy RAM potrafi dać prawie każdy stop code."})
+		issue.Causes = append(issue.Causes, Cause{"The driver of some device", Possible, why}, Cause{"RAM", Weak, "Faulty RAM can produce almost any stop code."})
 	}
-	i.changed(issue, aboutDrivers, "Niedawna aktualizacja albo nowy sterownik")
+	i.changed(issue, aboutDrivers, "A recent update or new driver")
 	issue.Steps = append(issue.Steps,
-		"Odłącz sprzęt dodany w ostatnich dniach i zobacz, czy kłopot wróci.",
-		"Zainstaluj zaległe aktualizacje Windowsa i sterowników.")
-	issue.Unknown = "Kod mówi, na czym system się zatrzymał, a nie kto zawinił. Sterownik potrafi wskazać minidump. Blackbox przeczyta go podczas Deep scan, a dokładniej zrobi to WinDbg od Microsoftu."
+		"Unplug hardware added in recent days and see whether the issue comes back.",
+		"Install pending Windows and driver updates.")
+	issue.Unknown = "The code says what the system stopped on, not who is to blame. A minidump can point to the driver. Blackbox reads it during Deep scan, and Microsoft's WinDbg does it in more detail."
 }
 
 // minidump dokłada to, co z pliku zrzutu odczytał Deep scan.
@@ -335,17 +335,17 @@ func (i incident) suspect(issue *Issue) {
 		return
 	}
 	driver := found.Module
-	issue.Facts = append(issue.Facts, "Windows sam wskazał prawdopodobnie powiązany sterownik: "+driver+".")
+	issue.Facts = append(issue.Facts, "Windows itself named a driver that is probably related: "+driver+".")
 	switch {
 	case strings.EqualFold(driver, "ntfs.sys"):
-		issue.Causes = append(issue.Causes, Cause{"Dysk, RAM albo sterownik, który zepsuł dane", Possible,
-			"Ntfs.sys to część Windowsa od plików na dysku. Zwykle sam jest sprawny, a wywraca się na złych danych."})
+		issue.Causes = append(issue.Causes, Cause{"A disk, RAM or driver that corrupted data", Possible,
+			"Ntfs.sys is the part of Windows that handles files on the disk. It is usually fine itself and trips over bad data."})
 		issue.Steps = append(issue.Steps, i.diskTest(), i.memoryTest())
 	case windowsOwn.MatchString(driver):
-		issue.Facts = append(issue.Facts, driver+" należy do samego Windowsa, więc to nie wskazuje winnego.")
+		issue.Facts = append(issue.Facts, driver+" belongs to Windows itself, so this doesn't point to the culprit.")
 	default:
-		issue.Causes = append(issue.Causes, Cause{"Sterownik " + driver, Strong, "Windows sam go wskazał. To podejrzenie systemu, a nie wyrok."})
-		issue.Steps = append(issue.Steps, "Sprawdź w sieci, do czego należy "+driver+", i zaktualizuj albo odinstaluj ten program lub sterownik.")
+		issue.Causes = append(issue.Causes, Cause{"Driver " + driver, Strong, "Windows itself named it. It's the system's suspicion, not a verdict."})
+		issue.Steps = append(issue.Steps, "Look up what "+driver+" belongs to, and update or uninstall that program or driver.")
 	}
 }
 
@@ -359,13 +359,13 @@ func (i incident) minidump(issue *Issue) {
 		}
 		switch {
 		case dump.Module == "":
-			issue.Facts = append(issue.Facts, "Deep scan przeczytał "+dump.File+", ale plik nie wskazuje sterownika.")
+			issue.Facts = append(issue.Facts, "Deep scan read "+dump.File+", but the file doesn't name a driver.")
 		case dump.Kernel:
-			issue.Facts = append(issue.Facts, "Według "+dump.File+" błąd wystąpił w "+dump.Module+", czyli w samym Windowsie. To nie wskazuje winnego.")
+			issue.Facts = append(issue.Facts, "According to "+dump.File+", the error occurred in "+dump.Module+", which is Windows itself. That doesn't point to the culprit.")
 		default:
-			issue.Facts = append(issue.Facts, "Według "+dump.File+" błąd wystąpił w "+dump.Module+".")
-			issue.Causes = append(issue.Causes, Cause{"Sterownik " + dump.Module, Strong, "Adres błędu leży w tym pliku. Mógł jednak dostać złe dane od czegoś innego."})
-			issue.Steps = append(issue.Steps, "Sprawdź w sieci, do czego należy "+dump.Module+", i zaktualizuj albo odinstaluj ten program lub sterownik.")
+			issue.Facts = append(issue.Facts, "According to "+dump.File+", the error occurred in "+dump.Module+".")
+			issue.Causes = append(issue.Causes, Cause{"Driver " + dump.Module, Strong, "The error address lies in this file. It may still have received bad data from something else."})
+			issue.Steps = append(issue.Steps, "Look up what "+dump.Module+" belongs to, and update or uninstall that program or driver.")
 		}
 		return
 	}
@@ -374,12 +374,12 @@ func (i incident) minidump(issue *Issue) {
 func appCrash(issue *Issue, i incident) {
 	name := plain(i.last.Program)
 	issue.Title = "Crash: " + name
-	issue.Meaning = "Program trafił na błąd, z którym sobie nie poradził, i system go zamknął. Reszta komputera działała dalej."
+	issue.Meaning = "The program hit an error it couldn't handle, and the system closed it. The rest of the computer kept working."
 	i.counted(issue)
 	if meaning := exceptions[i.last.Code]; meaning != "" {
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Kod błędu to %s: %s.", i.last.Code, meaning))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("The error code is %s: %s.", i.last.Code, meaning))
 	} else if i.last.Code != "" && i.last.Code != "0x0" {
-		issue.Facts = append(issue.Facts, "Kod błędu to "+i.last.Code+". Blackbox nie ma jego opisu.")
+		issue.Facts = append(issue.Facts, "The error code is "+i.last.Code+". Blackbox has no description for it.")
 	}
 	module := i.last.Module
 	same := 0
@@ -389,17 +389,17 @@ func appCrash(issue *Issue, i incident) {
 		}
 	}
 	if module != "" {
-		text := "Błąd wystąpił w pliku " + module
+		text := "The error occurred in " + module
 		if len(i.all) > 1 {
-			text += fmt.Sprintf(" (%d z %d przypadków)", same, len(i.all))
+			text += fmt.Sprintf(" (%d of %d cases)", same, len(i.all))
 		}
 		issue.Facts = append(issue.Facts, text+".")
 	}
 	reading, known := i.measured(issue)
 
 	if known && reading.Mem >= fullMemory {
-		issue.Causes = append(issue.Causes, Cause{"Zabrakło RAM-u", Possible, "Tuż przed crashem RAM był zajęty w " + share(reading.Mem) + "."})
-		issue.Steps = append(issue.Steps, "Zamknij inne programy, zwłaszcza przeglądarkę, i sprawdź, czy crash wróci.")
+		issue.Causes = append(issue.Causes, Cause{"RAM ran out", Possible, "Right before the crash, RAM was " + share(reading.Mem) + " full."})
+		issue.Steps = append(issue.Steps, "Close other programs, especially the browser, and see whether the crash comes back.")
 	}
 	lower := strings.ToLower(module)
 	switch {
@@ -408,202 +408,202 @@ func appCrash(issue *Issue, i incident) {
 		if same >= often {
 			strength = Strong
 		}
-		issue.Causes = append(issue.Causes, Cause{"Sterownik GPU", strength, "Crash nastąpił w pliku, który należy do sterownika GPU. Mógł też sam podać mu złe dane."})
+		issue.Causes = append(issue.Causes, Cause{"GPU driver", strength, "The crash happened in a file that belongs to the GPU driver. The program may also have given it bad data."})
 		issue.Steps = append(issue.Steps, i.graphicsDriver())
 	case strings.EqualFold(module, i.last.Program):
-		issue.Causes = append(issue.Causes, Cause{"Błąd w samym programie", Possible, "Crash nastąpił w jego własnym pliku, a nie w cudzym."})
+		issue.Causes = append(issue.Causes, Cause{"An error in the program itself", Possible, "The crash happened in its own file, not someone else's."})
 	case lower != "" && !slices.Contains(systemModules, lower):
-		issue.Causes = append(issue.Causes, Cause{"Plugin albo biblioteka " + module, Possible, "Błąd wystąpił w tym pliku, choć mógł tylko odebrać złe dane od programu."})
+		issue.Causes = append(issue.Causes, Cause{"Plugin or library " + module, Possible, "The error occurred in this file, although it may only have received bad data from the program."})
 	}
 	if i.last.Code == "0xc0000006" {
-		issue.Causes = append(issue.Causes, Cause{"Dysk", Possible, "Ten kod oznacza, że nie udało się odczytać z dysku części programu."})
+		issue.Causes = append(issue.Causes, Cause{"Disk", Possible, "This code means that part of the program couldn't be read from the disk."})
 		issue.Steps = append(issue.Steps, i.diskTest())
 	}
 	i.changed(issue, func(change Change) bool {
 		return aboutProgram(i.last.Program)(change) || graphicsModule(module) && aboutDrivers(change)
-	}, "Niedawna zmiana w systemie")
+	}, "A recent system change")
 	if len(issue.Causes) == 0 {
-		issue.Causes = append(issue.Causes, Cause{"Błąd programu albo jego uszkodzone pliki", Weak, "To najczęstszy powód, ale wpis nie wskazuje niczego konkretnego."})
+		issue.Causes = append(issue.Causes, Cause{"A bug in the program or damaged program files", Weak, "The most common reason, but the entry doesn't point to anything concrete."})
 	}
 	issue.Steps = append(issue.Steps,
-		"Zaktualizuj program. W grach ze Steama użyj też „Sprawdź spójność plików gry”.",
-		"Wyłącz pluginy, overlaye i mody, a potem włączaj je po jednym.")
+		"Update the program. For Steam games also use “Verify integrity of game files”.",
+		"Turn off plugins, overlays and mods, then turn them back on one at a time.")
 	if i.count >= often {
-		issue.Steps = append(issue.Steps, "Crash się powtarza, więc warto zgłosić go autorom. „Przygotuj raport” zbierze potrzebne szczegóły.")
+		issue.Steps = append(issue.Steps, "The crash keeps happening, so it's worth reporting to the authors. “Prepare report” collects the details they need.")
 	}
-	issue.Unknown = "Wpis mówi, w którym miejscu był crash. Powód mógł powstać wcześniej i w innym miejscu."
+	issue.Unknown = "The entry says where the crash happened. The cause may have arisen earlier and somewhere else."
 }
 
 func appHang(issue *Issue, i incident) {
-	issue.Title = plain(i.last.Program) + " przestał odpowiadać"
-	issue.Meaning = "Okno programu przestało reagować na dłużej i zostało zamknięte. To nie musi być crash, bo program mógł na coś czekać."
+	issue.Title = plain(i.last.Program) + " stopped responding"
+	issue.Meaning = "The program's window stopped responding for a while and was closed. It doesn't have to be a crash, because the program may have been waiting for something."
 	i.counted(issue)
 	reading, known := i.measured(issue)
 	if known && reading.Disk >= busy {
-		issue.Causes = append(issue.Causes, Cause{"Zajęty dysk", Possible, "Tuż wcześniej dysk pracował na " + share(reading.Disk) + "."})
+		issue.Causes = append(issue.Causes, Cause{"Busy disk", Possible, "Right before that the disk was working at " + share(reading.Disk) + "."})
 	}
 	if known && reading.Mem >= fullMemory {
-		issue.Causes = append(issue.Causes, Cause{"Zabrakło RAM-u", Possible, "Tuż wcześniej RAM był zajęty w " + share(reading.Mem) + "."})
+		issue.Causes = append(issue.Causes, Cause{"RAM ran out", Possible, "Right before that RAM was " + share(reading.Mem) + " full."})
 	}
 	if known && reading.CPU >= busy {
-		issue.Causes = append(issue.Causes, Cause{"Zajęty CPU", Possible, "Tuż wcześniej CPU pracował na " + share(reading.CPU) + "."})
+		issue.Causes = append(issue.Causes, Cause{"Busy CPU", Possible, "Right before that the CPU was working at " + share(reading.CPU) + "."})
 	}
-	i.changed(issue, aboutProgram(i.last.Program), "Niedawna aktualizacja programu")
+	i.changed(issue, aboutProgram(i.last.Program), "A recent program update")
 	if len(issue.Causes) == 0 {
-		issue.Causes = append(issue.Causes, Cause{"Program czekał na coś albo miał błąd", Weak, "Nic w pomiarach ani zmianach nie tłumaczy zawieszenia."})
+		issue.Causes = append(issue.Causes, Cause{"The program was waiting for something or had a bug", Weak, "Nothing in the measurements or changes explains the hang."})
 	}
 	issue.Steps = []string{
-		"Następnym razem poczekaj minutę przed zamknięciem. Przy dużych plikach program często wraca sam.",
-		"Zaktualizuj program i na próbę wyłącz jego pluginy.",
-		"Obejrzyj tamtą chwilę na Timeline: widać, co jeszcze wtedy pracowało.",
+		"Next time wait a minute before closing it. With large files a program often recovers.",
+		"Update the program and try turning off its plugins.",
+		"Look at that moment on the Timeline: you can see what else was running.",
 	}
-	issue.Unknown = "System zapisuje, że program nie odpowiadał, ale nie zapisuje, na co czekał."
+	issue.Unknown = "The system records that a program wasn't responding, but not what it was waiting for."
 }
 
 func outOfMemory(issue *Issue, i incident) {
-	issue.Title = "Zabrakło RAM-u, system zamknął " + i.last.Program
-	issue.Meaning = "Skończył się RAM i system zamknął program, żeby cały komputer się nie zatrzymał."
+	issue.Title = "RAM ran out, the system closed " + i.last.Program
+	issue.Meaning = "RAM ran out and the system closed a program so the whole computer wouldn't stop."
 	i.counted(issue)
 	i.measured(issue)
 	issue.Causes = []Cause{
-		{"Za dużo otwartych naraz programów", Possible, "System wybiera zwykle program, który zajmuje najwięcej, a niekoniecznie ten, który zawinił."},
-		{"Memory leak w którymś programie", Possible, "Widać to na Timeline, jeśli zajęty RAM rósł powoli przez dłuższy czas."},
+		{"Too many programs open at once", Possible, "The system usually picks the program that takes the most, not necessarily the one to blame."},
+		{"A memory leak in some program", Possible, "The Timeline shows it if RAM use grew slowly over a longer time."},
 	}
-	issue.Steps = []string{"Obejrzyj tamtą chwilę na Timeline i sprawdź, co zajmowało najwięcej RAM-u.", "Zamykaj programy, których nie używasz. Jeśli to wraca, pomoże większy plik wymiany albo dołożenie RAM-u."}
-	issue.Unknown = "Wpis wskazuje zamknięty program, a nie ten, przez który RAM się skończył."
+	issue.Steps = []string{"Look at that moment on the Timeline and check what was taking the most RAM.", "Close programs you aren't using. If it keeps coming back, a larger swap file or more RAM will help."}
+	issue.Unknown = "The entry names the program that was closed, not the one that used up the RAM."
 }
 
 func serviceCrash(issue *Issue, i incident) {
-	issue.Title = "Crash usługi: " + i.last.Program
-	issue.Meaning = "Program pracujący w tle zakończył się niespodziewanie. Windows zwykle uruchamia go od nowa i nic nie widać."
+	issue.Title = "Service crash: " + i.last.Program
+	issue.Meaning = "A program working in the background ended unexpectedly. Windows usually starts it again and nothing is visible."
 	i.counted(issue)
-	i.changed(issue, aboutProgram(i.last.Program), "Niedawna aktualizacja")
+	i.changed(issue, aboutProgram(i.last.Program), "A recent update")
 	if len(issue.Causes) == 0 {
-		issue.Causes = []Cause{{"Błąd programu, do którego należy usługa", Weak, "Wpis nie podaje żadnego powodu."}}
+		issue.Causes = []Cause{{"A bug in the program the service belongs to", Weak, "The entry gives no reason."}}
 	}
-	issue.Steps = []string{"Jeśli wszystko działa, nic nie rób. Pojedyncze przypadki są normalne.", "Jeśli to wraca, zaktualizuj albo zainstaluj ponownie program, do którego należy ta usługa."}
-	issue.Unknown = "System zapisał tylko to, że usługa się skończyła."
+	issue.Steps = []string{"If everything works, do nothing. Single cases are normal.", "If it keeps coming back, update or reinstall the program this service belongs to."}
+	issue.Unknown = "The system recorded only that the service ended."
 }
 
 func graphicsReset(issue *Issue, i incident) {
-	issue.Title = "Reset sterownika GPU"
-	issue.Meaning = "GPU nie odpowiedział na czas i system uruchomił jego sterownik od nowa (TDR). Zwykle widać wtedy czarny ekran na sekundę albo gra kończy się crashem."
+	issue.Title = "GPU driver reset"
+	issue.Meaning = "The GPU didn't respond in time and the system restarted its driver (TDR). You usually see a black screen for a second, or the game crashes."
 	if strings.Contains(i.last.Detail, "Xid") { // sterownik NVIDIA na Linuksie zapisuje tak różne błędy, także niegroźne
-		issue.Title = "Błąd sterownika NVIDIA (Xid)"
-		issue.Meaning = "Sterownik zapisał błąd GPU. Numer po słowie Xid mówi jaki, a jego opis jest w dokumentacji NVIDII."
+		issue.Title = "NVIDIA driver error (Xid)"
+		issue.Meaning = "The driver recorded a GPU error. The number after the word Xid says which one, and NVIDIA's documentation describes it."
 	}
 	i.counted(issue)
 	reading, known := i.measured(issue)
-	issue.Causes = append(issue.Causes, Cause{"Sterownik GPU", Possible, "To najczęstszy powód takiego wpisu."})
-	unstable := Cause{"Overclocking, zasilanie albo zużyty GPU", Weak, "Nic na to wprost nie wskazuje."}
+	issue.Causes = append(issue.Causes, Cause{"GPU driver", Possible, "The most common reason for an entry like this."})
+	unstable := Cause{"Overclocking, power delivery or a worn GPU", Weak, "Nothing points to it directly."}
 	if i.count >= often {
-		unstable.Strength, unstable.Why = Possible, "Kłopot się powtarza."
+		unstable.Strength, unstable.Why = Possible, "The issue keeps happening."
 	}
 	issue.Causes = append(issue.Causes, unstable)
 	if known && reading.GPUTemp >= hot {
-		issue.Causes = append(issue.Causes, Cause{"Przegrzanie GPU", Possible, fmt.Sprintf("Chwilę wcześniej GPU miał %d°C.", reading.GPUTemp)})
+		issue.Causes = append(issue.Causes, Cause{"GPU overheating", Possible, fmt.Sprintf("The GPU was at %d°C a moment earlier.", reading.GPUTemp)})
 	}
-	i.changed(issue, aboutDrivers, "Niedawna zmiana sterownika")
-	issue.Steps = []string{i.graphicsDriver(), "Jeśli GPU jest po overclockingu, przywróć ustawienia fabryczne.", "Sprawdź, czy wentylatory GPU się kręcą i czy nie ma w nich kurzu."}
-	issue.Unknown = "Ten sam wpis powstaje przy błędzie gry, sterownika i samego GPU."
+	i.changed(issue, aboutDrivers, "A recent driver change")
+	issue.Steps = []string{i.graphicsDriver(), "If the GPU is overclocked, restore factory settings.", "Check that the GPU fans spin and are free of dust."}
+	issue.Unknown = "A game bug, a driver bug and a fault in the GPU itself all leave the same entry."
 }
 
 func diskBad(issue *Issue, i incident) {
-	issue.Title = "Bad sector na dysku"
-	issue.Meaning = "Dysk nie zdołał odczytać albo zapisać fragmentu danych. Może to być pojedyncze miejsce, ale też początek końca dysku."
+	issue.Title = "Bad sector on the disk"
+	issue.Meaning = "The disk couldn't read or write a piece of data. It may be a single spot, but it may also be the beginning of the end for the disk."
 	i.counted(issue)
 	issue.device(i)
-	issue.Causes = []Cause{{"Zużyty albo uszkodzony dysk", Strong, "Wpis pochodzi od samego dysku."}}
-	issue.Steps = []string{copyFirst, i.diskTest(), "Jeśli program pokaże zły stan albo wpisy wracają, wymień dysk."}
-	issue.Unknown = "Nie wiadomo, które pliki leżą w tym miejscu, ani jak szybko będzie się pogarszać."
+	issue.Causes = []Cause{{"A worn or damaged disk", Strong, "The entry comes from the disk itself."}}
+	issue.Steps = []string{copyFirst, i.diskTest(), "If the program shows poor health or the entries keep coming back, replace the disk."}
+	issue.Unknown = "It isn't known which files lie in that spot or how fast it will get worse."
 }
 
 func diskErrors(issue *Issue, i incident) {
-	issue.Title = "Timeout dysku"
-	issue.Meaning = "System poprosił dysk o dane i nie dostał ich na czas albo dostał błąd. Komputer mógł wtedy złapać krótki freeze."
+	issue.Title = "Disk timeout"
+	issue.Meaning = "The system asked the disk for data and didn't get it in time, or got an error. The computer may have frozen briefly."
 	i.counted(issue)
 	issue.device(i)
 	i.measured(issue)
-	aging := Cause{"Dysk się zużywa", Possible, "Tak często zaczynają się kłopoty z dyskiem, ale pojedynczy wpis niczego nie przesądza."}
+	aging := Cause{"The disk is wearing out", Possible, "Disk trouble often starts this way, but a single entry settles nothing."}
 	if i.count >= often {
-		aging.Why = "Wpis się powtarza."
+		aging.Why = "The entry keeps repeating."
 		issue.Weight = Serious
 	}
 	issue.Causes = []Cause{aging,
-		{"Kabel, przejściówka albo port", Possible, "Daje takie same wpisy, zwłaszcza przy dyskach zewnętrznych i SATA."},
-		{"Odłączony pendrive albo dysk przenośny", Weak, "Wyjęcie go w trakcie pracy zostawia podobny ślad."}}
-	issue.Steps = []string{copyFirst, i.diskTest(), "Dociśnij albo wymień kabel dysku, a dysk przenośny podłącz do innego portu."}
-	issue.Unknown = "Wpis podaje urządzenie, ale nie mówi, czy zawinił dysk, czy połączenie."
+		{"Cable, adapter or port", Possible, "Leaves the same entries, especially with external and SATA disks."},
+		{"An unplugged USB stick or portable drive", Weak, "Pulling it out while in use leaves a similar trace."}}
+	issue.Steps = []string{copyFirst, i.diskTest(), "Reseat or replace the disk cable, and plug a portable drive into another port."}
+	issue.Unknown = "The entry names the device, but doesn't say whether the disk or the connection is to blame."
 }
 
 func filesDamaged(issue *Issue, i incident) {
-	issue.Title = "Uszkodzony system plików"
-	issue.Meaning = "Spis plików na dysku jest w jakimś miejscu niespójny. Część plików może się nie otwierać."
+	issue.Title = "Damaged file system"
+	issue.Meaning = "The disk's index of files is inconsistent somewhere. Some files may not open."
 	i.counted(issue)
 	issue.device(i)
 	issue.Causes = []Cause{
-		{"Nagłe wyłączenie komputera w trakcie zapisu", Possible, "To najczęstszy powód. Sprawdź, czy na liście jest też nagłe wyłączenie z tego czasu."},
-		{"Uszkodzony dysk", Possible, "Wpis nie pozwala tego wykluczyć."}}
+		{"A sudden power-off during a write", Possible, "The most common reason. Check whether the list also has a sudden power-off from that time."},
+		{"A damaged disk", Possible, "The entry doesn't rule it out."}}
 	issue.Steps = []string{copyFirst, i.diskTest()}
 	if i.Windows {
-		issue.Steps = append(issue.Steps, "Potem sprawdź dysk: Eksplorator, prawy przycisk na dysku, Właściwości, Narzędzia, Sprawdź. Naprawa zmienia dane na dysku, dlatego najpierw kopia.")
+		issue.Steps = append(issue.Steps, "Then check the disk: File Explorer, right-click the disk, Properties, Tools, Check. A repair changes data on the disk, so make the copy first.")
 	} else {
-		issue.Steps = append(issue.Steps, "Potem sprawdź system plików z pendrive'a z Linuksem. Naprawa zmienia dane na dysku, dlatego najpierw kopia.")
+		issue.Steps = append(issue.Steps, "Then check the file system from a Linux USB stick. A repair changes data on the disk, so make the copy first.")
 	}
-	issue.Unknown = "Nie wiadomo, których plików to dotyczy."
+	issue.Unknown = "It isn't known which files this affects."
 }
 
 func hardwareError(issue *Issue, i incident) {
-	issue.Title = "Błąd sprzętu (WHEA)"
-	issue.Meaning = "CPU, RAM albo płyta główna same powiadomiły system o błędzie, którego nie dało się naprawić."
+	issue.Title = "Hardware error (WHEA)"
+	issue.Meaning = "The CPU, RAM or motherboard told the system about an error that couldn't be corrected."
 	i.counted(issue)
 	if other, known := i.beside(events.PowerLoss, events.BlueScreen); known {
-		issue.Facts = append(issue.Facts, "Prawie w tej samej chwili, "+moment(other.Time)+", system zapisał: "+strings.ToLower(other.Title)+".")
+		issue.Facts = append(issue.Facts, "At almost the same moment, "+moment(other.Time)+", the system recorded: "+strings.ToLower(other.Title)+".")
 	}
 	i.measured(issue)
 	issue.Causes = []Cause{
-		{"Overclocking albo undervolting", Possible, "To częsty powód na komputerach ze zmienionymi ustawieniami CPU lub RAM-u."},
-		{"Uszkodzony podzespół albo zasilacz", Possible, "Wpis pochodzi wprost od sprzętu."}}
-	issue.Steps = []string{"Przywróć w BIOS-ie ustawienia fabryczne CPU i RAM-u, wyłącz też profil XMP lub EXPO.", i.memoryTest(), "Sprawdź temperatury i czy wentylatory się kręcą."}
-	issue.Unknown = "Które urządzenie zgłosiło błąd, widać czasem w danych technicznych, ale ich odczytanie wymaga wprawy."
+		{"Overclocking or undervolting", Possible, "A common reason on computers with changed CPU or RAM settings."},
+		{"A damaged component or power supply", Possible, "The entry comes straight from the hardware."}}
+	issue.Steps = []string{"Restore factory CPU and RAM settings in the BIOS, and turn off the XMP or EXPO profile too.", i.memoryTest(), "Check the temperatures and whether the fans spin."}
+	issue.Unknown = "The technical data sometimes shows which device reported the error, but reading it takes experience."
 }
 
 func hardwareFixed(issue *Issue, i incident) {
-	issue.Title = "Skorygowany błąd sprzętu (WHEA)"
-	issue.Meaning = "Przy przesyłaniu danych wewnątrz komputera zdarzył się błąd i sprzęt od razu go poprawił. Nic nie zginęło."
+	issue.Title = "Corrected hardware error (WHEA)"
+	issue.Meaning = "An error occurred while data was moving inside the computer, and the hardware corrected it at once. Nothing was lost."
 	i.counted(issue)
-	issue.Causes = []Cause{{"Oszczędzanie energii na złączu PCI Express", Possible, "Najczęściej takie wpisy pochodzą stamtąd i niczym nie grożą."}, {"Luźno osadzona karta albo dysk M.2", Weak, "Warto sprawdzić, dopiero gdy wpisów są setki."}}
-	issue.Steps = []string{"Jeśli komputer działa dobrze, nic nie rób.", "Jeśli wpisów jest bardzo dużo, zaktualizuj BIOS płyty i sprawdź, czy karty są dobrze osadzone."}
-	issue.Unknown = "Wpis sam w sobie nie oznacza, że coś się psuje."
+	issue.Causes = []Cause{{"Power saving on the PCI Express link", Possible, "Entries like these most often come from there and are harmless."}, {"A loosely seated card or M.2 drive", Weak, "Worth checking only when there are hundreds of entries."}}
+	issue.Steps = []string{"If the computer works well, do nothing.", "If there are very many entries, update the board's BIOS and check that the cards are seated properly."}
+	issue.Unknown = "The entry by itself doesn't mean something is failing."
 }
 
 func updateFailed(issue *Issue, i incident) {
-	issue.Title = "Nieudana aktualizacja"
+	issue.Title = "Failed update"
 	if name := i.last.Program; name != "" {
 		issue.Title += ": " + name
 	}
-	issue.Meaning = "Windows próbował coś zainstalować i mu się nie udało. System działa dalej w poprzedniej wersji i zwykle sam spróbuje ponownie."
+	issue.Meaning = "Windows tried to install something and failed. The system keeps working in the previous version and usually tries again by itself."
 	i.counted(issue)
 	if i.last.Code != "" && i.last.Code != "0x0" {
-		issue.Facts = append(issue.Facts, "Kod błędu to "+i.last.Code+".")
+		issue.Facts = append(issue.Facts, "The error code is "+i.last.Code+".")
 	}
 	for _, change := range i.Changes {
 		if change.Time.After(i.last.Time) && change.Detail != "" && change.Detail == i.last.Detail {
-			issue.Facts = append(issue.Facts, "Ta sama aktualizacja zainstalowała się później, "+moment(change.Time)+".")
-			issue.Steps = []string{"Nic nie trzeba robić, sprawa sama się rozwiązała."}
+			issue.Facts = append(issue.Facts, "The same update was installed later, "+moment(change.Time)+".")
+			issue.Steps = []string{"Nothing to do, the matter resolved itself."}
 			break
 		}
 	}
-	issue.Causes = []Cause{{"Przerwane pobieranie albo restart w trakcie", Possible, "Najczęściej kończy się na jednym nieudanym podejściu."}, {"Za mało miejsca na dysku systemowym", Weak, "Wolne miejsce widać w Overview."}}
+	issue.Causes = []Cause{{"An interrupted download or a restart in the middle", Possible, "It most often ends with one failed attempt."}, {"Not enough space on the system disk", Weak, "Overview shows the free space."}}
 	if len(issue.Steps) == 0 {
-		issue.Steps = []string{"Uruchom komputer ponownie i sprawdź aktualizacje w Ustawieniach, w Windows Update.", "Jeśli błąd wraca, wyszukaj jego kod na stronie pomocy Microsoftu."}
+		issue.Steps = []string{"Restart the computer and check for updates in Settings, in Windows Update.", "If the error comes back, look up its code on Microsoft's support site."}
 	}
-	issue.Unknown = "Sam kod rzadko mówi zwykłym językiem, co poszło nie tak."
+	issue.Unknown = "The code alone rarely says in plain words what went wrong."
 }
 
 func (issue *Issue) device(i incident) {
 	if i.last.Detail != "" {
-		issue.Facts = append(issue.Facts, "Urządzenie według systemu: "+i.last.Detail+".")
+		issue.Facts = append(issue.Facts, "Device according to the system: "+i.last.Detail+".")
 	}
 }
 
@@ -619,18 +619,18 @@ func diskHealth(report *deep.Report) []Issue {
 		}
 		issue := Issue{
 			ID: "disk-health:" + strings.ToLower(disk.Name), Area: Hardware, Part: Disk, Weight: Serious, Count: 1,
-			Title: "SMART ostrzega: " + disk.Name, Meaning: "Dysk prowadzi własną statystykę SMART i to ona zgłasza kłopot.",
+			Title: "SMART warning: " + disk.Name, Meaning: "The disk keeps its own SMART statistics, and they report a problem.",
 			Times: []int64{report.Time.UnixMilli()}, Until: report.Time.UnixMilli(),
-			Causes:  []Cause{{"Zużyty albo uszkodzony dysk", Strong, "Ostrzeżenie pochodzi od samego dysku."}},
-			Steps:   []string{copyFirst, "Zaplanuj wymianę dysku. Do tego czasu nie trzymaj na nim jedynej kopii niczego ważnego."},
-			Unknown: "SMART nie mówi, kiedy dysk padnie. Czasem działa jeszcze długo, a czasem kilka dni.",
+			Causes:  []Cause{{"A worn or damaged disk", Strong, "The warning comes from the disk itself."}},
+			Steps:   []string{copyFirst, "Plan to replace the disk. Until then don't keep the only copy of anything important on it."},
+			Unknown: "SMART doesn't say when the disk will fail. Sometimes it works for a long time, sometimes for a few days.",
 		}
-		issue.Facts = append(issue.Facts, "Odczyt z Deep scan, "+moment(report.Time)+". Status: "+disk.Status+".")
+		issue.Facts = append(issue.Facts, "Deep scan reading, "+moment(report.Time)+". Status: "+disk.Status+".")
 		if disk.Wear != nil {
-			issue.Facts = append(issue.Facts, fmt.Sprintf("Zużycie: %d%%.", *disk.Wear))
+			issue.Facts = append(issue.Facts, fmt.Sprintf("Wear: %d%%.", *disk.Wear))
 		}
 		if disk.Errors != nil {
-			issue.Facts = append(issue.Facts, fmt.Sprintf("Błędy, których dysk nie naprawił: %d.", *disk.Errors))
+			issue.Facts = append(issue.Facts, fmt.Sprintf("Errors the disk couldn't correct: %d.", *disk.Errors))
 		}
 		issues = append(issues, issue.complete())
 	}

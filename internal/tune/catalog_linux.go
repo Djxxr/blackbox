@@ -11,21 +11,21 @@ import (
 // catalog na Linuksie jest krótki, bo większość rozsądnych ustawień dystrybucje mają od razu.
 var catalog = func() []tweak {
 	tweaks := []tweak{
-		service("fstrim.timer", "TRIM raz w tygodniu", "Mówi dyskowi SSD, które miejsca są wolne. Dzięki temu nie zwalnia z wiekiem.", Real),
+		service("fstrim.timer", "TRIM once a week", "Tells the SSD which areas are free. It keeps the disk from slowing down with age.", Real),
 	}
 	if plans := powerOptions(); len(plans) > 0 {
 		tweaks = append(tweaks, tweak{
-			Item: Item{ID: "power", Group: "Zasilanie", Title: "Profil zasilania", Effect: Real, Options: plans,
-				Note: "Performance pozwala CPU dłużej trzymać wysokie zegary. Power saver oszczędza baterię.",
-				Cost: "Szybszy profil to więcej ciepła, hałasu i krótsza praca na baterii."},
+			Item: Item{ID: "power", Group: "Power", Title: "Power profile", Effect: Real, Options: plans,
+				Note: "Performance lets the CPU hold high clocks for longer. Power saver saves the battery.",
+				Cost: "A faster profile means more heat, noise and shorter battery life."},
 			read:  func() (string, error) { return output("powerprofilesctl", "get") },
 			write: func(value string) error { return command("powerprofilesctl", "set", value) },
 		})
 	}
 	if _, err := exec.LookPath("balooctl6"); err == nil {
 		tweaks = append(tweaks, tweak{
-			Item: Item{ID: "baloo", Group: "Tło", Title: "Indeksowanie plików w KDE", Effect: Small, Options: onOff("Włączone", "Wyłączone"),
-				Note: "Baloo czyta pliki w tle, żeby wyszukiwanie w Dolphinie i KRunnerze było szybkie.", Cost: "Bez niego szukanie plików po treści nie działa."},
+			Item: Item{ID: "baloo", Group: "Background", Title: "File indexing in KDE", Effect: Small, Options: onOff("On", "Off"),
+				Note: "Baloo reads files in the background so that search in Dolphin and KRunner is fast.", Cost: "Without it, searching files by content doesn't work."},
 			read: func() (string, error) {
 				text, err := output("kreadconfig6", "--file", "baloofilerc", "--group", "Basic Settings", "--key", "Indexing-Enabled", "--default", "true")
 				return map[bool]string{true: "on", false: "off"}[text != "false"], err
@@ -54,7 +54,7 @@ func powerOptions() []Option {
 
 func service(unit, title, note string, effect Effect) tweak {
 	return tweak{
-		Item: Item{ID: "unit-" + strings.TrimSuffix(unit, ".timer"), Group: "Dysk", Title: title, Note: note, Effect: effect, Options: onOff("Włączony", "Wyłączony"), Suggested: "on", Admin: true},
+		Item: Item{ID: "unit-" + strings.TrimSuffix(unit, ".timer"), Group: "Disk", Title: title, Note: note, Effect: effect, Options: onOff("On", "Off"), Suggested: "on", Admin: true},
 		read: func() (string, error) {
 			text, _ := output("systemctl", "is-enabled", unit)
 			switch text {
@@ -63,7 +63,7 @@ func service(unit, title, note string, effect Effect) tweak {
 			case "disabled":
 				return "off", nil
 			}
-			return "", errors.New("nie ma takiej usługi")
+			return "", errors.New("there is no such service")
 		},
 		write: func(value string) error {
 			return command("/usr/bin/systemctl", map[string]string{"on": "enable", "off": "disable"}[value], "--now", unit)

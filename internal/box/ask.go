@@ -127,7 +127,7 @@ func describe(change inventory.Change) string {
 			title = category.Title
 		}
 	}
-	verb := map[string]string{"added": "nowy wpis", "removed": "zniknął wpis", "changed": "zmiana"}[change.Kind]
+	verb := map[string]string{"added": "new entry", "removed": "entry disappeared", "changed": "change"}[change.Kind]
 	return title + ", " + verb + ": " + change.Name
 }
 

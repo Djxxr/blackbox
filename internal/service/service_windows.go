@@ -132,7 +132,7 @@ func stateOf(service uintptr) uint32 {
 func Folder() (string, error) {
 	var path [syscall.MAX_PATH]uint16
 	if code, _, _ := folderPath.Call(0, programFiles, 0, 0, uintptr(unsafe.Pointer(&path[0]))); code != 0 {
-		return "", fmt.Errorf("Windows nie podał katalogu Program Files, kod %#x", code)
+		return "", fmt.Errorf("Windows didn't give the Program Files folder, code %#x", code)
 	}
 	return filepath.Join(syscall.UTF16ToString(path[:]), folderName), nil
 }
@@ -156,7 +156,7 @@ func (d Definition) Install() error {
 
 	manager, _, err := openManager.Call(0, 0, managerConnect|managerCreate)
 	if manager == 0 {
-		return fmt.Errorf("menedżer usług: %w", err)
+		return fmt.Errorf("service manager: %w", err)
 	}
 	defer closeService.Call(manager)
 	service, _, _ := openService.Call(manager, uintptr(unsafe.Pointer(wide(d.Name))), serviceAll)
@@ -164,7 +164,7 @@ func (d Definition) Install() error {
 		service, _, err = createService.Call(manager, uintptr(unsafe.Pointer(wide(d.Name))), uintptr(unsafe.Pointer(wide(d.Title))),
 			serviceAll, ownProcess, automatic, logErrors, uintptr(unsafe.Pointer(wide(`"`+program+`" `+d.Command))), 0, 0, 0, 0, 0)
 		if service == 0 {
-			return fmt.Errorf("nie udało się dodać usługi: %w", err)
+			return fmt.Errorf("the service couldn't be added: %w", err)
 		}
 	}
 	defer closeService.Call(service)
@@ -181,7 +181,7 @@ func (d Definition) Install() error {
 	list := &privileges[0]
 	if ok, _, err := configService.Call(service, infoPrivileges, uintptr(unsafe.Pointer(&list))); ok == 0 && !errors.Is(err, syscall.Errno(invalidLevel)) {
 		deleteService.Call(service) // z pełnymi uprawnieniami nie ma prawa działać
-		return fmt.Errorf("nie udało się ograniczyć uprawnień usługi: %w", err)
+		return fmt.Errorf("the service's permissions couldn't be limited: %w", err)
 	}
 	return start(service)
 }
@@ -206,7 +206,7 @@ func copySelf(target string) error {
 
 func start(service uintptr) error {
 	if ok, _, err := startService.Call(service, 0, 0); ok == 0 && !errors.Is(err, syscall.Errno(alreadyRunning)) {
-		return fmt.Errorf("usługa nie ruszyła: %w", err)
+		return fmt.Errorf("the service didn't start: %w", err)
 	}
 	return nil
 }
@@ -215,7 +215,7 @@ func start(service uintptr) error {
 func (d Definition) with(do func(service uintptr) error) error {
 	manager, _, err := openManager.Call(0, 0, managerConnect)
 	if manager == 0 {
-		return fmt.Errorf("menedżer usług: %w", err)
+		return fmt.Errorf("service manager: %w", err)
 	}
 	defer closeService.Call(manager)
 	service, _, err := openService.Call(manager, uintptr(unsafe.Pointer(wide(d.Name))), serviceAll)
@@ -223,7 +223,7 @@ func (d Definition) with(do func(service uintptr) error) error {
 		if errors.Is(err, syscall.Errno(noService)) {
 			return nil
 		}
-		return fmt.Errorf("usługa: %w", err)
+		return fmt.Errorf("service: %w", err)
 	}
 	defer closeService.Call(service)
 	return do(service)
@@ -243,7 +243,7 @@ func (d Definition) Stop() error {
 				return nil
 			}
 		}
-		return errors.New("usługa nie chce się zatrzymać")
+		return errors.New("the service won't stop")
 	})
 }
 
@@ -254,7 +254,7 @@ func (d Definition) Remove() error {
 	}
 	err := d.with(func(service uintptr) error {
 		if ok, _, err := deleteService.Call(service); ok == 0 {
-			return fmt.Errorf("nie udało się usunąć usługi: %w", err)
+			return fmt.Errorf("the service couldn't be removed: %w", err)
 		}
 		return nil
 	})
@@ -362,7 +362,7 @@ func Serve(d Definition, events Events, work func(stop <-chan struct{}) error, f
 	}{{name, body}}
 	runtime.LockOSThread()
 	if ok, _, err := dispatch.Call(uintptr(unsafe.Pointer(&table[0]))); ok == 0 {
-		return fmt.Errorf("tę komendę uruchamia tylko Windows: %w", err)
+		return fmt.Errorf("only Windows runs this command: %w", err)
 	}
 	return nil
 }

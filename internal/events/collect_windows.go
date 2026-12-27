@@ -59,7 +59,7 @@ func collect(from time.Time) ([]Event, error) {
 		filter := fmt.Sprintf("*[System[(%s) and TimeCreated[timediff(@SystemTime) <= %d]]]", strings.Join(strings.Fields(query), " "), age)
 		output, err := run.Output("wevtutil.exe", "qe", log, "/q:"+filter, "/f:xml", "/rd:true", "/c:"+atMost, "/uni:true")
 		if err != nil {
-			problem.Log("dziennik "+log, err)
+			problem.Log("log "+log, err)
 			if len(output) == 0 {
 				failure = err
 			}
@@ -87,7 +87,7 @@ func parse(output []byte) []Event {
 		}
 		if event, known := describe(item); known {
 			event.Time = at
-			event.Source = fmt.Sprintf("%s, zdarzenie %d", item.Provider.Name, item.ID)
+			event.Source = fmt.Sprintf("%s, event %d", item.Provider.Name, item.ID)
 			event.Raw = item.fields()
 			found = append(found, event)
 		}
@@ -123,55 +123,55 @@ func describe(item entry) (Event, bool) {
 		if code := hexadecimal(value("BugcheckCode", -1)); code != "0x0" {
 			return Event{Kind: Power, Type: BlueScreen, Title: "Blue Screen", Detail: "stop code " + code, Code: code}, true
 		}
-		return Event{Kind: Power, Type: PowerLoss, Title: "Nagłe wyłączenie komputera"}, true
+		return Event{Kind: Power, Type: PowerLoss, Title: "Sudden power-off"}, true
 	case "Microsoft-Windows-WER-SystemErrorReporting":
 		if item.ID == 1019 {
 			driver := value("SuspectedDriver", 0)
-			return Event{Kind: Power, Type: Suspect, Title: "Windows wskazał sterownik: " + driver, Module: driver}, driver != ""
+			return Event{Kind: Power, Type: Suspect, Title: "Windows named a driver: " + driver, Module: driver}, driver != ""
 		}
 		first, _, _ := strings.Cut(value("param1", 0), " ") // 0x00000133 (0x1, 0x1e00, ...)
 		code := hexadecimal(first)
 		return Event{Kind: Power, Type: BlueScreen, Title: "Blue Screen", Detail: "stop code " + code, Code: code}, true
 	case "Microsoft-Windows-Kernel-General":
-		return Event{Kind: Boot, Type: Started, Title: "Komputer włączony"}, true
+		return Event{Kind: Boot, Type: Started, Title: "Computer turned on"}, true
 	case "Microsoft-Windows-WindowsUpdateClient":
 		if item.ID == 20 {
 			return Event{
-				Kind: Update, Type: UpdateFailed, Title: "Nieudana aktualizacja",
+				Kind: Update, Type: UpdateFailed, Title: "Failed update",
 				Detail: value("updateTitle", 1), Program: value("updateTitle", 1), Code: hexadecimal(value("errorCode", 0)),
 			}, true
 		}
-		return Event{Kind: Update, Type: Updated, Title: "Aktualizacja", Detail: value("updateTitle", 0)}, true
+		return Event{Kind: Update, Type: Updated, Title: "Update", Detail: value("updateTitle", 0)}, true
 	case "Microsoft-Windows-WHEA-Logger":
 		if item.Level == warning {
-			return Event{Kind: Hardware, Type: HardwareFixed, Title: "Skorygowany błąd sprzętu (WHEA)"}, true
+			return Event{Kind: Hardware, Type: HardwareFixed, Title: "Corrected hardware error (WHEA)"}, true
 		}
-		return Event{Kind: Hardware, Type: HardwareError, Title: "Błąd sprzętu (WHEA)"}, true
+		return Event{Kind: Hardware, Type: HardwareError, Title: "Hardware error (WHEA)"}, true
 	case "Display":
-		return Event{Kind: Hardware, Type: GraphicsReset, Title: "Reset sterownika GPU", Detail: value("", 0)}, true
+		return Event{Kind: Hardware, Type: GraphicsReset, Title: "GPU driver reset", Detail: value("", 0)}, true
 	case "disk":
 		if item.ID == 7 {
-			return Event{Kind: Hardware, Type: DiskBad, Title: "Bad sector na dysku", Detail: value("", 0)}, true
+			return Event{Kind: Hardware, Type: DiskBad, Title: "Bad sector on the disk", Detail: value("", 0)}, true
 		}
-		title := map[int]string{11: "Błąd kontrolera dysku", 51: "Błąd dysku przy pamięci wirtualnej", 153: "Timeout dysku"}[item.ID]
+		title := map[int]string{11: "Disk controller error", 51: "Disk error in virtual memory", 153: "Disk timeout"}[item.ID]
 		return Event{Kind: Hardware, Type: DiskErrors, Title: title, Detail: value("", 0)}, true
 	case "Ntfs", "Microsoft-Windows-Ntfs":
-		return Event{Kind: Hardware, Type: FilesDamaged, Title: "Uszkodzony system plików", Detail: value("DriveName", 0)}, true
+		return Event{Kind: Hardware, Type: FilesDamaged, Title: "Damaged file system", Detail: value("DriveName", 0)}, true
 	case "Service Control Manager":
 		if item.ID == 7045 {
-			return Event{Kind: Update, Type: ServiceAdded, Title: "Nowa usługa: " + value("ServiceName", 0), Detail: value("ImagePath", 1)}, true
+			return Event{Kind: Update, Type: ServiceAdded, Title: "New service: " + value("ServiceName", 0), Detail: value("ImagePath", 1)}, true
 		}
 		name := value("param1", 0)
-		return Event{Kind: Crash, Type: ServiceCrash, Title: "Crash usługi: " + name, Program: name}, true
+		return Event{Kind: Crash, Type: ServiceCrash, Title: "Service crash: " + name, Program: name}, true
 	case "Application Error":
-		name, module := cmp.Or(value("AppName", 0), "nieznany program"), value("ModuleName", 3)
+		name, module := cmp.Or(value("AppName", 0), "unknown program"), value("ModuleName", 3)
 		return Event{
 			Kind: Crash, Type: AppCrash, Title: "Crash: " + name, Detail: module,
 			Program: name, Module: module, Code: hexadecimal("0x" + strings.TrimPrefix(value("ExceptionCode", 6), "0x")),
 		}, true
 	case "Application Hang":
-		name := cmp.Or(value("Program", 0), "nieznany program")
-		return Event{Kind: Crash, Type: AppHang, Title: "Nie odpowiadał: " + name, Program: name}, true
+		name := cmp.Or(value("Program", 0), "unknown program")
+		return Event{Kind: Crash, Type: AppHang, Title: "Not responding: " + name, Program: name}, true
 	}
 	return Event{}, false
 }
@@ -201,8 +201,8 @@ func installs() []Event {
 			hidden, _ := program.Number("SystemComponent")
 			if name := program.Text("DisplayName"); name != "" && hidden != 1 {
 				found = append(found, Event{
-					Time: program.Written(), Kind: Update, Type: Updated, Source: "rejestr, lista programów",
-					Title: "Zainstalowany lub zmieniony: " + name, Detail: program.Text("DisplayVersion"),
+					Time: program.Written(), Kind: Update, Type: Updated, Source: "registry, list of programs",
+					Title: "Installed or changed: " + name, Detail: program.Text("DisplayVersion"),
 				})
 			}
 		})

@@ -62,7 +62,7 @@ func (s *source) read() (reading, error) {
 	line, _, _ := strings.Cut(string(stat), "\n")
 	fields := strings.Fields(line)
 	if len(fields) < 9 {
-		return result, fmt.Errorf("/proc/stat: nieznany format")
+		return result, fmt.Errorf("/proc/stat: unknown format")
 	}
 	for i, field := range fields[1:9] { // guest jest już wliczony w user
 		value := number(field)

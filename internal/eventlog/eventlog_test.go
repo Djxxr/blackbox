@@ -38,12 +38,12 @@ func TestTheSameEntryIsShownOnce(t *testing.T) {
 }
 
 func TestDriverFamilies(t *testing.T) {
-	for source, title := range map[string]string{"stornvme": "Dysk nie odpowiedział i został zresetowany", "iaStorAC": "Dysk nie odpowiedział i został zresetowany"} {
+	for source, title := range map[string]string{"stornvme": "The disk didn't respond and was reset", "iaStorAC": "The disk didn't respond and was reset"} {
 		if known, ok := explain(Entry{Source: source, ID: 129}); !ok || known.title != title {
 			t.Errorf("%s: %+v", source, known)
 		}
 	}
-	if known, ok := explain(Entry{Source: "stornvme", ID: 11}); !ok || known.title != "Błąd kontrolera dysku NVMe" {
+	if known, ok := explain(Entry{Source: "stornvme", ID: 11}); !ok || known.title != "NVMe disk controller error" {
 		t.Errorf("%+v", known)
 	}
 	if _, ok := explain(Entry{Source: "diskmon", ID: 7}); ok {

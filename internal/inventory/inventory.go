@@ -7,21 +7,22 @@ import (
 	"strings"
 	"time"
 
+	"blackbox/internal/language"
 	"blackbox/internal/problem"
 )
 
 type Category string
 
 const (
-	Programs  Category = "programy"
+	Programs  Category = "programs"
 	Autostart Category = "autostart"
-	Services  Category = "uslugi"
-	Tasks     Category = "zadania"
-	Drivers   Category = "sterowniki"
+	Services  Category = "services"
+	Tasks     Category = "tasks"
+	Drivers   Category = "drivers"
 	System    Category = "system"
-	Ports     Category = "porty"
-	Settings  Category = "ustawienia"
-	Hardware  Category = "sprzet"
+	Ports     Category = "ports"
+	Settings  Category = "settings"
+	Hardware  Category = "hardware"
 )
 
 // Categories w kolejności, w jakiej warto je czytać, gdy coś się zepsuło.
@@ -29,14 +30,14 @@ var Categories = []struct {
 	ID    Category `json:"id"`
 	Title string   `json:"title"`
 }{
-	{Programs, "Programy"},
-	{Drivers, "Sterowniki"},
-	{System, "System i aktualizacje"},
+	{Programs, "Programs"},
+	{Drivers, "Drivers"},
+	{System, "System and updates"},
 	{Autostart, "Autostart"},
-	{Services, "Usługi"},
+	{Services, "Services"},
 	{Tasks, "Task Scheduler"},
-	{Ports, "Otwarte porty"},
-	{Settings, "Ustawienia"},
+	{Ports, "Open ports"},
+	{Settings, "Settings"},
 	{Hardware, "Hardware"},
 }
 
@@ -51,6 +52,7 @@ type Item struct {
 
 type Snapshot struct {
 	Time  time.Time `json:"time"`
+	Form  int       `json:"form,omitempty"` // 0 is the time when the sources were in Polish
 	Items []Item    `json:"items"`
 	// Failed to kategorie, których nie udało się odczytać. Porównanie je pomija,
 	// bo inaczej chwilowy błąd wyglądałby jak usunięcie wszystkiego.
@@ -74,11 +76,11 @@ type collector struct {
 }
 
 func Take() Snapshot {
-	snapshot := Snapshot{Time: time.Now()}
+	snapshot := Snapshot{Time: time.Now(), Form: Form}
 	for _, source := range collectors {
 		items, err := source.collect()
 		if err != nil {
-			problem.Log("spis "+string(source.category), err)
+			problem.Log("snapshot "+string(source.category), err)
 			snapshot.Failed = append(snapshot.Failed, source.category)
 			continue
 		}
@@ -149,4 +151,40 @@ func Diff(before, after Snapshot) []Change {
 		)
 	})
 	return changes
+}
+
+// Form is the current way of writing snapshots.
+const Form = 1
+
+// Modern turns an old snapshot into today's form, so that a change of words in Blackbox doesn't look like a change in the system.
+func (s *Snapshot) Modern() {
+	if s.Form >= Form {
+		return
+	}
+	s.Form = Form
+	names := map[Category]Category{
+		"programy": Programs, "uslugi": Services, "zadania": Tasks, "sterowniki": Drivers, "porty": Ports, "ustawienia": Settings, "sprzet": Hardware,
+	}
+	keys := map[string]string{"sklep": "store", "usluga": "service", "urzadzenie": "device"}
+	states := strings.NewReplacer("wyłączony: ", "turned off: ", "wyłączone: ", "turned off: ", ", kompilacja ", ", build ", "Aktualizacja ", "Update: ", "Dysk ", "Disk ", "Serwer DNS ", "DNS server ", "wydanie ", "release ")
+	for i := range s.Items {
+		item := &s.Items[i]
+		if name, ok := names[item.Category]; ok {
+			item.Category = name
+		}
+		if first, rest, ok := strings.Cut(item.Key, ":"); ok {
+			if key, known := keys[first]; known {
+				first = key
+			}
+			item.Key = language.Original(first) + ":" + rest
+		}
+		for _, text := range []*string{&item.Name, &item.Value, &item.Note} {
+			*text = states.Replace(language.Original(*text))
+		}
+	}
+	for i, category := range s.Failed {
+		if name, ok := names[category]; ok {
+			s.Failed[i] = name
+		}
+	}
 }

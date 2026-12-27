@@ -1,13 +1,13 @@
 // Slowdown: czemu komputer muli teraz i kiedy mulił ostatnio.
 
 import { STRENGTHS } from "./issues.js";
-import { LOCALE, ask, button, count, duration, segments, send, make, plural, program, when } from "./words.js";
+import { LOCALE, asIs, ask, button, count, duration, make, plural, program, segments, send, when } from "./words.js";
 
 const WEEK = 7 * 86_400_000;
 const POLL_MS = 10_000;
 const FEW = 12;
 const FOLLOW_MS = 1500;
-const REASONS = { cpu: "CPU na 100%", memory: "RAM prawie pełny", disk: "Dysk na 100%", lag: "Freeze" };
+const REASONS = { cpu: "CPU at 100%", memory: "RAM almost full", disk: "Disk at 100%", lag: "Freeze" };
 
 let polling = 0;
 
@@ -56,25 +56,25 @@ function render(box, { meaning, checks, culprits, causes, steps, unknown }) {
     parts.push(table);
   }
   if (culprits.length) {
-    parts.push(make("h3", "Kto używa tego najwięcej"));
+    parts.push(make("h3", "Who uses it the most"));
     const list = make("ul", "", "facts");
     list.append(...culprits.map(({ name, uses, usual, front }) => {
       const item = make("li");
       const label = make("span", program(name)[0]);
-      if (front) label.append(make("small", " na pierwszym planie"));
+      if (front) label.append(make("small", " in the foreground"));
       const value = make("b", uses);
-      if (usual) value.append(make("small", ` zwykle ${usual}`));
+      if (usual) value.append(make("small", ` usually ${usual}`));
       item.append(label, value);
       return item;
     }));
     const more = make("p");
-    const link = make("a", "Zamknij coś w Processes");
+    const link = make("a", "Close something in Processes");
     link.href = "#apps/processes";
     more.append(link);
     parts.push(list, more);
   }
   if (causes.length) {
-    parts.push(make("h3", "Co może być przyczyną"));
+    parts.push(make("h3", "What may be causing it"));
     parts.push(...causes.map(({ text, strength, why }) => {
       const item = make("p", "", "reason");
       item.append(make("b", text), make("small", STRENGTHS[strength][0]), make("span", why));
@@ -82,7 +82,7 @@ function render(box, { meaning, checks, culprits, causes, steps, unknown }) {
     }));
   }
   if (steps.length) {
-    parts.push(make("h3", "Co możesz zrobić"));
+    parts.push(make("h3", "What you can do"));
     const list = make("ol");
     list.append(...steps.map((step) => make("li", step)));
     parts.push(list);
@@ -105,14 +105,14 @@ function row({ title, value, usual, level, full, note }, before) {
   } else {
     bar.classList.add("none");
   }
-  line.append(make("span", title), bar, make("b", value), make("small", [usual && `zwykle ${usual}`, note].filter(Boolean).join(", ")));
+  line.append(make("span", title), bar, make("b", value), make("small", [usual && `usually ${usual}`, note].filter(Boolean).join(", ")));
   return line;
 }
 
 function history(box, times) {
-  box.append(make("h2", times.length ? `Ostatnie 7 dni: ${plural(times.length, "raz", "razy", "razy")}` : "Ostatnie 7 dni"));
+  box.append(make("h2", times.length ? `Last 7 days: ${plural(times.length, "time", "times")}` : "Last 7 days"));
   if (!times.length) {
-    box.append(make("p", "Blackbox nie zmierzył żadnej chwili, w której komputer by nie nadążał.", "dim"));
+    box.append(make("p", "Blackbox hasn't recorded a moment when the computer couldn't keep up.", "dim"));
     return;
   }
   const rows = times.map(({ from, to, reason, culprit, front, lag }) => {
@@ -120,14 +120,14 @@ function history(box, times) {
     link.href = `#timeline/${from}-${to}`;
     const text = make("span");
     text.append(make("b", culprit && reason !== "lag" ? `${REASONS[reason]}: ${program(culprit)[0]}` : REASONS[reason]));
-    const facts = [lag >= 500 && `opóźnienie ${(lag / 1000).toFixed(1).replace(".", ",")} s`, front && `na ekranie ${program(front)[0]}`].filter(Boolean);
+    const facts = [lag >= 500 && `${small(lag / 1000)} s delay`, front && `${program(front)[0]} on screen`].filter(Boolean);
     if (facts.length) text.append(make("small", facts.join(", ")));
-    link.append(make("time", when(from)), text, make("span", to - from >= 1000 ? duration(to - from) : "chwila", "dim"));
+    link.append(make("time", when(from)), text, make("span", to - from >= 1000 ? duration(to - from) : "moment", "dim"));
     return link;
   });
   box.append(...rows.slice(0, FEW));
   if (rows.length > FEW) {
-    const more = make("button", `Pokaż ${plural(rows.length - FEW, "wcześniejszą", "wcześniejsze", "wcześniejszych")}`);
+    const more = make("button", `Show ${plural(rows.length - FEW, "earlier one", "earlier ones")}`);
     more.type = "button";
     more.addEventListener("click", () => more.replaceWith(...rows.slice(FEW)));
     box.append(more);
@@ -143,21 +143,21 @@ async function freeze(box, alive) {
   const { running, percent, failure, minutes: lengths, admin, report } = await ask("freeze");
   if (!alive()) return;
   const again = () => alive() && freeze(box, alive);
-  const parts = [make("h2", "Złap freeze na gorącym uczynku")];
+  const parts = [make("h2", "Catch a freeze in the act")];
   if (running) {
     const gauge = make("div", "", percent < 0 ? "gauge waiting" : "gauge");
     const fill = make("i");
     if (percent >= 0) fill.style.transform = `scaleX(${percent / 100})`;
     gauge.append(fill);
-    parts.push(make("p", percent < 0 ? "Czekam na zgodę administratora." : "Nagrywam. Rób teraz to, przy czym zwykle pojawia się freeze. Okno możesz zamknąć.", "working"), gauge, button("Zakończ i pokaż wynik", async () => { await send("freeze", 0); again(); }));
+    parts.push(make("p", percent < 0 ? "Waiting for administrator approval." : "Recording. Now do what usually brings on the freeze. You can close the window.", "working"), gauge, button("Finish and show the result", async () => { await send("freeze", 0); again(); }));
     box.replaceChildren(...parts);
     following = setTimeout(() => again()?.catch?.(() => {}), FOLLOW_MS);
     return;
   }
-  parts.push(make("p", `Przez parę minut mierzy sterowniki i dyski dużo dokładniej niż zwykle i podaje nazwę tego, co blokowało komputer.${admin ? " Windows zapyta o zgodę administratora." : ""}`, "dim"));
+  parts.push(make("p", `For a few minutes it measures drivers and disks far more closely than usual and names what was blocking the computer.${admin ? " Windows will ask for administrator approval." : ""}`, "dim"));
   if (failure) parts.push(make("p", failure, "alarm"));
   const row = make("div", "", "actions");
-  row.append(segments("freeze-minutes", lengths.map((value) => [value, `${value} min`]), minutes, (value) => (minutes = value)), button(report ? "Nagraj jeszcze raz" : "Nagraj", async () => { await send("freeze", minutes); again(); }));
+  row.append(segments("freeze-minutes", lengths.map((value) => [value, `${value} min`]), minutes, (value) => (minutes = value)), button(report ? "Record again" : "Record", async () => { await send("freeze", minutes); again(); }));
   parts.push(row);
   if (report) parts.push(caught(report));
   box.replaceChildren(...parts);
@@ -175,7 +175,7 @@ function caught({ at, seconds, drivers, disks, programs, stalls, problem, lost, 
     box.append(steps);
   }
   const details = make("details");
-  details.append(make("summary", "Wszystkie pomiary"));
+  details.append(make("summary", "All measurements"));
   const table = (title, head, rows) => {
     if (!rows.length) return;
     const node = make("table");
@@ -188,12 +188,12 @@ function caught({ at, seconds, drivers, disks, programs, stalls, problem, lost, 
     }));
     details.append(make("h3", title), node);
   };
-  table("Zacięcia", ["Kiedy", "Jak długo", "Co wtedy trwało"], stalls.map((stall) => [new Date(stall.at).toLocaleTimeString(LOCALE), `${small(stall.took)} ms`, stall.with.join("; ") || "nic z mierzonych rzeczy"]));
-  table("Sterowniki", ["Plik", "Najdłużej", "Ponad 1 ms", "CPU"], drivers.map((one) => [one.name, `${small(one.longest)} ms`, count(one.late), `${small(one.share)}%`]));
-  table("Dyski", ["Dysk", "Najdłużej", "Średnio", "Kto czekał"], disks.map((one) => [one.name, `${small(one.longest)} ms`, `${small(one.average)} ms`, one.program || ""]));
-  table("Czekały na dysk", ["Program", "Łącznie"], programs.map((one) => [one.name, `${small(one.waits)} s`]));
+  table("Hitches", ["When", "How long", "What was running then"], stalls.map((stall) => [new Date(stall.at).toLocaleTimeString(LOCALE), `${small(stall.took)} ms`, stall.with.join("; ") || "none of the things measured"]));
+  table("Drivers", ["File", "Longest", "Over 1 ms", "CPU"], drivers.map((one) => [asIs(one.name), `${small(one.longest)} ms`, count(one.late), `${small(one.share)}%`]));
+  table("Disks", ["Disk", "Longest", "Average", "Who was waiting"], disks.map((one) => [asIs(one.name), `${small(one.longest)} ms`, `${small(one.average)} ms`, one.program || ""]));
+  table("Waiting for the disk", ["Program", "Total"], programs.map((one) => [asIs(one.name), `${small(one.waits)} s`]));
   if (problem) details.append(make("p", problem));
-  if (lost) details.append(make("p", `System nie zdążył przekazać ${count(lost)} zdarzeń, więc coś mogło umknąć.`));
+  if (lost) details.append(make("p", `The system didn't deliver ${count(lost)} events in time, so something may have slipped through.`));
   box.append(details);
   return box;
 }

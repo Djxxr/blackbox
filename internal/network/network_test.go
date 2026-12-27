@@ -43,7 +43,7 @@ func TestJudgeFindsTheBrokenPart(t *testing.T) {
 		"operator":            {record.Net{Link: record.WiFi, Router: 25, Internet: lost, DNS: unasked}, Internet},
 		"wolny operator":      {record.Net{Link: record.WiFi, Router: 25, Internet: 2500, DNS: unasked}, Internet},
 		"DNS":                 {record.Net{Link: record.WiFi, Router: 25, Internet: 130, DNS: lost}, DNS},
-		"kabel":               {record.Net{Link: record.NoLink, Router: unasked, Internet: unasked, DNS: unasked}, Unplug},
+		"cable":               {record.Net{Link: record.NoLink, Router: unasked, Internet: unasked, DNS: unasked}, Unplug},
 		"zamrożony komputer":  {record.Net{Link: record.WiFi, Router: lost, Internet: lost, DNS: lost, Late: true}, Computer},
 	} {
 		if got := base.Judge(test.net); got != test.want {
@@ -112,7 +112,7 @@ func TestVerdictNeverBlamesWithoutReason(t *testing.T) {
 	if verdict := fine.Verdict(Context{}); verdict.Unknown == "" || slices.ContainsFunc(verdict.Causes, func(cause diagnose.Cause) bool { return cause.Strength == "strong" }) {
 		t.Errorf("%+v", verdict)
 	}
-	if verdict := fine.Verdict(Context{Struggles: true}); !strings.Contains(verdict.Title, "komputer") {
+	if verdict := fine.Verdict(Context{Struggles: true}); !strings.Contains(verdict.Title, "computer") {
 		t.Error(verdict.Title)
 	}
 	for _, culprit := range []Culprit{Home, Internet, DNS, Unplug, Unclear, Computer} {

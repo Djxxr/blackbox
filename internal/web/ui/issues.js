@@ -2,11 +2,11 @@
 
 import { technical as raw } from "./look.js";
 import { animate, enter, glide } from "./motion.js";
-import { ask, count, day, element, exactClock, make, plural, when } from "./words.js";
+import { asIs, ask, count, day, element, exactClock, make, plural, when } from "./words.js";
 
 const DAY = 86_400_000;
-export const WEIGHTS = { serious: "Poważne", notable: "Warto sprawdzić", minor: "Drobne" };
-export const STRENGTHS = { strong: ["Mocna poszlaka", 3], possible: ["Możliwe", 2], weak: ["Słaba poszlaka", 1] };
+export const WEIGHTS = { serious: "Serious", notable: "Worth checking", minor: "Minor" };
+export const STRENGTHS = { strong: ["Strong lead", 3], possible: ["Possible", 2], weak: ["Weak lead", 1] };
 const COPIED_MS = 2000;
 
 let answer = null;  // ostatnia odpowiedź Blackboxa
@@ -54,7 +54,7 @@ function render() {
 }
 
 function renderAreas(within) {
-  const options = [{ id: "", title: "Wszystkie" }, ...answer.areas];
+  const options = [{ id: "", title: "All" }, ...answer.areas];
   element("areas").replaceChildren(...options.map(({ id, title }) => {
     const label = make("label");
     const input = make("input");
@@ -71,7 +71,7 @@ function renderList(shown) {
     return rows.length ? [make("h2", title), ...rows] : [];
   });
   if (!parts.length) {
-    parts.push(make("p", answer.diagnosis.ready ? "Nic tu nie ma." : "Czytam Event Log.", "dim"));
+    parts.push(make("p", answer.diagnosis.ready ? "Nothing here." : "Reading the Event Log.", "dim"));
   }
   element("list").replaceChildren(marker, ...parts);
   const row = element("list").querySelector("[aria-current]");
@@ -91,7 +91,7 @@ export function issueRow(issue) {
   row.href = `#issues/${encodeURIComponent(id)}`;
   row.toggleAttribute("aria-current", id === selected);
   const text = make("div");
-  text.append(make("b", title), make("small", size > 1 ? `${time}, razem ${plural(size, "raz", "razy", "razy")}` : time));
+  text.append(make("b", title), make("small", size > 1 ? `${time}, ${plural(size, "time", "times")} in total` : time));
   const dot = make("i", "", `dot ${weight}`);
   dot.title = WEIGHTS[weight];
   row.append(dot, text);
@@ -107,9 +107,9 @@ function renderIssue(issue) {
   }
   const { title, meaning, times, until, facts, causes, steps, unknown, records } = issue;
   const actions = make("p", "", "actions");
-  const onTape = make("a", "Pokaż na Timeline", "button main");
+  const onTape = make("a", "Show on Timeline", "button main");
   onTape.href = `#timeline/${times[0]}-${until}`;
-  const report = make("button", "Przygotuj raport");
+  const report = make("button", "Prepare report");
   report.type = "button";
   report.addEventListener("click", () => openReport(issue.id));
   actions.append(onTape, report);
@@ -127,14 +127,14 @@ function renderIssue(issue) {
     make("p", glance(causes), "glance"),
     actions,
     ...(raw() ? [details] : []),
-    block("Co wiadomo na pewno", list("ul", facts)),
-    block("Co mogło być przyczyną", causes.length ? list("ul", causes.map(causeRow)) : make("p", "Te dane nie wskazują żadnej przyczyny."), make("p", unknown, "unknown")),
+    block("What is certain", list("ul", facts)),
+    block("What may have caused it", causes.length ? list("ul", causes.map(causeRow)) : make("p", "This data doesn't point to any cause."), make("p", unknown, "unknown")),
     ...(issue.onset ? [began(issue.onset)] : []),
     ...(issue.id.startsWith("blue-screen") && answer.diagnosis.crashes ? [dumps(answer.diagnosis.crashes)] : []),
-    block("Co możesz zrobić", list("ol", steps)),
+    block("What you can do", list("ol", steps)),
     ...(raw() ? [] : [details]),
   );
-  if (issue.id.startsWith("blue-screen") && !facts.some((fact) => /^(Według|Deep scan)/.test(fact))) pane.querySelector(".actions").append(deepLink());
+  if (issue.id.startsWith("blue-screen") && !facts.some((fact) => /^(According|Deep scan)/.test(fact))) pane.querySelector(".actions").append(deepLink());
   if (issue.id === opened) return;
   opened = issue.id;
   pane.scrollTop = 0;
@@ -145,7 +145,7 @@ function renderIssue(issue) {
 }
 
 function deepLink() {
-  const link = make("a", "Odczytaj minidump", "button");
+  const link = make("a", "Read minidump", "button");
   link.href = "#settings/access";
   return link;
 }
@@ -153,7 +153,7 @@ function deepLink() {
 /** Najważniejsze na początek, ale bez udawania, że wiadomo więcej niż wiadomo. */
 function glance(causes) {
   const strong = causes.filter(({ strength }) => strength === "strong");
-  return strong.length ? `Najmocniejsza poszlaka: ${strong[0].text}.` : "Nic nie wskazuje wyraźnie na jedną przyczynę.";
+  return strong.length ? `Strongest lead: ${strong[0].text}.` : "Nothing clearly points to a single cause.";
 }
 
 function block(title, ...content) {
@@ -164,14 +164,14 @@ function block(title, ...content) {
 
 /** Od kiedy to się dzieje i co zmieniło się tuż przedtem, z argumentami w obie strony. */
 function began({ at, quiet, after, days: lasting, suspects, note }) {
-  const lead = make("p", `Pierwszy raz ${when(at).toLowerCase()}, po co najmniej ${plural(quiet, "spokojnym dniu", "spokojnych dniach", "spokojnych dniach")}. Od tamtej pory ${plural(after, "raz", "razy", "razy")} w ${plural(lasting, "dzień", "dni", "dni")}.`);
+  const lead = make("p", `First seen ${when(at, true)}, after at least ${plural(quiet, "quiet day", "quiet days")}. Since then ${plural(after, "time", "times")} in ${plural(lasting, "day", "days")}.`);
   const rows = suspects.map((suspect) => {
-    const row = causeRow({ text: suspect.title, strength: suspect.strength, why: `Zmiana: ${when(suspect.time).toLowerCase()}` });
+    const row = causeRow({ text: suspect.title, strength: suspect.strength, why: `Change: ${when(suspect.time, true)}` });
     const sides = make("div", "", "sides");
-    for (const [title, points] of [["Za", suspect.for], ["Przeciw", suspect.against]]) {
+    for (const [title, points] of [["For", suspect.for], ["Against", suspect.against]]) {
       const side = make("div");
       const items = make("ul");
-      items.append(...(points.length ? points : ["Nic."]).map((text) => make("li", text)));
+      items.append(...(points.length ? points : ["Nothing."]).map((text) => make("li", text)));
       side.append(make("b", title), items);
       sides.append(side);
     }
@@ -180,19 +180,19 @@ function began({ at, quiet, after, days: lasting, suspects, note }) {
   });
   const items = make("ul");
   items.append(...rows);
-  return block("Od kiedy", lead, items, make("p", note, "unknown"));
+  return block("Since when", lead, items, make("p", note, "unknown"));
 }
 
 function dumps({ title, lines, dumps: files }) {
   const table = make("table");
   const head = make("tr");
-  head.append(...["Kiedy", "Kod", "Błąd w", "Na stosie"].map((text) => make("th", text)));
+  head.append(...["When", "Code", "Error in", "On the stack"].map((text) => make("th", text)));
   table.append(head, ...files.map(({ time, code, module, kernel, stack }) => {
     const row = make("tr");
-    row.append(make("td", when(Date.parse(time))), make("td", code), make("td", module ? `${module}${kernel ? " (Windows)" : ""}` : "nie podano"), make("td", stack?.join(", ") || "tylko Windows"));
+    row.append(make("td", when(Date.parse(time))), make("td", code), make("td", module ? `${module}${kernel ? " (Windows)" : ""}` : "not given"), make("td", stack?.join(", ") || "Windows only"));
     return row;
   }));
-  return block("Porównanie minidumpów", make("p", title, "glance"), ...lines.map((line) => make("p", line)), table);
+  return block("Minidump comparison", make("p", title, "glance"), ...lines.map((line) => make("p", line)), table);
 }
 
 function causeRow({ text, strength, why }) {
@@ -206,12 +206,13 @@ function causeRow({ text, strength, why }) {
 
 function technical(records) {
   const box = make("details");
-  box.append(make("summary", `Dane techniczne (${plural(records.length, "wpis", "wpisy", "wpisów")})`));
+  box.append(make("summary", `Technical data (${plural(records.length, "entry", "entries")})`));
   for (const { time, source, fields } of records) {
     const at = Date.parse(time);
     const table = make("dl");
-    for (const { name, value } of fields) table.append(make("dt", name), make("dd", value));
-    box.append(make("p", `${day(at)}, ${exactClock(at)}. Źródło: ${source || "Event Log"}`), table);
+    const keep = source === "Blackbox measurement" ? (text) => text : asIs; // what the system wrote stays in its own words
+    for (const { name, value } of fields) table.append(make("dt", keep(name)), make("dd", keep(value)));
+    box.append(make("p", `${day(at)}, ${exactClock(at)}. Source: ${source || "Event Log"}`), table);
   }
   return box;
 }
@@ -219,7 +220,7 @@ function technical(records) {
 async function openReport(id) {
   const { from, to } = answer.diagnosis;
   const text = element("report-text");
-  text.value = "Przygotowuję raport";
+  text.value = "Preparing the report";
   element("report").showModal();
   try {
     text.value = await ask("report", { id, from, to });
@@ -233,12 +234,12 @@ element("copy").addEventListener("click", async ({ target }) => {
   const text = element("report-text");
   try {
     await navigator.clipboard.writeText(text.value);
-    target.textContent = "Skopiowane";
+    target.textContent = "Copied";
   } catch { // przeglądarka może odmówić, wtedy zostaje zaznaczenie i Ctrl+C
     text.select();
-    target.textContent = "Naciśnij Ctrl+C";
+    target.textContent = "Press Ctrl+C";
   }
-  setTimeout(() => (target.textContent = "Kopiuj"), COPIED_MS);
+  setTimeout(() => (target.textContent = "Copy"), COPIED_MS);
 });
 element("areas").addEventListener("change", ({ target }) => {
   area = target.value;

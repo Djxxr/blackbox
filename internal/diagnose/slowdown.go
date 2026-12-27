@@ -80,8 +80,8 @@ const (
 func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, threads int) Slowdown {
 	result := Slowdown{Checks: []Check{}, Culprits: []Culprit{}, Causes: []Cause{}, Steps: []string{}}
 	if load.Samples < fewSamples {
-		result.State, result.Title = Unmeasured, "Jeszcze za mało pomiarów"
-		result.Meaning = "Ten test patrzy na ostatnie 2 minuty. Wróć za chwilę."
+		result.State, result.Title = Unmeasured, "Not enough measurements yet"
+		result.Meaning = "This test looks at the last 2 minutes. Come back in a moment."
 		return result
 	}
 	typical := func(value int) string {
@@ -100,7 +100,7 @@ func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, 
 		cpu.Note = decimal(hottest.Value) + "°C"
 	}
 	ram := Check{Part: RAM, Title: "RAM", Value: share(load.Mem), Usual: typical(usual.Mem), Level: load.Mem, Full: load.Mem >= fullRAM}
-	disk := Check{Part: Disk, Title: "Dysk", Value: share(load.Disk), Usual: typical(usual.Disk), Level: load.Disk, Full: load.Disk >= fullDisk, Note: "czas pracy"}
+	disk := Check{Part: Disk, Title: "Disk", Value: share(load.Disk), Usual: typical(usual.Disk), Level: load.Disk, Full: load.Disk >= fullDisk, Note: "active time"}
 	result.Checks = append(result.Checks, cpu, ram, disk)
 	if load.GPU >= 0 {
 		card := Check{Part: GPU, Title: "GPU", Value: share(load.GPU), Level: load.GPU, Full: cardHot}
@@ -109,11 +109,11 @@ func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, 
 		}
 		result.Checks = append(result.Checks, card)
 	}
-	reaction := Check{Part: System, Title: "Reakcja systemu", Value: "na czas", Level: -1, Full: late}
+	reaction := Check{Part: System, Title: "System response", Value: "on time", Level: -1, Full: late}
 	if late {
-		reaction.Value = "opóźnienie " + decimal(float64(load.Lag)/1000) + " s"
+		reaction.Value = decimal(float64(load.Lag)/1000) + " s delay"
 	}
-	space := Check{Part: Disk, Title: "Miejsce na dysku", Value: fmt.Sprintf("%.0f%% wolne", free*100), Level: int((1 - free) * 1000), Full: free < tightSpace}
+	space := Check{Part: Disk, Title: "Disk space", Value: fmt.Sprintf("%.0f%% free", free*100), Level: int((1 - free) * 1000), Full: free < tightSpace}
 	result.Checks = append(result.Checks, reaction, space)
 
 	full := ""
@@ -122,53 +122,53 @@ func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, 
 	switch {
 	case ram.Full:
 		full = "ram"
-		result.State, result.Title = Slow, "Hamulcem jest RAM"
-		result.Meaning = "RAM jest prawie pełny, więc system przenosi dane na dysk. Dysk jest wiele razy wolniejszy i to czuć przy każdym kliknięciu."
+		result.State, result.Title = Slow, "RAM is the bottleneck"
+		result.Meaning = "RAM is almost full, so the system moves data to the disk. The disk is many times slower and you feel it with every click."
 		by = func(p record.Proc) uint32 { return p.Mem }
-		uses = func(p record.Proc) string { return decimal(float64(p.Mem)/1024) + " GB RAM-u" }
-		result.Steps = append(result.Steps, "Zamknij programy z listy, których teraz nie potrzebujesz, i zbędne karty w przeglądarce.", "Jeśli to codzienność, wyłącz zbędne programy w Optimize, Startup albo dołóż RAM.")
+		uses = func(p record.Proc) string { return decimal(float64(p.Mem)/1024) + " GB of RAM" }
+		result.Steps = append(result.Steps, "Close programs from the list that you don't need now, and unneeded browser tabs.", "If this happens every day, turn off unneeded programs in Optimize, Startup or add RAM.")
 	case disk.Full:
 		full = "disk"
-		result.State, result.Title = Slow, "Hamulcem jest dysk"
-		result.Meaning = "Dysk pracuje niemal bez przerwy, więc wszystko, co chce coś wczytać, czeka w kolejce."
+		result.State, result.Title = Slow, "The disk is the bottleneck"
+		result.Meaning = "The disk works almost without a break, so everything that wants to load something waits in line."
 		by = func(p record.Proc) uint32 { return p.Disk }
 		uses = func(p record.Proc) string { return decimal(float64(p.Disk)/1024) + " MB/s" }
-		result.Steps = append(result.Steps, "Jeśli to pobieranie, aktualizacja albo skanowanie, poczekaj, aż się skończy.", "Jeśli dysk jest zajęty mimo małego ruchu, sprawdź jego stan w Settings, Access, Deep scan.")
+		result.Steps = append(result.Steps, "If this is a download, an update or a scan, wait until it finishes.", "If the disk is busy although little data moves, check its health in Settings, Access, Deep scan.")
 	case cpuHot || cardHot:
 		full = "heat"
-		result.State, result.Title = Slow, "Hamulcem jest temperatura"
-		result.Meaning = "Sprzęt jest na granicy temperatury, a wtedy zwykle sam zwalnia."
-		result.Steps = append(result.Steps, "Sprawdź wentylatory i kurz.", "Porównaj temperatury w System, Sensors z dniem, gdy było dobrze.")
+		result.State, result.Title = Slow, "Temperature is the bottleneck"
+		result.Meaning = "The hardware is at its temperature limit, where it usually slows itself down."
+		result.Steps = append(result.Steps, "Check the fans and dust.", "Compare the temperatures in System, Sensors with a day when it was fine.")
 	case cpu.Full:
 		full = "cpu"
-		result.State, result.Title = Slow, "Hamulcem jest CPU"
-		result.Meaning = "CPU jest zajęty prawie w całości, więc programy czekają na swoją kolej."
-		result.Steps = append(result.Steps, "Jeśli program z listy robi coś, o co prosisz, np. renderuje, to normalne.", "Jeśli nie, zamknij go i zobacz, czy pomogło.")
+		result.State, result.Title = Slow, "The CPU is the bottleneck"
+		result.Meaning = "The CPU is almost fully busy, so programs wait for their turn."
+		result.Steps = append(result.Steps, "If a program on the list is doing something you asked for, such as rendering, this is normal.", "If not, close it and see whether that helped.")
 	case late:
 		full = "lag"
-		result.State, result.Title = Slow, "System się zacina, choć nic nie jest zajęte"
-		result.Meaning = "Blackbox nie dostawał swojego czasu, mimo że CPU, RAM i dysk mają zapas. Tak wygląda czekanie na sterownik, dysk albo sieć."
-		result.Causes = append(result.Causes, Cause{"Sterownik albo urządzenie USB", Possible, "Blokuje system, a nie widać go w zużyciu programów."}, Cause{"Dysk, który chwilami nie odpowiada", Possible, "Wtedy w Event Logu zwykle są wpisy o dysku."})
-		result.Steps = append(result.Steps, "Zajrzyj do System, Event Log i poszukaj wpisów o dysku albo sterownikach z tej samej minuty.", "Odłącz na próbę urządzenia USB, bez których się obejdziesz.")
+		result.State, result.Title = Slow, "The system stutters although nothing is busy"
+		result.Meaning = "Blackbox wasn't getting its time although the CPU, RAM and disk have room to spare. This is what waiting for a driver, disk or network looks like."
+		result.Causes = append(result.Causes, Cause{"A driver or USB device", Possible, "It blocks the system but doesn't show up in program usage."}, Cause{"A disk that sometimes doesn't respond", Possible, "The Event Log usually has disk entries then."})
+		result.Steps = append(result.Steps, "Go to System, Event Log and look for disk or driver entries from the same minute.", "Try unplugging USB devices you can do without.")
 	case load.GPU >= fullGPU:
 		full = "gpu"
-		result.State, result.Title = Busy, "GPU pracuje na pełnych obrotach"
-		result.Meaning = "W grze to normalne: karta daje tyle klatek, ile potrafi. Reszta komputera ma zapas."
-		result.Steps = append(result.Steps, "Jeśli klatek jest za mało, zmniejsz ustawienia grafiki albo rozdzielczość.")
+		result.State, result.Title = Busy, "The GPU is working flat out"
+		result.Meaning = "In a game this is normal: the card delivers as many frames as it can. The rest of the computer has room to spare."
+		result.Steps = append(result.Steps, "If there aren't enough frames, lower the graphics settings or resolution.")
 	default:
-		result.State, result.Title = Fine, "Teraz nic nie hamuje komputera"
-		result.Meaning = "CPU, RAM, dysk i system mają zapas w ostatnich 2 minutach."
+		result.State, result.Title = Fine, "Nothing is holding the computer back right now"
+		result.Meaning = "The CPU, RAM, disk and system had room to spare in the last 2 minutes."
 		load.single(&result, threads)
-		result.Steps = append(result.Steps, "Zrób to, przy czym muli, i sprawdź ponownie w trakcie.", "Jeśli muli tylko jedna strona albo gra online, powodem może być sieć albo serwer.")
+		result.Steps = append(result.Steps, "Do whatever feels slow and check again while it's happening.", "If only one website or online game is slow, the network or the server may be the reason.")
 	}
 	if space.Full {
-		result.Causes = append(result.Causes, Cause{"Mało miejsca na dysku systemowym", Possible, "System potrzebuje zapasu na pliki tymczasowe, aktualizacje i pamięć wirtualną."})
-		result.Steps = append(result.Steps, "Zwolnij miejsce w Optimize, Storage.")
+		result.Causes = append(result.Causes, Cause{"Low space on the system disk", Possible, "The system needs spare room for temporary files, updates and virtual memory."})
+		result.Steps = append(result.Steps, "Free up space in Optimize, Storage.")
 	}
 	if full != "" && full != "gpu" {
 		load.blame(&result, usual, by, uses)
 	}
-	result.Unknown = "Pomiar pokazuje, co jest zajęte i kto używa tego najwięcej. Nie mówi, czy program robi coś potrzebnego."
+	result.Unknown = "The measurement shows what is busy and who uses it the most. It doesn't say whether the program is doing something useful."
 	return result
 }
 
@@ -176,8 +176,8 @@ func (load Load) Explain(usual Usual, readings []sensors.Reading, free float64, 
 func (load Load) single(result *Slowdown, threads int) {
 	for _, proc := range load.Procs {
 		if one := 1000 / max(threads, 1); proc.Name == load.Front && threads >= 4 && int(proc.CPU) >= one*85/100 && int(proc.CPU) <= one*130/100 {
-			result.Causes = append(result.Causes, Cause{"Program " + plain(proc.Name) + " używa jednego wątku CPU do pełna", Possible,
-				fmt.Sprintf("Zużywa %s, a jeden z %d wątków to właśnie %s. Taki program nie przyspieszy, choć reszta CPU jest wolna.", share(int(proc.CPU)), threads, share(one))})
+			result.Causes = append(result.Causes, Cause{plain(proc.Name) + " uses one CPU thread to the full", Possible,
+				fmt.Sprintf("It uses %s, and one of %d threads is exactly %s. A program like this won't speed up, although the rest of the CPU is free.", share(int(proc.CPU)), threads, share(one))})
 		}
 	}
 }
@@ -193,15 +193,15 @@ func (load Load) blame(result *Slowdown, usual Usual, by func(record.Proc) uint3
 		if before, known := usual.Procs[proc.Name]; known {
 			culprit.Usual = uses(before)
 			if len(result.Causes) == 0 && by(proc) >= unusual*max(by(before), 1) && by(proc) >= 100 {
-				result.Causes = append(result.Causes, Cause{"Program " + plain(proc.Name) + " używa dużo więcej niż zwykle", Strong,
-					"Teraz " + uses(proc) + ", a średnio w tym tygodniu " + uses(before) + "."})
+				result.Causes = append(result.Causes, Cause{plain(proc.Name) + " uses much more than usual", Strong,
+					"Now " + uses(proc) + ", against an average of " + uses(before) + " this week."})
 			}
 		} else if usual.Known && len(result.Causes) == 0 {
-			result.Causes = append(result.Causes, Cause{"Program " + plain(proc.Name), Possible, "Używa tego najwięcej, a w tym tygodniu nie wyróżniał się ani razu."})
+			result.Causes = append(result.Causes, Cause{"Program " + plain(proc.Name), Possible, "It uses the most, and it hadn't stood out once this week."})
 		}
 		result.Culprits = append(result.Culprits, culprit)
 	}
 	if len(result.Causes) == 0 && len(result.Culprits) > 0 {
-		result.Causes = append(result.Causes, Cause{"Program " + plain(result.Culprits[0].Name), Possible, "Używa tego teraz najwięcej, ale to dla niego typowe."})
+		result.Causes = append(result.Causes, Cause{"Program " + plain(result.Culprits[0].Name), Possible, "It uses the most right now, but that's typical for it."})
 	}
 }

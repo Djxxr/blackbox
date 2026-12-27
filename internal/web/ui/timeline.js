@@ -13,10 +13,10 @@ const NEARBY_AFTER = 10 * 60_000;
 const MOST_NEARBY = 12;
 const MOST_PROGRAMS = 12;
 const WHAT = {
-  cpu: "CPU na 100% przez",
-  memory: "RAM prawie pełny przez",
-  disk: "dysk na 100% przez",
-  lag: "freeze przez",
+  cpu: "CPU at 100% for",
+  memory: "RAM almost full for",
+  disk: "disk at 100% for",
+  lag: "freeze for",
 };
 
 const tape = new Tape(element("tape"), { onPick: pick, onView: view });
@@ -99,12 +99,12 @@ function describe(data) {
   steps.hidden = !troubles.length;
   element("older").disabled = chosen === 0;
   element("newer").disabled = chosen === -1 || chosen === troubles.length - 1;
-  element("position").textContent = chosen < 0 ? `${troubles.length} razem` : `${chosen + 1} z ${troubles.length}`;
+  element("position").textContent = chosen < 0 ? `${troubles.length} in total` : `${chosen + 1} of ${troubles.length}`;
   const finding = element("finding");
   const trouble = chosen >= 0 ? troubles[chosen] : worst();
   if (trouble) finding.textContent = sentence(trouble);
-  else if (!data.buckets.some(Boolean)) finding.textContent = "Z tego czasu nie ma nagrania";
-  else finding.textContent = "W tym czasie wszystko działało";
+  else if (!data.buckets.some(Boolean)) finding.textContent = "There is no recording from this time";
+  else finding.textContent = "Everything worked during this time";
 }
 
 /** Najgorszy kłopot: najpierw nagłe wyłączenia i sprzęt, potem najdłuższe zamulenie, na końcu awarie programów. */
@@ -118,7 +118,7 @@ function sentence({ time, episode, mark }) {
   if (mark) return `${when(time)}: ${mark.title}`;
   const [name] = program(episode.culprit);
   const length = duration(episode.to - episode.from);
-  const who = episode.culprit ? `. Najwięcej używał wtedy ${name}` : "";
+  const who = episode.culprit ? `. ${name} used it the most` : "";
   return `${when(time)} ${WHAT[episode.reason]} ${length}${who}`;
 }
 
@@ -139,7 +139,7 @@ function pick(from, to) {
 
 function readNow() {
   const now = Date.now();
-  read(now - AROUND, now, "Teraz");
+  read(now - AROUND, now, "Now");
 }
 
 async function read(from, to, title) {
@@ -147,8 +147,8 @@ async function read(from, to, title) {
   const moment = await ask("moment", single
     ? { from: Math.round(from - AROUND), to: Math.round(to + AROUND) }
     : { from: Math.round(from), to: Math.round(to) });
-  const picked = title ?? (single ? when(from).replace(/\d+:\d+$/, exactClock(from)) : `${when(from)}, przez ${duration(to - from)}`);
-  const front = moment.front ? `, na ekranie ${program(moment.front)[0]}` : "";
+  const picked = title ?? (single ? when(from).replace(/\d+:\d+$/, exactClock(from)) : `${when(from)}, for ${duration(to - from)}`);
+  const front = moment.front ? `, ${program(moment.front)[0]} on screen` : "";
   const heat = moment.gpuTemp ? `, GPU ${moment.gpuTemp}°C` : "";
   element("moment").textContent = picked + front + heat;
   renderPrograms(moment);
@@ -159,7 +159,7 @@ function renderPrograms({ procs, samples }) {
   const body = document.querySelector("#programs tbody");
   if (!samples) {
     const row = make("tr");
-    const cell = make("td", "Blackbox wtedy nie nagrywał.", "dim");
+    const cell = make("td", "Blackbox wasn't recording then.", "dim");
     cell.colSpan = 4;
     row.append(cell);
     body.replaceChildren(row);
@@ -184,7 +184,7 @@ function renderNearby(from, to) {
     .slice(-MOST_NEARBY)
     .reverse();
   element("nearby").replaceChildren(
-    ...(near.length ? near.map((mark) => logEntry(mark)) : [make("li", "Nic w ciągu trzech godzin przed tą chwilą.", "dim")]),
+    ...(near.length ? near.map((mark) => logEntry(mark)) : [make("li", "Nothing in the three hours before this moment.", "dim")]),
   );
 }
 

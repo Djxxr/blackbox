@@ -49,7 +49,7 @@ func (s *Server) erase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !sure {
-		http.Error(w, "brak potwierdzenia", http.StatusBadRequest)
+		http.Error(w, "no confirmation", http.StatusBadRequest)
 		return
 	}
 	reply(w, true, s.box.Erase())
@@ -63,7 +63,7 @@ func (s *Server) open(w http.ResponseWriter, r *http.Request) {
 	}
 	path = filepath.Clean(path)
 	if path != filepath.Clean(s.desk.Directory) && !s.storage.Has(path) {
-		http.Error(w, "nieznany katalog", http.StatusForbidden)
+		http.Error(w, "unknown folder", http.StatusForbidden)
 		return
 	}
 	reply(w, true, s.desk.OpenPath(path))
@@ -117,7 +117,7 @@ func (s *Server) changeDriver(w http.ResponseWriter, r *http.Request) {
 		"site": s.desk.OpenDriverSite, "apps": s.desk.OpenApps,
 	}[action]
 	if !known {
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
 	err := do()

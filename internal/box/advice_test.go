@@ -50,7 +50,7 @@ func TestGamesAreGuessedFromRecordings(t *testing.T) {
 func TestOnlyUnusedHeavyStartupIsPointedOut(t *testing.T) {
 	items := []optimize.StartupItem{
 		{Name: "Launcher", Program: "Launcher.exe", Enabled: true}, {Name: "Discord", Program: "Discord.exe", Enabled: true},
-		{Name: "Mały", Program: "small.exe", Enabled: true}, {Name: "Wyłączony", Program: "off.exe"},
+		{Name: "Small", Program: "small.exe", Enabled: true}, {Name: "Off", Program: "off.exe"},
 	}
 	usage := []Usage{{Name: "launcher.exe", Mem: 400}, {Name: "Discord.exe", Mem: 500, Used: true}, {Name: "small.exe", Mem: 20}, {Name: "off.exe", Mem: 900}}
 	if names, memory := idle(items, usage); len(names) != 1 || names[0] != "Launcher" || memory != 400 {

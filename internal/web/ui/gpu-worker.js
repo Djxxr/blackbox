@@ -52,7 +52,7 @@ function program(gl, fragment) {
     gl.attachShader(result, shader);
   }
   gl.linkProgram(result);
-  if (!gl.getProgramParameter(result, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error("sterownik nie przyjął programu testowego");
+  if (!gl.getProgramParameter(result, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error("the driver rejected the test program");
   return result;
 }
 
@@ -84,7 +84,7 @@ async function start() {
   try {
     const canvas = new OffscreenCanvas(SMALL, SMALL);
     const gl = canvas.getContext("webgl2", { powerPreference: "high-performance", antialias: false });
-    if (!gl) throw new Error("przeglądarka nie daje dostępu do karty (WebGL 2)");
+    if (!gl) throw new Error("the browser gives no access to the graphics card (WebGL 2)");
     const names = gl.getExtension("WEBGL_debug_renderer_info");
     const full = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     state.software = /swiftshader|llvmpipe|basic render|software/i.test(full);
@@ -92,7 +92,7 @@ async function start() {
     state.card = (/^ANGLE \([^,]+, (.+?)(?: \(0x| Direct3D|, | \(|$)/.exec(full)?.[1] ?? full).slice(0, 80);
     const [work, fold] = [program(gl, WORK), program(gl, FOLD)];
     const [seed, frame, small] = [picture(gl, SIZE), picture(gl, SIZE), picture(gl, SMALL)];
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("karta nie obsługuje potrzebnego formatu");
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("the graphics card doesn't support the required format");
     const pass = (code, from, to, rounds) => {
       gl.useProgram(code);
       gl.bindTexture(gl.TEXTURE_2D, from.texture);

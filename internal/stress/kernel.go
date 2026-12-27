@@ -27,9 +27,9 @@ var kernels = []struct {
 	name string
 	run  func(scratch []byte) uint64
 }{
-	{"AVX i FMA", heavySquares},
-	{"liczby całkowite", mix},
-	{"SHA i pamięć podręczna", hash},
+	{"AVX and FMA", heavySquares},
+	{"integers", mix},
+	{"SHA and cache", hash},
 }
 
 func start() (state [lanes]float64, offsets [4]float64) {
@@ -101,7 +101,7 @@ func Check() error {
 	scratch := make([]byte, hashSize)
 	for _, kernel := range kernels {
 		if kernel.run(scratch) != kernel.run(scratch) {
-			return errors.New(kernel.name + ": dwa różne wyniki")
+			return errors.New(kernel.name + ": two different results")
 		}
 	}
 	return nil

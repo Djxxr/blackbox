@@ -63,7 +63,7 @@ func (n *native) read() []Reading {
 	var readings []Reading
 	if values, ok := n.clock.Read(); ok && n.base > 0 {
 		for _, percent := range values {
-			readings = append(readings, Reading{Clock, CPU, n.processor, "Średni zegar", percent / 100 * n.base})
+			readings = append(readings, Reading{Clock, CPU, n.processor, "Average clock", percent / 100 * n.base})
 			break
 		}
 	}
@@ -178,7 +178,7 @@ func readBattery(path string, index int) []Reading {
 	if !ask(batteryStatus, unsafe.Pointer(&moment), unsafe.Sizeof(moment), unsafe.Pointer(&status), unsafe.Sizeof(status)) {
 		return nil
 	}
-	device := "Bateria"
+	device := "Battery"
 	if index > 0 {
 		device += " 2"
 	}
@@ -190,10 +190,10 @@ func readBattery(path string, index int) []Reading {
 		readings = append(readings, Reading{Level, Battery, device, Health, min(100*float64(facts.full)/float64(facts.design), 100)})
 	}
 	if status.voltage != unknownCapacity {
-		readings = append(readings, Reading{Voltage, Battery, device, "Napięcie", float64(status.voltage) / 1000})
+		readings = append(readings, Reading{Voltage, Battery, device, "Voltage", float64(status.voltage) / 1000})
 	}
 	if status.rate != unknownRate {
-		readings = append(readings, Reading{Power, Battery, device, "Pobór mocy", max(float64(status.rate), -float64(status.rate)) / 1000})
+		readings = append(readings, Reading{Power, Battery, device, "Power draw", max(float64(status.rate), -float64(status.rate)) / 1000})
 	}
 	return readings
 }

@@ -23,13 +23,13 @@ var kernelPatterns = []struct {
 	exact   Type
 	title   string
 }{
-	{regexp.MustCompile(`Out of memory: Killed process \d+ \((.+?)\)`), Crash, OutOfMemory, "Zabrakło RAM-u, system zamknął: "},
-	{regexp.MustCompile(`(NVRM: Xid.*)`), Hardware, GraphicsReset, "Błąd sterownika NVIDIA (Xid)"},
-	{regexp.MustCompile(`(amdgpu.*(?:ring .* timeout|GPU reset).*)`), Hardware, GraphicsReset, "Reset GPU AMD"},
+	{regexp.MustCompile(`Out of memory: Killed process \d+ \((.+?)\)`), Crash, OutOfMemory, "RAM ran out, the system closed: "},
+	{regexp.MustCompile(`(NVRM: Xid.*)`), Hardware, GraphicsReset, "NVIDIA driver error (Xid)"},
+	{regexp.MustCompile(`(amdgpu.*(?:ring .* timeout|GPU reset).*)`), Hardware, GraphicsReset, "AMD GPU reset"},
 	{regexp.MustCompile(`(i915.*GPU HANG.*)`), Hardware, GraphicsReset, "GPU hang Intel"},
-	{regexp.MustCompile(`(I/O error, dev \w+)`), Hardware, DiskErrors, "Błąd I/O dysku"},
-	{regexp.MustCompile(`((?:EXT4-fs|BTRFS|XFS).*error.*)`), Hardware, FilesDamaged, "Uszkodzony system plików"},
-	{regexp.MustCompile(`(mce: .*Hardware Error.*)`), Hardware, HardwareError, "Błąd sprzętu (MCE)"},
+	{regexp.MustCompile(`(I/O error, dev \w+)`), Hardware, DiskErrors, "Disk I/O error"},
+	{regexp.MustCompile(`((?:EXT4-fs|BTRFS|XFS).*error.*)`), Hardware, FilesDamaged, "Damaged file system"},
+	{regexp.MustCompile(`(mce: .*Hardware Error.*)`), Hardware, HardwareError, "Hardware error (MCE)"},
 }
 
 func collect(from time.Time) ([]Event, error) {
@@ -56,7 +56,7 @@ func collect(from time.Time) ([]Event, error) {
 		}
 		json.Unmarshal(output, &boots)
 		for _, boot := range boots {
-			found = append(found, Event{Time: time.UnixMicro(boot.First), Kind: Boot, Type: Started, Title: "Komputer włączony", Source: "journald"})
+			found = append(found, Event{Time: time.UnixMicro(boot.First), Kind: Boot, Type: Started, Title: "Computer turned on", Source: "journald"})
 		}
 	}
 	found = append(found, packages("/var/log/pacman.log", parsePacman)...)
@@ -109,7 +109,7 @@ func parseKernel(output []byte) []Event {
 			}
 			event := Event{
 				Time: line.time(), Kind: known.kind, Type: known.exact, Title: known.title, Detail: match[1],
-				Source: "jądro systemu", Raw: line.fields("MESSAGE"),
+				Source: "system kernel", Raw: line.fields("MESSAGE"),
 			}
 			if strings.HasSuffix(known.title, ": ") {
 				event.Title, event.Detail, event.Program = known.title+match[1], "", match[1]
@@ -140,8 +140,8 @@ var (
 	pacmanPattern = regexp.MustCompile(`^\[(.+?)\] \[ALPM\] (installed|upgraded|downgraded|removed) (\S+) \((.+)\)$`)
 	dpkgPattern   = regexp.MustCompile(`^(\S+ \S+) (install|upgrade|remove) ([^: ]+)\S* (\S+) (\S+)$`)
 	verbs         = map[string]string{
-		"installed": "Zainstalowany", "upgraded": "Zaktualizowany", "downgraded": "Cofnięty", "removed": "Usunięty",
-		"install": "Zainstalowany", "upgrade": "Zaktualizowany", "remove": "Usunięty",
+		"installed": "Installed", "upgraded": "Updated", "downgraded": "Rolled back", "removed": "Removed",
+		"install": "Installed", "upgrade": "Updated", "remove": "Removed",
 	}
 )
 

@@ -94,7 +94,7 @@ func (m *Manager) apply(changes []Change) error {
 		now, ok := value(change.ID)
 		if !ok || now == before[change.ID] {
 			if ok && now != change.Value && failure == nil {
-				failure = errors.New("Windows nie przyjął zmiany: " + m.item(change.ID).Title)
+				failure = errors.New("Windows didn't accept the change: " + m.item(change.ID).Title)
 			}
 			continue
 		}
@@ -132,7 +132,7 @@ func (m *Manager) Undo(ids []string) error {
 		changes = append(changes, Change{record.Item, record.Before})
 	}
 	if len(changes) == 0 {
-		return errors.New("tej zmiany nie ma już na liście")
+		return errors.New("this change is no longer on the list")
 	}
 	size := len(m.history)
 	err := m.apply(changes)
@@ -173,5 +173,5 @@ func (i Item) label(value string) string {
 			return option.Label
 		}
 	}
-	return "inna wartość"
+	return "other value"
 }

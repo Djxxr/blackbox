@@ -17,7 +17,7 @@ func removable(string) bool { return false }
 
 var trusted bool
 
-var errElevate = errors.New("ten pakiet trzeba zainstalować na zwykłym koncie")
+var errElevate = errors.New("this package has to be installed on a standard account")
 
 // managers wybiera menedżera dystrybucji i Flatpaka, jeśli też tu jest.
 func managers() []manager {
@@ -291,7 +291,7 @@ func (flatpak) installed(ctx context.Context) ([]App, error) {
 		for i := range apps {
 			if apps[i].ID == strings.TrimSpace(id) {
 				if apps[i].Available = strings.TrimSpace(version); apps[i].Available == "" || apps[i].Available == apps[i].Version {
-					apps[i].Available = "nowsze wydanie"
+					apps[i].Available = "newer release"
 				}
 			}
 		}

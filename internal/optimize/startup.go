@@ -19,7 +19,7 @@ type StartupItem struct {
 	Locked bool `json:"locked"`
 }
 
-var ErrUnknown = errors.New("tego wpisu nie ma już w autostarcie")
+var ErrUnknown = errors.New("this entry is no longer in autostart")
 
 func Startup() []StartupItem {
 	items := startup()
@@ -34,7 +34,7 @@ func SetStartup(id string, on bool) error {
 			continue
 		}
 		if item.Locked {
-			return errors.New("ten wpis może zmienić tylko administrator")
+			return errors.New("only an administrator can change this entry")
 		}
 		return setStartup(item, on)
 	}

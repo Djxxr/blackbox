@@ -27,54 +27,54 @@ func jobs() []Job {
 	drive := filepath.VolumeName(directory(getWindowsDirectory))
 	tool := func(name string) string { return filepath.Join(system, name) }
 	return []Job{
-		{ID: "disk", Kind: Check, Title: "Sprawdź system plików", Took: "od minuty do kilkunastu", Tool: "chkdsk " + drive + " /scan",
-			Note:    "Szuka błędów na dysku " + drive + " bez restartu. Drobne naprawia od razu, a przy większych powie, że potrzebny jest restart.",
+		{ID: "disk", Kind: Check, Title: "Check the file system", Took: "from a minute to a quarter of an hour", Tool: "chkdsk " + drive + " /scan",
+			Note:    "Looks for errors on disk " + drive + " without a restart. It fixes small ones right away and tells you when larger ones need a restart.",
 			program: tool("chkdsk.exe"), arguments: []string{drive, "/scan"},
 			verdict: func(code int, _ string) string {
 				switch code {
 				case 0:
-					return "System plików jest w porządku."
+					return "The file system is fine."
 				case 1:
-					return "Były błędy i zostały naprawione."
+					return "There were errors and they have been fixed."
 				}
-				return "chkdsk znalazł coś, czego nie naprawi bez restartu. Szczegóły są niżej."
+				return "chkdsk found something it can't fix without a restart. Details are below."
 			}},
-		{ID: "files", Kind: Check, Title: "Sprawdź pliki Windowsa", Took: "od 3 do 15 minut", Tool: "sfc /verifyonly",
-			Note:    "Porównuje pliki systemu z oryginałami. Niczego nie zmienia. Dobry pierwszy krok po Blue Screen.",
+		{ID: "files", Kind: Check, Title: "Check Windows files", Took: "3 to 15 minutes", Tool: "sfc /verifyonly",
+			Note:    "Compares system files with the originals. It changes nothing. A good first step after a Blue Screen.",
 			program: tool("sfc.exe"), arguments: []string{"/verifyonly"}, verdict: integrity},
-		{ID: "image", Kind: Check, Title: "Sprawdź zapas plików Windowsa", Took: "od 2 do 10 minut", Tool: "DISM /ScanHealth",
-			Note:    "Z tego zapasu sfc bierze zdrowe pliki do naprawy. Niczego nie zmienia.",
+		{ID: "image", Kind: Check, Title: "Check the Windows component store", Took: "2 to 10 minutes", Tool: "DISM /ScanHealth",
+			Note:    "sfc takes healthy files for repairs from this store. It changes nothing.",
 			program: tool("Dism.exe"), arguments: []string{"/Online", "/English", "/Cleanup-Image", "/ScanHealth"},
 			verdict: func(_ int, text string) string {
 				switch {
 				case strings.Contains(text, "No component store corruption detected"):
-					return "Zapas jest cały."
+					return "The store is intact."
 				case strings.Contains(text, "component store is repairable"):
-					return "Zapas jest uszkodzony, ale da się go naprawić. Użyj naprawy poniżej."
+					return "The store is damaged but can be repaired. Use the repair below."
 				}
 				return ""
 			}},
-		{ID: "image-repair", Kind: Repair, Title: "Napraw zapas plików Windowsa", Took: "od 5 do 30 minut", Tool: "DISM /RestoreHealth",
-			Note:    "Pobiera brakujące pliki z Windows Update. Zrób to przed sfc, jeśli sprawdzenie coś znalazło.",
+		{ID: "image-repair", Kind: Repair, Title: "Repair the Windows component store", Took: "5 to 30 minutes", Tool: "DISM /RestoreHealth",
+			Note:    "Downloads missing files from Windows Update. Do this before sfc if the check found something.",
 			program: tool("Dism.exe"), arguments: []string{"/Online", "/English", "/Cleanup-Image", "/RestoreHealth"},
 			verdict: func(code int, text string) string {
 				if code == 0 && strings.Contains(text, "completed successfully") {
-					return "Zapas jest cały."
+					return "The store is intact."
 				}
-				return "Naprawa się nie udała. Szczegóły są niżej."
+				return "The repair failed. Details are below."
 			}},
-		{ID: "files-repair", Kind: Repair, Title: "Napraw pliki Windowsa", Took: "od 5 do 20 minut", Tool: "sfc /scannow",
-			Note:    "Uszkodzone pliki systemu podmienia na oryginalne. Twoich plików nie dotyka.",
+		{ID: "files-repair", Kind: Repair, Title: "Repair Windows files", Took: "5 to 20 minutes", Tool: "sfc /scannow",
+			Note:    "Replaces damaged system files with the originals. It doesn't touch your files.",
 			program: tool("sfc.exe"), arguments: []string{"/scannow"}, verdict: integrity},
-		{ID: "trim", Kind: Tidy, Title: "Zoptymalizuj dysk systemowy", Took: "zwykle poniżej minuty na SSD", Tool: "defrag " + drive + " /O",
-			Note:    "Na SSD robi TRIM, a na HDD defragmentację. Windows zwykle robi to sam raz w tygodniu.",
-			program: tool("defrag.exe"), arguments: []string{drive, "/O"}, verdict: plain("Gotowe.", "Windows nie dokończył optymalizacji. Szczegóły są niżej.")},
-		{ID: "components", Kind: Tidy, Title: "Usuń stare wersje aktualizacji", Took: "od kilku do 30 minut", Tool: "DISM /StartComponentCleanup",
-			Note:    "Zmniejsza folder WinSxS w bezpieczny sposób. Zwykle odzyskuje od kilkuset MB do paru GB. Starszych aktualizacji nie da się potem odinstalować.",
-			program: tool("Dism.exe"), arguments: []string{"/Online", "/English", "/Cleanup-Image", "/StartComponentCleanup"}, verdict: plain("Gotowe.", "Sprzątanie się nie udało. Szczegóły są niżej.")},
-		{ID: "dns", Kind: Tidy, Title: "Wyczyść pamięć DNS", Took: "chwilę", Tool: "ipconfig /flushdns",
-			Note:    "Pomaga, gdy jedna strona nie działa, a na telefonie w tej samej sieci działa. Internetu nie przyspiesza.",
-			program: tool("ipconfig.exe"), arguments: []string{"/flushdns"}, verdict: plain("Pamięć DNS jest pusta.", "Nie udało się. Szczegóły są niżej.")},
+		{ID: "trim", Kind: Tidy, Title: "Optimize the system disk", Took: "usually under a minute on an SSD", Tool: "defrag " + drive + " /O",
+			Note:    "Runs TRIM on an SSD and defragmentation on an HDD. Windows usually does this by itself once a week.",
+			program: tool("defrag.exe"), arguments: []string{drive, "/O"}, verdict: plain("Done.", "Windows didn't finish the optimization. Details are below.")},
+		{ID: "components", Kind: Tidy, Title: "Remove old update versions", Took: "a few to 30 minutes", Tool: "DISM /StartComponentCleanup",
+			Note:    "Shrinks the WinSxS folder in a safe way. It usually frees a few hundred MB to a few GB. Older updates can't be uninstalled afterwards.",
+			program: tool("Dism.exe"), arguments: []string{"/Online", "/English", "/Cleanup-Image", "/StartComponentCleanup"}, verdict: plain("Done.", "The cleanup failed. Details are below.")},
+		{ID: "dns", Kind: Tidy, Title: "Clear the DNS cache", Took: "a moment", Tool: "ipconfig /flushdns",
+			Note:    "Helps when one website doesn't work here but works on a phone on the same network. It doesn't speed up the internet.",
+			program: tool("ipconfig.exe"), arguments: []string{"/flushdns"}, verdict: plain("The DNS cache is empty.", "It failed. Details are below.")},
 	}
 }
 
@@ -84,7 +84,7 @@ var clean = regexp.MustCompile(`(?i)did not find any integrity violations|nie zn
 // więc przy każdym innym wyniku okno pokazuje po prostu to, co napisał.
 func integrity(_ int, text string) string {
 	if clean.MatchString(text) {
-		return "Pliki Windowsa są całe."
+		return "Windows files are intact."
 	}
 	return ""
 }

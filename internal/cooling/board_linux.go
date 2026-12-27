@@ -71,7 +71,7 @@ func openSysfs(root string, reader func() []sensors.Reading) (*sysfs, error) {
 		}
 	}
 	if len(s.channels) == 0 {
-		return nil, errors.New("jądro nie pokazuje tu żadnego wentylatora do sterowania. Często pomaga moduł nct6775 albo it87")
+		return nil, errors.New("the kernel shows no controllable fan here. The nct6775 or it87 module often helps")
 	}
 	return s, nil
 }
@@ -95,7 +95,7 @@ func (s *sysfs) Channels() []Channel { return s.channels }
 func (s *sysfs) file(id, suffix string) (string, error) {
 	name, pwm, _ := strings.Cut(id, ":")
 	if _, known := s.origin[id]; !known {
-		return "", errors.New("nieznane złącze")
+		return "", errors.New("unknown header")
 	}
 	return s.chips[name] + "/" + pwm + suffix, nil
 }
@@ -106,7 +106,7 @@ func (s *sysfs) Read() (Now, error) {
 		path, _ := s.file(id, "")
 		value, err := strconv.ParseFloat(content(path), 64)
 		if err != nil {
-			return now, fmt.Errorf("%s nie odpowiada", id)
+			return now, fmt.Errorf("%s isn't responding", id)
 		}
 		if content(path+"_enable") == "1" {
 			now.Duty[id] = value * 100 / 255
@@ -125,7 +125,7 @@ func (s *sysfs) Set(id string, percent float64) error {
 		return err
 	}
 	if !(percent >= 0 && percent <= 100) {
-		return errors.New("zła prędkość")
+		return errors.New("invalid speed")
 	}
 	value := strconv.Itoa(int(percent*255/100 + 0.5))
 	if content(path+"_enable") != "1" {
@@ -150,12 +150,12 @@ func restoreSysfs(root string, origin map[string][2]string) error {
 	for id, state := range origin {
 		name, pwm, _ := strings.Cut(id, ":")
 		if !driven.MatchString(name) || !pwmFile.MatchString(pwm) {
-			errs = append(errs, errors.New("zły zapis stanu"))
+			errs = append(errs, errors.New("invalid state file"))
 			continue
 		}
 		at := slices.IndexFunc(chips, func(chip string) bool { return content(chip+"/name") == name })
 		if at < 0 {
-			errs = append(errs, fmt.Errorf("układ %s zniknął", name))
+			errs = append(errs, fmt.Errorf("chip %s has disappeared", name))
 			continue
 		}
 		path := chips[at] + "/" + pwm

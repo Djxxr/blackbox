@@ -59,7 +59,7 @@ type instance struct {
 func main() {
 	shell.Harden()
 	setup.Icon = icon
-	language.Use("auto") // do czasu wczytania ustawień
+	language.Use("en") // until the settings are read
 	arguments := os.Args[1:]
 	command := ""
 	if len(arguments) > 0 {
@@ -165,7 +165,7 @@ func open(directory string) error {
 				break
 			}
 			if time.Now().After(deadline) {
-				return fmt.Errorf("Blackbox nie wystartował, szczegóły są w %s", filepath.Join(directory, logFile))
+				return fmt.Errorf("Blackbox didn't start, details are in %s", filepath.Join(directory, logFile))
 			}
 		}
 	}
@@ -179,13 +179,13 @@ func open(directory string) error {
 // record nagrywa w tle do zakończenia programu.
 func record(directory string) error {
 	if _, err := connect(directory); err == nil {
-		return errors.New("Blackbox już działa")
+		return errors.New("Blackbox is already running")
 	}
 	adopt(directory)
 	defer writeLogTo(filepath.Join(directory, logFile))()
 	choices, err := settings.Open(directory)
 	if err != nil {
-		log.Printf("Ustawienia wracają do domyślnych: %v", err)
+		log.Printf("Settings go back to defaults: %v", err)
 	}
 	opened, err := box.Open(directory, choices)
 	if err != nil {
@@ -194,14 +194,14 @@ func record(directory string) error {
 	}
 	tuning, err := tune.Open(directory, shell.Elevate)
 	if err != nil {
-		log.Printf("Historia zmian zaczyna się od nowa: %v", err)
+		log.Printf("The change history starts over: %v", err)
 	}
 	opened.Boost, err = boost.Open(directory, boost.System{
 		Plan: tune.ActivePlan, SetPlan: tune.SetPlan, Fast: tune.FastPlan(),
 		Quiet: process.Quiet, Normal: process.Normal, Protected: process.Protected,
 	})
 	if err != nil {
-		log.Printf("Game boost zaczyna od nowa: %v", err)
+		log.Printf("Game boost starts over: %v", err)
 	}
 	opened.Stress, err = stress.Open(directory, stress.System{
 		Launch: work, Memory: stress.Memory, Booted: stress.Booted, Hurry: opened.Hurry, Hardware: opened.HardwareErrors, Finished: opened.Tested,
@@ -211,7 +211,7 @@ func record(directory string) error {
 		},
 	})
 	if err != nil {
-		log.Printf("Wyniki testów stabilności zaczynają się od nowa: %v", err)
+		log.Printf("Stability test results start over: %v", err)
 	}
 	opened.Cooling = &cooling.Follower{}
 	var server *web.Server
@@ -233,7 +233,7 @@ func record(directory string) error {
 		case <-time.After(3 * time.Second): // trwający spis nie może zatrzymać zamykania systemu
 		}
 		os.Remove(path)
-		log.Print("Koniec nagrywania")
+		log.Print("Recording ended")
 		os.Exit(0)
 	})
 	server, err = web.Listen(opened, web.Desk{
@@ -253,7 +253,7 @@ func record(directory string) error {
 		log.Print(err)
 		return err
 	}
-	log.Print("Początek nagrywania, wersja ", version)
+	log.Print("Recording started, version ", version)
 	go func() { log.Print(server.Serve()) }()
 	go server.Resume()
 	go server.FollowUpdates(stop)
@@ -278,7 +278,7 @@ func work(kind string, megabytes, seconds int) *exec.Cmd {
 // deepScan czyta źródła wymagające administratora i oddaje je działającemu Blackboxowi.
 func deepScan(arguments []string) error {
 	if len(arguments) != 3 {
-		return errors.New("tę komendę uruchamia sam Blackbox")
+		return errors.New("Blackbox runs this command by itself")
 	}
 	port, err := strconv.Atoi(arguments[0])
 	if err != nil {
@@ -290,7 +290,7 @@ func deepScan(arguments []string) error {
 // maintenance wykonuje jedno zadanie z zamkniętej listy.
 func maintenance(arguments []string) error {
 	if len(arguments) != 3 {
-		return errors.New("tę komendę uruchamia sam Blackbox")
+		return errors.New("Blackbox runs this command by itself")
 	}
 	port, err := strconv.Atoi(arguments[0])
 	if err != nil {
@@ -302,7 +302,7 @@ func maintenance(arguments []string) error {
 // traceFreeze słucha zdarzeń jądra przez parę minut.
 func traceFreeze(arguments []string) error {
 	if len(arguments) != 3 {
-		return errors.New("tę komendę uruchamia sam Blackbox")
+		return errors.New("Blackbox runs this command by itself")
 	}
 	port, err := strconv.Atoi(arguments[0])
 	if err != nil {
@@ -318,7 +318,7 @@ func traceFreeze(arguments []string) error {
 // appsAsAdmin instaluje albo usuwa wybrane programy za jedną zgodą.
 func appsAsAdmin(arguments []string) error {
 	if len(arguments) < 4 {
-		return errors.New("tę komendę uruchamia sam Blackbox")
+		return errors.New("Blackbox runs this command by itself")
 	}
 	port, err := strconv.Atoi(arguments[0])
 	if err != nil {
@@ -367,7 +367,7 @@ func (i instance) stop(card string) error {
 			return nil
 		}
 	}
-	return errors.New("działająca wersja nie chce się zamknąć")
+	return errors.New("the running version won't close")
 }
 
 func windowAddress(port int, ticket string) string {
@@ -401,7 +401,7 @@ func (i instance) call(action string, answer any) error {
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("Blackbox odpowiedział: %s", response.Status)
+		return fmt.Errorf("Blackbox responded: %s", response.Status)
 	}
 	if answer == nil {
 		return nil

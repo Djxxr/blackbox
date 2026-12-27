@@ -119,7 +119,7 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 			break
 		}
 		// Uszkodzony spis nie może zablokować startu ani udawać, że wszystko zniknęło.
-		log.Printf("Pomijam uszkodzony spis z %s: %v", newest, err)
+		log.Printf("Skipping a damaged snapshot from %s: %v", newest, err)
 		box.times = box.times[:len(box.times)-1]
 	}
 	content, err := os.ReadFile(filepath.Join(directory, eventsFile))
@@ -127,7 +127,7 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 		err = json.Unmarshal(content, &box.events)
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		log.Printf("Czytam zdarzenia od nowa: %v", err)
+		log.Printf("Reading events from scratch: %v", err)
 	}
 	if content, err := os.ReadFile(filepath.Join(directory, deepFile)); err == nil {
 		var report deep.Report
@@ -173,7 +173,7 @@ func (b *Box) Record(stop <-chan struct{}) {
 		repeat(stop, inventoryEvery, func() {
 			if b.settings.Get().Inventory {
 				if err := b.TakeInventory(); err != nil {
-					log.Printf("Spis: %v", err)
+					log.Printf("Snapshot: %v", err)
 				}
 			}
 			b.forget()
@@ -201,7 +201,7 @@ func (b *Box) measure(stop <-chan struct{}) {
 		// Ten sam błąd co dwie sekundy zapchałby dziennik, więc trafia tam raz.
 		if message := text(err); message != failed {
 			failed = message
-			log.Printf("Pomiar: %v", err)
+			log.Printf("Measurement: %v", err)
 		}
 		b.mutex.Lock()
 		b.selfCPU, b.selfMem = meter.Self()
@@ -297,7 +297,7 @@ func (b *Box) readEvents() {
 		err = replace(filepath.Join(b.directory, eventsFile), content)
 	}
 	if err != nil {
-		log.Printf("Zdarzenia: %v", err)
+		log.Printf("Events: %v", err)
 	}
 	b.mutex.Lock()
 	b.events = merged
@@ -308,14 +308,14 @@ func (b *Box) readEvents() {
 // forget usuwa stare nagrania. Najnowszy ze starych spisów zostaje, bo opisuje stan na początku historii.
 func (b *Box) forget() {
 	if err := b.samples.Forget(time.Now().AddDate(0, 0, -b.settings.Get().Keep)); err != nil {
-		log.Printf("Porządki: %v", err)
+		log.Printf("Cleanup: %v", err)
 	}
 	limit := time.Now().Add(-keepHistory)
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	for len(b.times) > 1 && b.times[1].Before(limit) {
 		if err := os.Remove(b.path(b.times[0])); err != nil {
-			log.Printf("Porządki: %v", err)
+			log.Printf("Cleanup: %v", err)
 			return
 		}
 		b.times = b.times[1:]
@@ -330,7 +330,7 @@ func (b *Box) Apply(before, after settings.Settings) {
 	if after.Inventory && !before.Inventory {
 		go func() {
 			if err := b.TakeInventory(); err != nil {
-				log.Printf("Spis: %v", err)
+				log.Printf("Snapshot: %v", err)
 			}
 		}()
 	}
@@ -417,7 +417,9 @@ func (b *Box) load(at time.Time) (inventory.Snapshot, error) {
 	if err != nil {
 		return snapshot, err
 	}
-	return snapshot, json.NewDecoder(unpacked).Decode(&snapshot)
+	err = json.NewDecoder(unpacked).Decode(&snapshot)
+	snapshot.Modern()
+	return snapshot, err
 }
 
 // replace podmienia plik w całości, więc przerwany zapis nie zostawia połowy treści.

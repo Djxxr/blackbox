@@ -39,7 +39,7 @@ func run(arguments []string) error {
 			return err
 		}
 		defer file.Close()
-		fmt.Printf("Klucz prywatny: %s\nKlucz publiczny, do budowania wydania: %s\n", path, base64.StdEncoding.EncodeToString(public))
+		fmt.Printf("Private key: %s\nPublic key, for building a release: %s\n", path, base64.StdEncoding.EncodeToString(public))
 		_, err = file.WriteString(base64.StdEncoding.EncodeToString(private))
 		return errors.Join(err, os.WriteFile(path+".pub", []byte(base64.StdEncoding.EncodeToString(public)), 0o644))
 	case len(arguments) == 7 && arguments[0] == "sign":
@@ -49,7 +49,7 @@ func run(arguments []string) error {
 		}
 		key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(text)))
 		if err != nil || len(key) != ed25519.PrivateKeySize {
-			return fmt.Errorf("to nie jest klucz prywatny")
+			return fmt.Errorf("this is not a private key")
 		}
 		release := update.Release{Version: arguments[2], Notes: []string{}, Files: map[string]update.File{}}
 		for i, system := range []string{"windows", "linux"} {
@@ -65,7 +65,7 @@ func run(arguments []string) error {
 			return err
 		}
 		if err := json.Unmarshal(news, &release); err != nil || release.Version != arguments[2] || len(release.Notes) == 0 {
-			return fmt.Errorf("%s: brak opisu wersji %s", arguments[6], arguments[2])
+			return fmt.Errorf("%s: no notes for version %s", arguments[6], arguments[2])
 		}
 		signed, err := update.Sign(release, key)
 		if err == nil {
@@ -73,5 +73,5 @@ func run(arguments []string) error {
 		}
 		return err
 	}
-	return fmt.Errorf("użycie: key KATALOG albo sign KLUCZ WERSJA ADRES WINDOWS LINUX OPIS.json")
+	return fmt.Errorf("usage: key FOLDER or sign KEY VERSION ADDRESS WINDOWS LINUX NEWS.json")
 }

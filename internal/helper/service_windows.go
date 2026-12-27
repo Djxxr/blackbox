@@ -73,7 +73,7 @@ func publish(version string, stop <-chan struct{}) error {
 	// Bez tego zły odczyt mógłby wywracać komputer przy każdym starcie.
 	if definition.Remembered(guardValue) != "" {
 		for ok := true; ok; ok = pause(readEvery) {
-			show("poprzednim razem komputer wyłączył się tuż po starcie odczytu, więc usługa czeka na Twoją decyzję", nil)
+			show("last time the computer turned off right after readings started, so the service is waiting for your decision", nil)
 		}
 		return nil
 	}
@@ -123,7 +123,7 @@ func publish(version string, stop <-chan struct{}) error {
 		shared.Chip = reader.Chip()
 		problem := ""
 		if len(readings) == 0 {
-			problem = "sterownik działa, ale ten procesor i płyta nie są jeszcze obsługiwane"
+			problem = "the driver works, but this processor and board aren't supported yet"
 		}
 		show(problem, readings)
 		if guarded && time.Since(began) > guardTime {
@@ -137,9 +137,9 @@ func publish(version string, stop <-chan struct{}) error {
 func explain(err error) string {
 	switch {
 	case errors.Is(err, syscall.ERROR_FILE_NOT_FOUND), errors.Is(err, syscall.ERROR_PATH_NOT_FOUND):
-		return "sterownik PawnIO nie działa. Zainstaluj go albo uruchom komputer ponownie"
+		return "the PawnIO driver isn't working. Install it or restart the computer"
 	case errors.Is(err, syscall.ERROR_ACCESS_DENIED):
-		return "Windows nie pozwolił użyć sterownika PawnIO"
+		return "Windows didn't allow the PawnIO driver to be used"
 	}
 	return err.Error()
 }
@@ -153,12 +153,12 @@ func openMemory() ([]byte, func(), error) {
 	handle, _, err := createMapping.Call(uintptr(syscall.InvalidHandle), uintptr(unsafe.Pointer(attributes)), pageReadWrite, 0, sensors.SharedSize,
 		uintptr(unsafe.Pointer(wide(sensors.SharedName))))
 	if handle == 0 {
-		return nil, nil, fmt.Errorf("pamięć współdzielona: %w", err)
+		return nil, nil, fmt.Errorf("shared memory: %w", err)
 	}
 	address, err := syscall.MapViewOfFile(syscall.Handle(handle), mapWrite, 0, 0, sensors.SharedSize)
 	if err != nil {
 		syscall.CloseHandle(syscall.Handle(handle))
-		return nil, nil, fmt.Errorf("pamięć współdzielona: %w", err)
+		return nil, nil, fmt.Errorf("shared memory: %w", err)
 	}
 	view := *(*unsafe.Pointer)(unsafe.Pointer(&address))
 	return unsafe.Slice((*byte)(view), sensors.SharedSize), func() {

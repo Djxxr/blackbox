@@ -48,9 +48,9 @@ var roots = []struct {
 	view   uint32
 	name   string
 }{
-	{winreg.Machine, winreg.View64, "komputer"},
-	{winreg.Machine, winreg.View32, "komputer, 32 bity"},
-	{winreg.User, winreg.View64, "użytkownik"},
+	{winreg.Machine, winreg.View64, "computer"},
+	{winreg.Machine, winreg.View32, "computer, 32-bit"},
+	{winreg.User, winreg.View64, "user"},
 }
 
 func programs() ([]Item, error) {
@@ -73,7 +73,7 @@ func programs() ([]Item, error) {
 		key.Close()
 	}
 	if len(items) == 0 {
-		return nil, fmt.Errorf("pusta lista programów")
+		return nil, fmt.Errorf("empty list of programs")
 	}
 	if store, err := winreg.Open(winreg.User, storePath, winreg.View64); err == nil {
 		defer store.Close()
@@ -81,7 +81,7 @@ func programs() ([]Item, error) {
 			// Nazwa_Wersja_Architektura_Zasób_Wydawca. Zasób mają tylko dodatki językowe i ikony.
 			if parts := strings.Split(full, "_"); len(parts) == 5 && parts[3] == "" {
 				items = append(items, Item{
-					Key: "sklep:" + parts[0] + ":" + parts[2], Name: parts[0], Value: parts[1], Note: "Microsoft Store",
+					Key: "store:" + parts[0] + ":" + parts[2], Name: parts[0], Value: parts[1], Note: "Microsoft Store",
 				})
 			}
 		}
@@ -103,7 +103,7 @@ func autostart() ([]Item, error) {
 			}
 			for name, command := range key.Values() {
 				if suffix == "" && disabled(root.handle, list, name) {
-					command = "wyłączony: " + command
+					command = "turned off: " + command
 				}
 				items = append(items, Item{Key: root.name + suffix + ":" + name, Name: name, Value: command, Note: root.name})
 			}
@@ -117,11 +117,11 @@ func autostart() ([]Item, error) {
 			if entry.Name() == "desktop.ini" {
 				continue
 			}
-			value := "włączony"
+			value := "on"
 			if disabled(root, "StartupFolder", entry.Name()) {
-				value = "wyłączony"
+				value = "off"
 			}
-			items = append(items, Item{Key: filepath.Join(directory, entry.Name()), Name: entry.Name(), Value: value, Note: "folder Autostart"})
+			items = append(items, Item{Key: filepath.Join(directory, entry.Name()), Name: entry.Name(), Value: value, Note: "Startup folder"})
 		}
 	}
 	return items, nil
@@ -139,7 +139,7 @@ func disabled(root syscall.Handle, list, name string) bool {
 }
 
 var (
-	startNames = map[uint32]string{0: "przy starcie systemu", 1: "przy starcie systemu", 2: "automatycznie", 3: "na żądanie", 4: "wyłączona"}
+	startNames = map[uint32]string{0: "at system start", 1: "at system start", 2: "automatically", 3: "on demand", 4: "turned off"}
 	// Usługi zakładane osobno dla każdego logowania mają losową końcówkę, np. CDPUserSvc_4f1a2.
 	perSession = regexp.MustCompile(`_[0-9a-f]{4,8}$`)
 )
@@ -163,7 +163,7 @@ func services(kernel bool) ([]Item, error) {
 			title = name
 		}
 		path := sub.Text("ImagePath")
-		items = append(items, Item{Key: "usluga:" + name, Name: title, Value: strings.TrimSpace(startNames[start] + ", " + path), Note: name})
+		items = append(items, Item{Key: "service:" + name, Name: title, Value: strings.TrimSpace(startNames[start] + ", " + path), Note: name})
 	})
 	return items, nil
 }
@@ -185,7 +185,7 @@ func drivers() ([]Item, error) {
 				return
 			}
 			items = append(items, Item{
-				Key: "urzadzenie:" + class + ":" + title, Name: title, Value: version, Note: device.Text("ProviderName"),
+				Key: "device:" + class + ":" + title, Name: title, Value: version, Note: device.Text("ProviderName"),
 			})
 		})
 	})
@@ -223,16 +223,16 @@ func parseTasks(output []byte) ([]Item, error) {
 		}
 		value := strings.Join(commands, "; ")
 		if value == "" {
-			value = "wbudowana czynność Windowsa"
+			value = "built-in Windows action"
 		}
 		if task.Enabled == "false" {
-			value = "wyłączone: " + value
+			value = "turned off: " + value
 		}
 		path := perSession.ReplaceAllString(string(match[1]), "")
 		items = append(items, Item{Key: path, Name: path[strings.LastIndex(path, `\`)+1:], Value: value, Note: path})
 	}
 	if len(items) == 0 {
-		return nil, fmt.Errorf("pusta lista zadań")
+		return nil, fmt.Errorf("empty list of tasks")
 	}
 	return items, nil
 }
@@ -248,13 +248,13 @@ func system() ([]Item, error) {
 	revision, _ := key.Number("UBR")
 	items := []Item{{
 		Key: "windows", Name: "Windows",
-		Value: fmt.Sprintf("%s, kompilacja %s.%d", key.Text("DisplayVersion"), key.Text("CurrentBuild"), revision),
+		Value: fmt.Sprintf("%s, build %s.%d", key.Text("DisplayVersion"), key.Text("CurrentBuild"), revision),
 	}}
 	if packages, err := winreg.Open(winreg.Machine, packagesPath, winreg.View64); err == nil {
 		defer packages.Close()
 		for _, name := range packages.Keys() {
 			if update := updatePattern.FindString(name); update != "" {
-				items = append(items, Item{Key: update, Name: "Aktualizacja " + update, Value: "zainstalowana"})
+				items = append(items, Item{Key: update, Name: "Update: " + update, Value: "installed"})
 			}
 		}
 	}
@@ -346,12 +346,12 @@ func settings() ([]Item, error) {
 	items := hosts(filepath.Join(os.Getenv("SystemRoot"), `System32\drivers\etc\hosts`))
 	if key, err := winreg.Open(winreg.Machine, tcpipPath, winreg.View64); err == nil {
 		key.Each(winreg.View64, func(_ string, card winreg.Key) {
-			servers, source := card.Text("NameServer"), "ustawiony ręcznie"
+			servers, source := card.Text("NameServer"), "set manually"
 			if servers == "" {
-				servers, source = card.Text("DhcpNameServer"), "od routera"
+				servers, source = card.Text("DhcpNameServer"), "from the router"
 			}
 			for _, server := range strings.FieldsFunc(servers, func(r rune) bool { return r == ',' || r == ' ' }) {
-				items = append(items, Item{Key: "dns:" + server, Name: "Serwer DNS " + server, Note: source})
+				items = append(items, Item{Key: "dns:" + server, Name: "DNS server " + server, Note: source})
 			}
 		})
 		key.Close()
@@ -360,8 +360,8 @@ func settings() ([]Item, error) {
 		root       syscall.Handle
 		path, name string
 	}{
-		{winreg.Machine, `SYSTEM\CurrentControlSet\Control\Session Manager\Environment`, "komputer"},
-		{winreg.User, `Environment`, "użytkownik"},
+		{winreg.Machine, `SYSTEM\CurrentControlSet\Control\Session Manager\Environment`, "computer"},
+		{winreg.User, `Environment`, "user"},
 	} {
 		if key, err := winreg.Open(place.root, place.path, winreg.View64); err == nil {
 			for _, directory := range strings.Split(key.Text("Path"), ";") {
@@ -380,7 +380,7 @@ func hardware() ([]Item, error) {
 	if key, err := winreg.Open(winreg.Machine, hardwarePath+`\BIOS`, winreg.View64); err == nil {
 		items = append(items,
 			Item{Key: "bios", Name: "BIOS", Value: strings.TrimSpace(key.Text("BIOSVersion") + " " + key.Text("BIOSReleaseDate"))},
-			Item{Key: "board", Name: "Płyta główna", Value: strings.TrimSpace(key.Text("BaseBoardManufacturer") + " " + key.Text("BaseBoardProduct"))})
+			Item{Key: "board", Name: "Motherboard", Value: strings.TrimSpace(key.Text("BaseBoardManufacturer") + " " + key.Text("BaseBoardProduct"))})
 		key.Close()
 	}
 	if key, err := winreg.Open(winreg.Machine, hardwarePath+`\CentralProcessor\0`, winreg.View64); err == nil {
@@ -395,7 +395,7 @@ func hardware() ([]Item, error) {
 	if key, err := winreg.Open(winreg.Machine, `SYSTEM\CurrentControlSet\Services\disk\Enum`, winreg.View64); err == nil {
 		for index, id := range key.Values() {
 			if parts := strings.Split(id, `\`); len(parts) > 1 { // SCSI\Disk&Ven_...&Prod_...\numer
-				items = append(items, Item{Key: "disk:" + parts[1], Name: "Dysk " + index, Value: diskName(parts[1])})
+				items = append(items, Item{Key: "disk:" + parts[1], Name: "Disk " + index, Value: diskName(parts[1])})
 			}
 		}
 		key.Close()

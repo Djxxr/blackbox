@@ -14,7 +14,7 @@ import (
 // Put przenosi plik albo folder do kosza według standardu freedesktop.org, więc widać go w menedżerze plików.
 func Put(path string) error {
 	if !filepath.IsAbs(path) {
-		return errors.New("potrzebna jest pełna ścieżka")
+		return errors.New("a full path is needed")
 	}
 	if _, err := os.Lstat(path); err != nil {
 		return err
@@ -51,7 +51,7 @@ func Put(path string) error {
 		if err = os.Rename(path, filepath.Join(bin, "files", name)); err != nil {
 			os.Remove(info.Name())
 			if errors.Is(err, syscall.EXDEV) {
-				return errors.New("to miejsce jest na innym dysku niż kosz, więc Blackbox go nie rusza")
+				return errors.New("this place is on a different disk than the bin, so Blackbox leaves it alone")
 			}
 			return err
 		}

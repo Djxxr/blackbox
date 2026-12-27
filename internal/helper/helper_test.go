@@ -28,7 +28,7 @@ func TestDeclinedConsentIsNotAnError(t *testing.T) {
 	if err := manager.Remove(); err != nil {
 		t.Fatal(err)
 	}
-	if state := settle(t, manager); state.Failure != "bez Twojej zgody w oknie Windowsa nic się nie zmieniło" {
+	if state := settle(t, manager); state.Failure != "nothing changed without your approval in the Windows prompt" {
 		t.Error(state.Failure)
 	}
 	if len(asked) != 1 || asked[0] != CommandRemove {

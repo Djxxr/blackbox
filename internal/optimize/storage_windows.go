@@ -53,8 +53,8 @@ func elsewhere(info fs.FileInfo, _ uint64) bool {
 func places() []place {
 	local := os.Getenv("LOCALAPPDATA")
 	return []place{
-		{id: "temp", title: "Pliki tymczasowe", note: "Zostawione przez programy i instalatory. Tylko starsze niż 7 dni.", path: os.TempDir(), older: week},
-		{id: "dumps", title: "Crash dumpy programów", note: "Zapisy awarii dla programistów. Zostaw, jeśli komuś zgłaszasz crash.", path: filepath.Join(local, "CrashDumps")},
+		{id: "temp", title: "Temporary files", note: "Left by programs and installers. Only those older than 7 days.", path: os.TempDir(), older: week},
+		{id: "dumps", title: "Program crash dumps", note: "Failure records for developers. Keep them if you are reporting a crash to someone.", path: filepath.Join(local, "CrashDumps")},
 	}
 }
 

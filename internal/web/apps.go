@@ -87,11 +87,11 @@ func (s *Server) changeApps(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !slices.Contains([]apps.Operation{apps.Install, apps.Update, apps.Remove}, change.Operation) {
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
 	if s.fresh.State().Running {
-		http.Error(w, "Najpierw niech skończy się odtwarzanie z Fresh install.", http.StatusConflict)
+		http.Error(w, "Let the restore from Fresh install finish first.", http.StatusConflict)
 		return
 	}
 	if change.Operation == apps.Remove { // okno nie zna folderów, a bez nich nie wiadomo, co zostało
@@ -103,7 +103,7 @@ func (s *Server) changeApps(w http.ResponseWriter, r *http.Request) {
 		for i, app := range change.Apps {
 			at := slices.IndexFunc(list, func(one apps.App) bool { return one.ID == app.ID && one.Source == app.Source })
 			if at < 0 || list[at].System {
-				http.Error(w, "Tego programu nie da się stąd usunąć.", http.StatusBadRequest)
+				http.Error(w, "This program can't be removed from here.", http.StatusBadRequest)
 				return
 			}
 			change.Apps[i] = list[at]
@@ -139,7 +139,7 @@ var hearing struct { // kto słucha wiadomości; naraz pracuje najwyżej jeden t
 func (s *Server) appsAsAdmin(ctx context.Context, operation apps.Operation, list []apps.App, tell func(int, apps.Status, string)) error {
 	token := s.batch.begin(string(operation))
 	if token == "" {
-		return errors.New("poprzednia praca administratora jeszcze trwa")
+		return errors.New("the previous administrator job is still running")
 	}
 	ended := make(chan struct{})
 	hearing.Lock()
@@ -177,7 +177,7 @@ func (s *Server) appsAsAdmin(ctx context.Context, operation apps.Operation, list
 		case <-ticker.C:
 			if launched == nil && s.batch.quiet() > silence {
 				s.batch.end(token, "")
-				return errors.New("proces administratora zniknął, zanim skończył")
+				return errors.New("the administrator process disappeared before it finished")
 			}
 		}
 	}
@@ -206,13 +206,13 @@ func (s *Server) receiveApp(w http.ResponseWriter, r *http.Request) {
 	}
 	token := r.Header.Get(deepHeader)
 	if news.Index == -1 && !s.batch.end(token, "") || news.Index != -1 && !s.batch.touch(token) {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	hearing.Lock()
 	defer hearing.Unlock()
 	if !hearing.tell(news) {
-		http.Error(w, "zatrzymane", http.StatusGone)
+		http.Error(w, "stopped", http.StatusGone)
 		return
 	}
 	reply(w, true, nil)
@@ -230,7 +230,7 @@ func RunApps(port int, token, operation string, names []string) error {
 		list = append(list, app)
 	}
 	if !slices.Contains([]apps.Operation{apps.Install, apps.Update, apps.Remove}, apps.Operation(operation)) {
-		return errors.New("nieznana czynność")
+		return errors.New("unknown action")
 	}
 	tell := func(index int, status apps.Status, problem string) error {
 		return hand(port, token, "apps", report{index, status, problem})
@@ -279,7 +279,7 @@ func (s *Server) adopt(name string, content json.RawMessage) error {
 		before := s.desk.Settings.Get()
 		after := before
 		if err := json.Unmarshal(content, &after); err != nil {
-			return errors.New("zapis w profilu jest uszkodzony")
+			return errors.New("the entry in the profile is damaged")
 		}
 		after.Setup, after.Offered = before.Setup, before.Offered
 		after.Network = before.Network // tylko to wychodzi do internetu, więc zawsze wymaga osobnej zgody
@@ -291,22 +291,22 @@ func (s *Server) adopt(name string, content json.RawMessage) error {
 	case "cooling":
 		var config cooling.Config
 		if err := json.Unmarshal(content, &config); err != nil {
-			return errors.New("zapis w profilu jest uszkodzony")
+			return errors.New("the entry in the profile is damaged")
 		}
 		config.On = false // pierwszy zapis w sprzęcie wymaga kliknięcia Enable
 		_, err := cooling.Send(config)
 		if errors.Is(err, cooling.ErrMissing) {
-			return errors.New("najpierw zainstaluj sterowanie w Hardware, Cooling, a potem spróbuj jeszcze raz")
+			return errors.New("install fan control in Hardware, Cooling first, then try again")
 		}
 		return err
 	case "boost":
 		var config boost.Config
 		if err := json.Unmarshal(content, &config); err != nil {
-			return errors.New("zapis w profilu jest uszkodzony")
+			return errors.New("the entry in the profile is damaged")
 		}
 		return s.desk.Boost.Set(config)
 	}
-	return errors.New("ta wersja Blackboxa tego nie zna")
+	return errors.New("this version of Blackbox doesn't know this")
 }
 
 // packing to zapis profilu, który trwa w tle.
@@ -347,16 +347,16 @@ func (s *Server) saveFresh(w http.ResponseWriter, r *http.Request) {
 	}
 	at := slices.IndexFunc(fresh.Targets(), func(target fresh.Target) bool { return target.Path == choice.Target })
 	if at < 0 {
-		http.Error(w, "Tego miejsca już nie ma. Podłącz dysk jeszcze raz.", http.StatusBadRequest)
+		http.Error(w, "This place is gone. Connect the drive again.", http.StatusBadRequest)
 		return
 	}
 	s.packing.mutex.Lock()
 	defer s.packing.mutex.Unlock()
 	if s.packing.Running {
-		http.Error(w, "Zapis już trwa.", http.StatusConflict)
+		http.Error(w, "Saving is already in progress.", http.StatusConflict)
 		return
 	}
-	s.packing.Running, s.packing.Now, s.packing.Path, s.packing.Failure, s.packing.Skipped = true, "lista programów", "", "", nil
+	s.packing.Running, s.packing.Now, s.packing.Path, s.packing.Failure, s.packing.Skipped = true, "list of programs", "", "", nil
 	go func() {
 		profile := fresh.Profile{Apps: []apps.App{}, Startup: []fresh.Entry{}, Settings: map[string]json.RawMessage{}}
 		var err error
@@ -418,7 +418,7 @@ func (s *Server) loadFresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !strings.HasSuffix(path, fresh.Extension) || !filepath.IsAbs(path) {
-		http.Error(w, "To nie jest plik profilu.", http.StatusBadRequest)
+		http.Error(w, "This isn't a profile file.", http.StatusBadRequest)
 		return
 	}
 	err := s.fresh.Load(path)
@@ -428,7 +428,7 @@ func (s *Server) loadFresh(w http.ResponseWriter, r *http.Request) {
 // uploadFresh przyjmuje plik wybrany w oknie. Przeglądarka nie zdradza, gdzie leży, więc trzeba go skopiować.
 func (s *Server) uploadFresh(w http.ResponseWriter, r *http.Request) {
 	if s.fresh.State().Running {
-		http.Error(w, "Poprzedni plan jeszcze trwa.", http.StatusConflict)
+		http.Error(w, "The previous plan is still running.", http.StatusConflict)
 		return
 	}
 	path := filepath.Join(s.desk.Directory, "wczytany"+fresh.Extension)
@@ -452,7 +452,7 @@ func (s *Server) pickFresh(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, app := range chosen {
 			if !apps.Proper(app.ID) {
-				http.Error(w, "To nie jest nazwa pakietu.", http.StatusBadRequest)
+				http.Error(w, "This isn't a package name.", http.StatusBadRequest)
 				return
 			}
 		}
@@ -469,7 +469,7 @@ func (s *Server) startFresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.queue.Busy() {
-		http.Error(w, "Najpierw niech skończy się praca w Apps.", http.StatusConflict)
+		http.Error(w, "Let the work in Apps finish first.", http.StatusConflict)
 		return
 	}
 	if start.Finish && !s.desk.Autostart() {

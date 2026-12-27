@@ -1,9 +1,9 @@
 // Games: FPS bez dotykania gry, powody przycięć i profil każdej gry. Po grze wszystko wraca.
 
-import { ask, button, confirm, count, duration, group, make, memory, plural, program, segments, send, toggle, when } from "./words.js";
+import { asIs, ask, button, confirm, count, duration, group, make, memory, plural, program, segments, send, toggle, when } from "./words.js";
 
 const MOST_QUIET = 14;
-const FANS = [["", "Bez zmian"], ["silent", "Silent"], ["normal", "Normal"], ["gaming", "Gaming"]];
+const FANS = [["", "No changes"], ["silent", "Silent"], ["normal", asIs("Normal")], ["gaming", "Gaming"]];
 const SVG = "http://www.w3.org/2000/svg";
 const SHOWN = 5;
 
@@ -28,21 +28,21 @@ export async function boost(show, alive) {
 
   const parts = [];
   if (active) {
-    const done = [active.plan && "plan zasilania jest szybszy", active.quiet?.length && `ustępują: ${[...new Set(active.quiet.map(({ name }) => program(name)[0]))].join(", ")}`].filter(Boolean);
-    parts.push(make("p", `${program(active.game)[0]} działa od ${duration(Date.now() - Date.parse(active.since))}${done.length ? `, a ${done.join(" i ")}` : ""}. Po zamknięciu gry wszystko wróci.`, "unknown"));
+    const done = [active.plan && "the power plan is faster", active.quiet?.length && `giving way: ${[...new Set(active.quiet.map(({ name }) => program(name)[0]))].join(", ")}`].filter(Boolean);
+    parts.push(make("p", `${program(active.game)[0]} active since ${duration(Date.now() - Date.parse(active.since))}${done.length ? `, and ${done.join(" and ")}` : ""}. Everything goes back when you close the game.`, "unknown"));
   }
   parts.push(results(played, again));
 
   const names = [...new Set([...config.games, ...guessed])];
   const add = make("form", "", "adder");
   const field = make("input");
-  Object.assign(field, { placeholder: "Nazwa pliku, np. cs2.exe", maxLength: 200, spellcheck: false });
-  field.setAttribute("aria-label", "Nazwa pliku gry");
+  Object.assign(field, { placeholder: "File name, e.g. cs2.exe", maxLength: 200, spellcheck: false });
+  field.setAttribute("aria-label", "Game file name");
   field.setAttribute("list", "programs-known");
   const known = make("datalist");
   known.id = "programs-known";
   known.append(...usage.filter(({ used }) => used).map(({ name }) => Object.assign(make("option"), { value: name })));
-  const plus = button("Dodaj", async () => {
+  const plus = button("Add", async () => {
     const name = field.value.trim();
     if (!name) return;
     await save({ games: flip(config.games, name, true), quiet: flip(config.quiet, name, false) });
@@ -65,56 +65,56 @@ export async function boost(show, alive) {
     const own = config.except[name] ?? {};
     const except = (key) => async (value) => save({ except: { ...config.except, [name]: { ...config.except[name], [key]: !value } } });
     const rules = make("div", "", "rules");
-    if (canPlan && config.plan) rules.append(toggle("Szybki plan zasilania", "", !own.plan, except("plan")));
-    if (canQuiet && config.quiet.length) rules.append(toggle("Programy w tle ustępują", "", !own.quiet, except("quiet")));
+    if (canPlan && config.plan) rules.append(toggle("Fast power plan", "", !own.plan, except("plan")));
+    if (canQuiet && config.quiet.length) rules.append(toggle("Background programs give way", "", !own.quiet, except("quiet")));
     if (played.fans) {
       const row = make("div", "", "toggle");
       const text = make("span");
-      text.append(make("b", "Wentylatory"));
+      text.append(make("b", "Fans"));
       row.append(text, segments(`fans-${name}`, FANS, played.fans[name] ?? "", (profile) => send("games/fans", { game: name, profile }).catch((error) => text.append(make("small", error.message, "alarm")))));
       rules.append(row);
     }
     box.append(rules);
     return box;
   });
-  parts.push(group("Profile gier", "Działają tylko dla włączonych gier i tylko w trakcie grania. Samej gry Blackbox nie dotyka. Najwięcej zyskasz, gdy CPU jest zajęty przez coś w tle. Jeśli ogranicza Cię GPU, FPS się nie zmieni.",
-    toggle("Game boost", guessed.length || config.games.length ? "Przestawia komputer na czas gry i przywraca go po niej." : "Blackbox podpowie gry, gdy trochę pograsz. Możesz też dodać je po nazwie pliku.", config.on, async (on) => { await save({ on }); again(); }),
-    ...(canPlan ? [toggle("Szybki plan zasilania", "Domyślnie dla każdej gry z listy.", config.plan, async (plan) => { await save({ plan }); again(); })] : []), ...rows, add));
+  parts.push(group("Game profiles", "They apply only to games you turned on, and only while you play. Blackbox doesn't touch the game itself. You gain the most when something in the background keeps the CPU busy. If the GPU is your limit, FPS won't change.",
+    toggle("Game boost", guessed.length || config.games.length ? "Sets the computer up for the game and restores it afterwards." : "Blackbox will suggest games once you have played a little. You can also add them by file name.", config.on, async (on) => { await save({ on }); again(); }),
+    ...(canPlan ? [toggle("Fast power plan", "The default for every game on the list.", config.plan, async (plan) => { await save({ plan }); again(); })] : []), ...rows, add));
 
   if (canQuiet) {
     const others = usage.filter(({ name }) => !config.games.includes(name)).slice(0, MOST_QUIET);
     const listed = [...new Set([...config.quiet, ...others.map(({ name }) => name)])];
     const cost = Object.fromEntries(usage.map((row) => [row.name, row.mem]));
-    parts.push(group("Co ma ustępować", "Dostaną Efficiency mode, czyli CPU dopiero wtedy, gdy gra go nie potrzebuje. Nie wybieraj programu do rozmów ani nagrywania, bo dźwięk albo obraz może się przycinać.",
-      ...(listed.length ? listed.map((name) => toggle(program(name)[0], cost[name] ? `Zwykle ${memory(cost[name])} RAM-u` : name, config.quiet.includes(name), (on) => save({ quiet: flip(config.quiet, name, on) }))) : [make("p", "Lista pojawi się po kilku godzinach nagrywania.", "dim")])));
+    parts.push(group("What should give way", "They get Efficiency mode, which means CPU time only when the game doesn't need it. Don't pick your voice chat or recording program, because sound or video may stutter.",
+      ...(listed.length ? listed.map((name) => toggle(program(name)[0], cost[name] ? `Usually ${memory(cost[name])} of RAM` : name, config.quiet.includes(name), (on) => save({ quiet: flip(config.quiet, name, on) }))) : [make("p", "The list appears after a few hours of recording.", "dim")])));
   }
   const [last] = played.sessions;
-  show(active ? `${program(active.game)[0]} działa` : last ? `${program(last.game)[0]}: ${count(last.average)} FPS, a w najgorszych chwilach ${count(last.low1)}` : "Gry", ...parts);
+  show(active ? `${program(active.game)[0]} is running` : last ? `${program(last.game)[0]}: ${count(last.average)} FPS, and ${count(last.low1)} at its worst` : "Games", ...parts);
   if (played.once || played.running) watching = setTimeout(() => again()?.catch?.(() => {}), 5000);
 }
 
 /* FPS */
 
 function results({ sessions, supported, on, running, denied, once, failure }, again) {
-  const box = group("FPS", supported ? "Liczy klatki ze zdarzeń, które Windows i tak zapisuje. Nic nie trafia do gry, więc nie ma overlaya ani niczego, co mogłoby zainteresować anti-cheat." : "Na Linuksie klatki podaje tylko MangoHud. Włącz w nim logowanie (output_folder i autostart_log), a Blackbox pokaże tu wyniki i poszuka powodów przycięć.");
+  const box = group("FPS", supported ? "Counts frames from events that Windows records anyway. Nothing goes into the game, so there is no overlay and nothing an anti-cheat could care about." : "On Linux only MangoHud reports frames. Turn on logging in it (output_folder and autostart_log), and Blackbox will show the results here and look for the causes of stutters.");
   if (failure) box.append(make("p", failure, "alarm"));
   if (supported) {
     if (once) {
       const row = make("div", "", "actions");
-      row.append(make("p", "Mierzę. Zagraj, a po wyjściu z gry wynik pojawi się tutaj.", "working"), button("Zakończ pomiar", async () => { await send("games/measure", false); setTimeout(again, 1500); }));
+      row.append(make("p", "Measuring. Play, and the result will appear here when you leave the game.", "working"), button("Finish measuring", async () => { await send("games/measure", false); setTimeout(again, 1500); }));
       box.append(row);
     } else {
-      box.append(toggle("Mierz każdą grę", running ? "Teraz mierzy." : "Sam włącza się przy znanych grach i wyłącza po nich.", on, async (value) => { await send("settings", { frames: value }); again(); }));
+      box.append(toggle("Measure every game", running ? "Measuring now." : "Turns itself on for known games and off after them.", on, async (value) => { await send("settings", { frames: value }); again(); }));
       if (on && denied) {
         const row = make("div", "", "unknown");
-        row.append(make("p", "Windows pozwala na to tylko administratorom i grupie „Użytkownicy dzienników wydajności”. Możesz dopisać do niej swoje konto. Zadziała po ponownym zalogowaniu i da się to cofnąć."), button("Dopisz moje konto", async (node) => {
+        row.append(make("p", "Windows allows this only for administrators and the “Performance Log Users” group. You can add your account to it. It works after you sign in again and can be undone."), button("Add my account", async (node) => {
           await send("games/allow", true);
-          node.textContent = "Gotowe, wyloguj się i zaloguj";
+          node.textContent = "Done, sign out and back in";
         }));
         box.append(row);
       }
       const row = make("div", "", "actions");
-      row.append(button("Zmierz tylko teraz", async () => { await send("games/measure", true); again(); }), make("small", "Jednorazowo, za zgodą administratora."));
+      row.append(button("Measure just once", async () => { await send("games/measure", true); again(); }), make("small", "Once, with administrator approval."));
       box.append(row);
     }
   }
@@ -122,20 +122,20 @@ function results({ sessions, supported, on, running, denied, once, failure }, ag
   opened = sessions.some(({ from }) => from === opened) ? opened : sessions[0].from;
   const table = make("table", "", "played");
   const head = make("tr");
-  head.append(...["Gra", "Średni FPS", "1% low", "Przycięcia"].map((text) => make("th", text)));
+  head.append(...["Game", "Average FPS", "1% low", "Stutters"].map((text) => make("th", text)));
   table.append(head);
   for (const session of sessions.slice(0, 30)) {
     const row = make("tr", "", session.from === opened ? "opened" : "");
     const name = make("td");
     const open = button(program(session.game)[0], async () => { opened = session.from; again(); }, "open");
     name.append(open, make("small", `${when(session.from)}, ${duration(session.played * 1000)}`));
-    row.append(name, make("td", count(session.average)), make("td", count(session.low1)), make("td", session.many ? count(session.many) : "brak"));
+    row.append(name, make("td", count(session.average)), make("td", count(session.low1)), make("td", session.many ? count(session.many) : "none"));
     table.append(row);
     if (sessions.indexOf(session) >= SHOWN && session.from !== opened) row.hidden = true;
   }
   box.append(table);
   if (sessions.length > SHOWN) {
-    const more = button("Pokaż starsze", async (node) => {
+    const more = button("Show older", async (node) => {
       for (const row of table.querySelectorAll("tr[hidden]")) row.hidden = false;
       node.remove();
     });
@@ -148,9 +148,9 @@ function results({ sessions, supported, on, running, denied, once, failure }, ag
 function detail(session, sessions, again) {
   const { game, average, low1, low01, line, stutters, many, causes, lost, played } = session;
   const box = make("div", "", "session");
-  box.append(make("h3", `${program(game)[0]}, ${when(session.from).toLowerCase()}`));
+  box.append(make("h3", `${program(game)[0]}, ${when(session.from, true)}`));
   const facts = make("dl", "", "vitals");
-  for (const [name, value] of [["Średnio", `${count(average)} FPS`], ["1% low", `${count(low1)} FPS`], ["0,1% low", `${count(low01)} FPS`], ["Przycięcia", many ? `${count(many)} (${count((many / played) * 600)} na 10 min)` : "brak"]]) {
+  for (const [name, value] of [["Average", `${count(average)} FPS`], ["1% low", `${count(low1)} FPS`], ["0,1% low", `${count(low01)} FPS`], ["Stutters", many ? `${count(many)} (${count((many / played) * 600)} per 10 min)` : "none"]]) {
     const pair = make("div");
     pair.append(make("dt", name), make("dd", value));
     facts.append(pair);
@@ -160,7 +160,7 @@ function detail(session, sessions, again) {
   if (before.length) {
     const usual = before.reduce((sum, one) => sum + one.low1, 0) / before.length;
     const change = (low1 / usual - 1) * 100;
-    box.append(make("p", Math.abs(change) < 8 ? `1% low jest takie jak zwykle w tej grze (${count(usual)}).` : `1% low jest o ${count(Math.abs(change))}% ${change > 0 ? "lepsze" : "gorsze"} niż średnio w ${plural(before.length, "poprzedniej grze", "poprzednich grach", "poprzednich grach")} (${count(usual)}).`));
+    box.append(make("p", Math.abs(change) < 8 ? `1% low is the same as usual in this game (${count(usual)}).` : `1% low is ${count(Math.abs(change))}% ${change > 0 ? "better" : "worse"} than the average of ${plural(before.length, "previous session", "previous sessions")} (${count(usual)}).`));
   }
   if (many) {
     const found = causes.reduce((sum, one) => sum + one.count, 0);
@@ -173,14 +173,14 @@ function detail(session, sessions, again) {
     const rest = stutters.length - found;
     if (rest > 0) {
       const row = make("li");
-      row.append(make("span", stutters.some(({ known, cause }) => !known && !cause) ? "Nieznany powód, w części tych chwil Blackbox nie nagrywał" : "Nieznany powód. W systemie nic wtedy nie odstawało, więc najczęściej to sama gra: ładowanie, shadery albo jej silnik", "dim"), make("b", count(rest)));
+      row.append(make("span", stutters.some(({ known, cause }) => !known && !cause) ? "Unknown cause, Blackbox wasn't recording for some of these moments" : "Unknown cause. Nothing in the system stood out then, so it is most often the game itself: loading, shaders or its engine", "dim"), make("b", count(rest)));
       list.append(row);
     }
-    box.append(make("h3", "Co działo się podczas przycięć"), list, make("p", "To zbieżność w czasie, a nie dowód. Pomiar systemu jest co 2 sekundy, więc krótki winny mógł umknąć. Dokładniej pokaże go „Złap freeze” w Slowdown.", "unknown"));
+    box.append(make("h3", "What was happening during the stutters"), list, make("p", "This is a match in time, not proof. The system is measured every 2 seconds, so a brief culprit may have slipped through. “Catch a freeze” in Slowdown will show it more precisely.", "unknown"));
   }
-  if (lost) box.append(make("p", `System nie zdążył oddać ${count(lost)} zdarzeń, więc prawdziwy FPS mógł być trochę wyższy.`, "dim"));
-  box.append(make("p", "1% low to średni FPS z najwolniejszego procenta klatek. Ładowania i pauzy dłuższe niż 1,5 s się nie liczą.", "dim"), button("Usuń ten pomiar", async () => {
-    if (!(await confirm("Usunąć pomiar?", "Zniknie tylko ten wynik.", "Usuń"))) return;
+  if (lost) box.append(make("p", `The system didn't deliver ${count(lost)} events in time, so the real FPS may have been a little higher.`, "dim"));
+  box.append(make("p", "1% low is the average FPS of the slowest one percent of frames. Loading screens and pauses longer than 1.5 s don't count.", "dim"), button("Delete this result", async () => {
+    if (!(await confirm("Delete this result?", "Only this result will be deleted.", "Delete"))) return;
     await send("games/forget", { game, from: session.from });
     again();
   }));
@@ -194,7 +194,7 @@ function chart(line, stutters) {
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "FPS w trakcie gry");
+  svg.setAttribute("aria-label", "FPS during the game");
   const most = Math.max(...line.map(({ fps }) => fps)) * 1.08;
   const [from, to] = [line[0].at, line.at(-1).at];
   const x = (at) => ((at - from) / Math.max(1, to - from)) * width;
@@ -210,6 +210,6 @@ function chart(line, stutters) {
   add("average", line.map(({ at, fps }, i) => `${i ? "L" : "M"}${x(at).toFixed(1)} ${y(fps).toFixed(1)}`).join(""));
   const marks = stutters.filter(({ took }) => took >= 50).slice(0, 80);
   if (marks.length) add("marks", marks.map(({ at }) => `M${x(at).toFixed(1)} ${height}v-9`).join(""));
-  box.append(svg, make("span", `${count(most)}`), make("span", "0"), make("small", `Linia to średni FPS, pas sięga do najgorszej klatki${marks.length ? ", kreski na dole to przycięcia od 50 ms" : ""}.`));
+  box.append(svg, make("span", `${count(most)}`), make("span", "0"), make("small", `The line is average FPS, the band reaches down to the worst frame${marks.length ? ", marks at the bottom are stutters of 50 ms or more" : ""}.`));
   return box;
 }

@@ -4,7 +4,7 @@ import { countIssues, fetchIssues } from "./issues.js";
 import { Trace } from "./live.js";
 import { animate, enter } from "./motion.js";
 import { amount, label, warmest } from "./sensors.js";
-import { ask, bytes, count, day, element, make, memory, plural, program, share, speed, when } from "./words.js";
+import { asIs, ask, bytes, count, day, element, make, memory, plural, program, share, speed, when } from "./words.js";
 
 const DAY = 86_400_000;
 const DAYS = 30;
@@ -20,15 +20,15 @@ const TOP_PROGRAMS = 5;
 const TIGHT = 0.1;
 const MOST_SENSORS = 8;
 const RAIL = /^\+?12 ?v$/i;
-const HINT = "Wskaż dzień, żeby zobaczyć, co się wtedy stało.";
+const HINT = "Pick a day to see what happened.";
 const PARTS = {
   cpu: { title: "CPU", key: "cpu", by: "cpu", unit: share },
   ram: { title: "RAM", key: "mem", by: "mem", unit: memory },
   gpu: { title: "GPU", key: "gpu" },
-  disk: { title: "Dysk", key: "disk", by: "disk", unit: speed },
-  power: { title: "Zasilanie" },
-  board: { title: "Płyta główna" },
-  system: { title: "System i programy" },
+  disk: { title: "Disk", key: "disk", by: "disk", unit: speed },
+  power: { title: "Power" },
+  board: { title: "Motherboard" },
+  system: { title: "System and programs" },
 };
 
 const machine = element("machine");
@@ -83,16 +83,16 @@ async function describeHardware() {
   const { snapshot: { items = [] }, cards } = await ask("state");
   const list = items ?? [];
   const of = (category, key) => list.find((item) => item.category === category && item.key === key)?.value ?? "";
-  const card = list.find(({ category, name }) => category === "sterowniki" && /nvidia|geforce|radeon|intel.*(graphics|arc)/i.test(name));
+  const card = list.find(({ category, name }) => category === "drivers" && /nvidia|geforce|radeon|intel.*(graphics|arc)/i.test(name));
   const os = list.find(({ category, key }) => category === "system" && (key === "windows" || key === "release"));
   hardware = {
-    cpu: of("sprzet", "cpu").replace(/\((R|TM)\)|\d+-Core Processor|CPU|@.*$/gi, "").replace(/\s+/g, " ").trim(),
-    ram: of("sprzet", "ram"),
+    cpu: of("hardware", "cpu").replace(/\((R|TM)\)|\d+-Core Processor|CPU|@.*$/gi, "").replace(/\s+/g, " ").trim(),
+    ram: of("hardware", "ram"),
     gpu: (cards?.[0] ?? card?.name ?? "").replace(/^NVIDIA\s+/i, ""),
-    board: of("sprzet", "board"),
-    bios: of("sprzet", "bios"),
+    board: of("hardware", "board"),
+    bios: of("hardware", "bios"),
     system: os ? `${os.name} ${os.value.split(",")[0]}` : "",
-    disk: list.filter(({ category, key }) => category === "sprzet" && key.startsWith("disk:")).map(({ value }) => value).join(", "),
+    disk: list.filter(({ category, key }) => category === "hardware" && key.startsWith("disk:")).map(({ value }) => value).join(", "),
   };
 }
 
@@ -140,13 +140,13 @@ function renderHeadline() {
   const weekAgo = Date.now() - WEEK * DAY;
   const of = (weight) => issues.filter((issue) => issue.weight === weight && issue.times[0] >= weekAgo).length;
   element("health").textContent = past
-    ? `${when(past.issue.time)}${past.moment.samples ? "" : ", bez pomiarów"}`
-    : off ? "Event Log jest wyłączony, więc nie widać crashy."
-      : blind ? "Nie da się odczytać Event Logu, więc nie widać crashy."
-        : !ready && !issues.length ? "Czytam Event Log"
-          : of("serious") ? `${plural(of("serious"), "sprawa wymaga", "sprawy wymagają", "spraw wymaga")} uwagi`
-            : of("notable") ? `Nic poważnego. ${plural(of("notable"), "sprawę", "sprawy", "spraw")} warto sprawdzić.`
-              : "Od 7 dni wszystko działa.";
+    ? `${when(past.issue.time)}${past.moment.samples ? "" : ", no measurements"}`
+    : off ? "The Event Log is turned off, so crashes aren't visible."
+      : blind ? "The Event Log can't be read, so crashes aren't visible."
+        : !ready && !issues.length ? "Reading the Event Log"
+          : of("serious") ? `${plural(of("serious"), "issue needs", "issues need")} attention`
+            : of("notable") ? `Nothing serious. ${plural(of("notable"), "issue", "issues")} worth checking.`
+              : "Everything has worked for 7 days.";
   element("present").hidden = !past;
   element("why").hidden = Boolean(past);
 }
@@ -162,12 +162,12 @@ function renderMachine() {
   const value = (key, unit = share) => (source && source[key] >= 0 ? unit(source[key]) : "–");
   const texts = {
     cpu: [value("cpu"), [hardware.cpu, degrees("cpu")].filter(Boolean).join(", ")],
-    ram: [value("mem"), hardware.ram && `z ${hardware.ram}`],
-    gpu: [source?.gpu >= 0 ? share(source.gpu) : "", [hardware.gpu, source?.gpuTemp ? `${source.gpuTemp}°C` : degrees("gpu"), source && source.gpu < 0 ? "brak odczytu" : ""].filter(Boolean).join(", ")],
-    disk: [space?.total ? `${count(space.free / 1024 ** 3)} GB` : "–", space?.total ? "wolne" : ""],
+    ram: [value("mem"), hardware.ram && `of ${hardware.ram}`],
+    gpu: [source?.gpu >= 0 ? share(source.gpu) : "", [hardware.gpu, source?.gpuTemp ? `${source.gpuTemp}°C` : degrees("gpu"), source && source.gpu < 0 ? "no reading" : ""].filter(Boolean).join(", ")],
+    disk: [space?.total ? `${count(space.free / 1024 ** 3)} GB` : "–", space?.total ? "free" : ""],
     board: ["", hardware.board],
     system: ["", hardware.system],
-    power: ["", battery ? `Bateria ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],
+    power: ["", battery ? `Battery ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],
   };
   // W przeszłości liczy się tylko wybrany dzień, a teraz ostatni tydzień.
   const [from, to] = past ? [past.start, past.end] : [Date.now() - WEEK * DAY, Infinity];
@@ -232,13 +232,13 @@ function card(issue) {
   const strongest = issue.causes[0];
   const time = issue.time ?? issue.times[0];
   box.append(
-    make("p", issue.count > 1 ? `${when(time)}, razem ${plural(issue.count, "raz", "razy", "razy")}` : when(time), "dim"),
+    make("p", issue.count > 1 ? `${when(time)}, ${plural(issue.count, "time", "times")} in total` : when(time), "dim"),
     make("h3", issue.title), make("p", issue.meaning),
   );
   const facts = make("dl");
-  if (strongest) facts.append(make("dt", { strong: "Mocna poszlaka", possible: "Możliwa przyczyna", weak: "Słaba poszlaka" }[strongest.strength]), make("dd", strongest.text));
-  if (issue.steps[0]) facts.append(make("dt", "Najpierw"), make("dd", issue.steps[0]));
-  const more = make("a", "Całe wyjaśnienie", "button main");
+  if (strongest) facts.append(make("dt", { strong: "Strong lead", possible: "Possible cause", weak: "Weak lead" }[strongest.strength]), make("dd", strongest.text));
+  if (issue.steps[0]) facts.append(make("dt", "First"), make("dd", issue.steps[0]));
+  const more = make("a", "Full explanation", "button main");
   more.href = `#issues/${encodeURIComponent(issue.id)}`;
   box.append(facts, more);
   return box;
@@ -250,7 +250,7 @@ function live(alone) {
   const parts = [];
   if (key && now?.[key] >= 0) {
     const box = make("div", "", "now");
-    box.append(make("h3", "Teraz"), make("canvas"));
+    box.append(make("h3", "Now"), make("canvas"));
     parts.push(box);
   }
   if (by) {
@@ -263,17 +263,17 @@ function live(alone) {
     const box = make("div", "", "now");
     const list = make("ul", "", "users plain");
     list.id = "sensors-now";
-    const more = make("a", readings.length ? "Historia czujników" : "Dodaj temperaturę CPU i napięcia");
+    const more = make("a", readings.length ? "Sensor history" : "Add CPU temperature and voltages");
     more.href = readings.length ? "#hardware/sensors" : "#settings/sensors";
-    box.append(make("h3", "Sensors"), list, more);
+    box.append(make("h3", asIs("Sensors")), list, more);
     parts.push(box);
   }
-  if (selected === "disk") parts.push(link("Sprawdź, co zajmuje dysk", "#optimize/storage"));
-  if (selected === "system") parts.push(link("Zobacz ostatnie zmiany w systemie", "#system/changes"));
+  if (selected === "disk") parts.push(link("See what takes up the disk", "#optimize/storage"));
+  if (selected === "system") parts.push(link("See recent system changes", "#system/changes"));
   if (selected === "board" && hardware.bios) parts.push(make("p", `BIOS ${hardware.bios}`, "dim"));
-  if (selected === "power" && alone) parts.push(make("p", "Zasilacz nie podaje swoich danych. Blackbox zna tylko nagłe wyłączenia, a od 30 dni nie było żadnego."));
-  if (selected === "board" && alone) parts.push(make("p", "Od 30 dni sprzęt nie zgłosił żadnego błędu."));
-  if (selected === "gpu" && now?.gpu < 0) parts.push(make("p", "System nie podaje obciążenia tej karty. Na Linuksie robią to sterownik AMD i nvidia-smi ze sterownika NVIDII.", "dim"));
+  if (selected === "power" && alone) parts.push(make("p", "The power supply doesn't report its data. Blackbox only knows about sudden power-offs, and there have been none for 30 days."));
+  if (selected === "board" && alone) parts.push(make("p", "The hardware has reported no errors for 30 days."));
+  if (selected === "gpu" && now?.gpu < 0) parts.push(make("p", "The system doesn't report load for this card. On Linux, the AMD driver and nvidia-smi from the NVIDIA driver do.", "dim"));
   return parts;
 }
 
@@ -308,7 +308,7 @@ function renderLive() {
       const row = make("li");
       const bar = make("i");
       bar.style.transform = `scaleX(${1 - free / total})`;
-      row.append(make("span", free < total * TIGHT ? `${name}, wolne ${bytes(free)}, to mało` : `${name}, wolne ${bytes(free)}`), make("b", `${count((1 - free / total) * 100)}%`), bar);
+      row.append(make("span", free < total * TIGHT ? `${name}, ${bytes(free)} free, which is low` : `${name}, ${bytes(free)} free`), make("b", `${count((1 - free / total) * 100)}%`), bar);
       return row;
     }));
   }
@@ -335,10 +335,10 @@ function renderDays() {
     column.type = "button";
     column.disabled = !present.length;
     column.setAttribute("aria-pressed", past?.start === from);
-    column.setAttribute("aria-label", `${day(from)}: ${present.map(({ title }) => title).join(", ") || "spokój"}`);
+    column.setAttribute("aria-label", `${day(from)}: ${present.map(({ title }) => title).join(", ") || "quiet"}`);
     const dots = make("span", "", "dots");
     dots.append(...present.slice(0, MOST_DOTS).reverse().map(({ weight }) => make("i", "", `dot ${weight}`)));
-    const label = i === DAYS - 1 ? "dziś" : start.getDate() === 1 || i === 0 ? day(from).replace(/(\S+ \S{3}).*/, "$1") : String(start.getDate());
+    const label = i === DAYS - 1 ? "today" : start.getDate() === 1 || i === 0 ? day(from).replace(/(\S+ \S{3}).*/, "$1") : String(start.getDate());
     column.append(dots, make("small", label));
     for (const name of ["pointerenter", "focus"]) column.addEventListener(name, () => tell(column.ariaLabel));
     for (const name of ["pointerleave", "blur"]) column.addEventListener(name, () => tell(""));

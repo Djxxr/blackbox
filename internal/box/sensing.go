@@ -48,7 +48,7 @@ func (b *Box) sense(stop <-chan struct{}) {
 			}
 			if message := text(err); message != failed {
 				failed = message
-				log.Printf("Czujniki: %v", err)
+				log.Printf("Sensors: %v", err)
 			}
 			b.mutex.Lock()
 			b.sensors, b.sensorSource, b.sensedAt = readings, source, now
@@ -62,7 +62,7 @@ func (b *Box) sense(stop <-chan struct{}) {
 			}
 			if inRow >= hotInRow && now.Sub(warned) > heatSilence {
 				warned = now
-				b.tell(Alert{Serious: true, Title: "CPU jest na granicy temperatury", Text: "Sprawdź wentylatory i kurz. Kliknij, żeby zobaczyć czujniki.", Place: "hardware/sensors"})
+				b.tell(Alert{Serious: true, Title: "The CPU is at its temperature limit", Text: "Check the fans and dust. Click to see the sensors.", Place: "hardware/sensors"})
 			}
 		} else {
 			b.mutex.Lock()
@@ -116,21 +116,25 @@ func (b *Box) Tracks(from, to int64) ([]Track, error) {
 		count [lineBuckets]int
 		track Track
 	}
-	found := map[string]*sums{}
+	found, recorded := map[string]*sums{}, map[string]*sums{} // recorded also knows older names of the same sensor
 	err := b.samples.ReadAll(from, to, nil, func(at int64, values []record.Value) bool {
 		i := min(int((at-from)*lineBuckets/max(to-from, 1)), lineBuckets-1)
 		for _, value := range values {
-			own, number := found[value.ID], float64(value.Value)
+			own, number := recorded[value.ID], float64(value.Value)
 			if own == nil {
 				reading, ok := sensors.Parse(value.ID)
 				if !ok {
 					continue
 				}
-				own = &sums{track: Track{Reading: reading, ID: value.ID, Min: number, Max: number, Limit: reading.Limit()}}
-				if least, most, rail := reading.Rail(); rail {
-					own.track.Rail = []float64{least, most}
+				id := reading.ID()
+				if own = found[id]; own == nil {
+					own = &sums{track: Track{Reading: reading, ID: id, Min: number, Max: number, Limit: reading.Limit()}}
+					if least, most, rail := reading.Rail(); rail {
+						own.track.Rail = []float64{least, most}
+					}
+					found[id] = own
 				}
-				found[value.ID] = own
+				recorded[value.ID] = own
 			}
 			own.sum[i] += number
 			own.count[i]++

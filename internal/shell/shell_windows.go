@@ -22,7 +22,7 @@ const (
 	runPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 	runName = "Blackbox"
 	oldName = "Czarna skrzynka" // nazwa do wersji 0.3
-	tooltip = "Blackbox nagrywa"
+	tooltip = "Blackbox is recording"
 
 	iconID       = 1 // zasób w pliku exe
 	trayMessage  = 0x8000 + 1
@@ -103,7 +103,7 @@ func openAnywhere(address string) error {
 func Directory() (string, error) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
-		return "", errors.New("system nie podał katalogu na dane programu")
+		return "", errors.New("the system didn't give a folder for program data")
 	}
 	return filepath.Join(base, "Blackbox"), nil
 }
@@ -140,7 +140,7 @@ func Elevate(arguments ...string) error {
 	case code == accessDenied:
 		return ErrDeclined
 	}
-	return fmt.Errorf("Windows nie uruchomił odczytu, kod %d", code)
+	return fmt.Errorf("Windows didn't start the reading, code %d", code)
 }
 
 // OpenPath pokazuje katalog w Eksploratorze.
@@ -209,7 +209,7 @@ func Detach(command *exec.Cmd) {
 
 // AddToMenu na Windowsie nie jest potrzebne: program ma ikonę przy zegarze.
 func AddToMenu([]byte) (string, error) {
-	return "", errors.New("ta komenda działa tylko na Linuksie")
+	return "", errors.New("this command works only on Linux")
 }
 
 type windowClass struct {
@@ -345,10 +345,10 @@ func menu(window uintptr, tray Tray) {
 	if tray.Autostart() {
 		checked = menuChecked
 	}
-	add(0, commandOpen, "Otwórz")
-	add(checked, commandStart, "Autostart z Windowsem")
+	add(0, commandOpen, "Open")
+	add(checked, commandStart, "Start with Windows")
 	add(menuSeparator, 0, "")
-	add(0, commandQuit, "Zakończ nagrywanie")
+	add(0, commandQuit, "Stop recording")
 
 	var cursor struct{ x, y int32 }
 	getCursor.Call(uintptr(unsafe.Pointer(&cursor)))

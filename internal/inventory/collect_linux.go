@@ -66,10 +66,10 @@ func programs() ([]Item, error) {
 	links, _ := filepath.Glob("/snap/*/current")
 	for _, link := range links {
 		revision, _ := os.Readlink(link)
-		add("snap", filepath.Base(filepath.Dir(link)), "wydanie "+revision, "Snap")
+		add("snap", filepath.Base(filepath.Dir(link)), "release "+revision, "Snap")
 	}
 	if len(items) == 0 {
-		return nil, fmt.Errorf("nieznany menedżer pakietów")
+		return nil, fmt.Errorf("unknown package manager")
 	}
 	return items, nil
 }
@@ -83,7 +83,7 @@ func autostart() ([]Item, error) {
 			fields := pairs(read(path), "=")
 			value := fields["Exec"]
 			if fields["Hidden"] == "true" || fields["X-GNOME-Autostart-enabled"] == "false" {
-				value = "wyłączony: " + value
+				value = "turned off: " + value
 			}
 			items = append(items, Item{Key: path, Name: fields["Name"], Value: value, Note: directory})
 		}
@@ -96,15 +96,15 @@ func units(extensions ...string) ([]Item, error) {
 	home, _ := os.UserHomeDir()
 	var items []Item
 	for scope, root := range map[string]string{
-		"systemowa":   "/etc/systemd/system",
-		"użytkownika": filepath.Join(home, ".config/systemd/user"),
+		"system": "/etc/systemd/system",
+		"user's": filepath.Join(home, ".config/systemd/user"),
 	} {
 		links, _ := filepath.Glob(filepath.Join(root, "*.wants/*"))
 		for _, link := range links {
 			name := filepath.Base(link)
 			if slices.Contains(extensions, filepath.Ext(name)) {
 				target, _ := os.Readlink(link)
-				items = append(items, Item{Key: scope + ":" + name, Name: name, Value: target, Note: "usługa " + scope})
+				items = append(items, Item{Key: scope + ":" + name, Name: name, Value: target, Note: "service " + scope})
 			}
 		}
 	}
@@ -122,7 +122,7 @@ func tasks() ([]Item, error) {
 	if output, err := run.Output("crontab", "-l"); err == nil {
 		for line := range strings.Lines(string(output)) {
 			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
-				items = append(items, Item{Key: "crontab:" + line, Name: line, Note: "cron użytkownika"})
+				items = append(items, Item{Key: "crontab:" + line, Name: line, Note: "user's cron"})
 			}
 		}
 	}
@@ -130,9 +130,9 @@ func tasks() ([]Item, error) {
 }
 
 func drivers() ([]Item, error) {
-	items := []Item{{Key: "kernel", Name: "Jądro systemu", Value: read("/proc/sys/kernel/osrelease")}}
+	items := []Item{{Key: "kernel", Name: "System kernel", Value: read("/proc/sys/kernel/osrelease")}}
 	if version := read("/sys/module/nvidia/version"); version != "" {
-		items = append(items, Item{Key: "nvidia", Name: "Sterownik NVIDIA", Value: version})
+		items = append(items, Item{Key: "nvidia", Name: "NVIDIA driver", Value: version})
 	}
 	return items, nil
 }
@@ -145,7 +145,7 @@ func system() ([]Item, error) {
 	}
 	return []Item{
 		{Key: "release", Name: strings.Trim(release["PRETTY_NAME"], `"`), Value: version},
-		{Key: "cmdline", Name: "Parametry startu jądra", Value: read("/proc/cmdline")},
+		{Key: "cmdline", Name: "Kernel boot parameters", Value: read("/proc/cmdline")},
 	}, nil
 }
 
@@ -190,12 +190,12 @@ func settings() ([]Item, error) {
 	items := hosts("/etc/hosts")
 	for line := range strings.Lines(read("/etc/resolv.conf")) {
 		if server, found := strings.CutPrefix(strings.TrimSpace(line), "nameserver "); found {
-			items = append(items, Item{Key: "dns:" + server, Name: "Serwer DNS " + server})
+			items = append(items, Item{Key: "dns:" + server, Name: "DNS server " + server})
 		}
 	}
 	for _, path := range []string{"/etc/fstab", "/etc/environment", "/etc/default/grub", "/etc/pacman.conf", "/etc/ssh/sshd_config"} {
 		if content, err := os.ReadFile(path); err == nil {
-			items = append(items, Item{Key: path, Value: fingerprint(content), Note: "treść pliku"})
+			items = append(items, Item{Key: path, Value: fingerprint(content), Note: "file content"})
 		}
 	}
 	return items, nil
@@ -204,7 +204,7 @@ func settings() ([]Item, error) {
 func hardware() ([]Item, error) {
 	items := []Item{
 		{Key: "bios", Name: "BIOS", Value: read("/sys/class/dmi/id/bios_version")},
-		{Key: "board", Name: "Płyta główna", Value: read("/sys/class/dmi/id/board_name")},
+		{Key: "board", Name: "Motherboard", Value: read("/sys/class/dmi/id/board_name")},
 	}
 	for line := range strings.Lines(read("/proc/cpuinfo")) {
 		if key, value, found := strings.Cut(line, ":"); found && strings.TrimSpace(key) == "model name" {
@@ -220,7 +220,7 @@ func hardware() ([]Item, error) {
 	models, _ := filepath.Glob("/sys/block/*/device/model")
 	for _, path := range models {
 		disk := strings.Split(path, "/")[3]
-		items = append(items, Item{Key: "disk:" + disk, Name: "Dysk " + disk, Value: read(path)})
+		items = append(items, Item{Key: "disk:" + disk, Name: "Disk " + disk, Value: read(path)})
 	}
 	return slices.DeleteFunc(items, func(item Item) bool { return item.Value == "" }), nil
 }

@@ -69,11 +69,11 @@ func (f *Finder) Start(folder string) error {
 	folder = filepath.Clean(folder)
 	info, err := os.Stat(folder)
 	if err != nil || !info.IsDir() || !filepath.IsAbs(folder) {
-		return errors.New("nie ma takiego folderu")
+		return errors.New("there is no such folder")
 	}
 	for _, place := range keptPlaces() {
 		if whole := len(place) > 0 && place[len(place)-1:] == wholeMark; whole && (same(place[:len(place)-1], folder) || inside(place[:len(place)-1], folder)) {
-			return errors.New("w folderach systemu nie ma czego szukać")
+			return errors.New("there is nothing to look for in system folders")
 		}
 	}
 	f.mutex.Lock()
@@ -276,12 +276,12 @@ func (f *Finder) Remove(paths []string, put func(string) error) (int64, error) {
 			return err == nil && info.Size() == group.Size && info.ModTime().Equal(one.Time)
 		}
 		if !slices.ContainsFunc(left, fresh) {
-			failure = errors.Join(failure, errors.New("z każdej grupy musi zostać choć jedna kopia"))
+			failure = errors.Join(failure, errors.New("at least one copy from each group has to stay"))
 			continue
 		}
 		for _, one := range chosen {
 			if !fresh(one) {
-				failure = errors.Join(failure, errors.New(filepath.Base(one.Path)+" zmienił się od porównania"))
+				failure = errors.Join(failure, errors.New(filepath.Base(one.Path)+" has changed since the comparison"))
 				continue
 			}
 			if err := put(one.Path); err != nil {
@@ -293,7 +293,7 @@ func (f *Finder) Remove(paths []string, put func(string) error) (int64, error) {
 		}
 	}
 	if known != len(paths) {
-		failure = errors.Join(failure, errors.New("części plików nie było na liście"))
+		failure = errors.Join(failure, errors.New("some of the files weren't on the list"))
 	}
 	return freed, failure
 }

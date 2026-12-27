@@ -13,7 +13,7 @@ func TestTasksAreParsed(t *testing.T) {
 	if err != nil || len(items) != 2 {
 		t.Fatal(items, err)
 	}
-	if items[0].Name != "Kopia zapasowa" || items[0].Value != `wyłączone: C:\kopia.exe /cicho` {
+	if items[0].Name != "Kopia zapasowa" || items[0].Value != `turned off: C:\kopia.exe /cicho` {
 		t.Fatalf("%+v", items[0])
 	}
 }

@@ -58,6 +58,6 @@ func (b *Box) announce(known, merged []events.Event, now time.Time) {
 		}
 	}
 	if best != nil {
-		b.tell(Alert{Serious: slices.Contains(seriousTypes, best.Type), Title: best.Title, Text: "Kliknij, żeby zobaczyć, co wiadomo i co sprawdzić.", Place: "issues"})
+		b.tell(Alert{Serious: slices.Contains(seriousTypes, best.Type), Title: best.Title, Text: "Click to see what is known and what to check.", Place: "issues"})
 	}
 }

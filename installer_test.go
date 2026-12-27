@@ -30,10 +30,10 @@ func TestInstallUpdateRemove(t *testing.T) {
 	public, private, _ := ed25519.GenerateKey(nil)
 	update.Key = base64.StdEncoding.EncodeToString(public)
 	defer func() { update.Key = "" }()
-	content := []byte("nowa wersja")
+	content := []byte("new version")
 	sum := sha256.Sum256(content)
 	directory := t.TempDir()
-	path, description := filepath.Join(directory, "plik"), filepath.Join(directory, "opis")
+	path, description := filepath.Join(directory, "file"), filepath.Join(directory, "opis")
 	put := func(number string, content []byte) {
 		signed, _ := update.Sign(update.Release{Version: number, Files: map[string]update.File{runtime.GOOS: {Size: 11, SHA256: hex.EncodeToString(sum[:])}}}, private)
 		os.WriteFile(description, signed, 0o600)
@@ -49,7 +49,7 @@ func TestInstallUpdateRemove(t *testing.T) {
 		t.Fatal("cofnięto do starej wersji")
 	}
 	put("99.0.0", content)
-	if err := setupAsAdmin(setup.CommandUpdate, []string{path, description}); err != nil || installed() != "nowa wersja" || setup.Now().Version != "99.0.0" {
+	if err := setupAsAdmin(setup.CommandUpdate, []string{path, description}); err != nil || installed() != "new version" || setup.Now().Version != "99.0.0" {
 		t.Fatal(err, setup.Now())
 	}
 	if err := setupAsAdmin(setup.CommandRemove, nil); err != nil {

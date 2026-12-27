@@ -96,7 +96,7 @@ func finish(program, fresh, version string, size int64) error {
 	old := program + ".old"
 	os.Remove(old)
 	if err := os.Rename(program, old); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("poprzednia wersja jest w użyciu: %w", err)
+		return fmt.Errorf("the previous version is in use: %w", err)
 	}
 	if err := os.Rename(fresh, program); err != nil {
 		os.Rename(old, program)
@@ -107,7 +107,7 @@ func finish(program, fresh, version string, size int64) error {
 	}
 	menu, err := folderOf(commonMenu)
 	if err == nil {
-		err = shortcut(filepath.Join(menu, "Blackbox.lnk"), program, "Diagnostyka i narzędzia dla komputera")
+		err = shortcut(filepath.Join(menu, "Blackbox.lnk"), program, "PC diagnostics and tools")
 	}
 	return errors.Join(err, register(program, version, size))
 }
@@ -119,7 +119,7 @@ func moveLater(path string) {
 func folderOf(kind uintptr) (string, error) {
 	var path [syscall.MAX_PATH]uint16
 	if code, _, _ := shell32.NewProc("SHGetFolderPathW").Call(0, kind, 0, 0, uintptr(unsafe.Pointer(&path[0]))); code != 0 {
-		return "", fmt.Errorf("Windows nie podał katalogu, kod %#x", code)
+		return "", fmt.Errorf("Windows didn't give the folder, code %#x", code)
 	}
 	return syscall.UTF16ToString(path[:]), nil
 }
@@ -188,7 +188,7 @@ type unknown struct{ table *[32]uintptr }
 func (u *unknown) call(method int, arguments ...uintptr) error {
 	code, _, _ := syscall.SyscallN(u.table[method], append([]uintptr{uintptr(unsafe.Pointer(u))}, arguments...)...)
 	if int32(code) < 0 {
-		return fmt.Errorf("skrót w menu Start, kod %#x", uint32(code))
+		return fmt.Errorf("Start menu shortcut, code %#x", uint32(code))
 	}
 	return nil
 }
@@ -205,7 +205,7 @@ func shortcut(path, target, note string) error {
 	defer ole32.NewProc("CoUninitialize").Call()
 	var object, file *unknown
 	if code, _, _ := ole32.NewProc("CoCreateInstance").Call(uintptr(unsafe.Pointer(&link)), 0, inProcess, uintptr(unsafe.Pointer(&shellLink)), uintptr(unsafe.Pointer(&object))); int32(code) < 0 {
-		return fmt.Errorf("skrót w menu Start, kod %#x", uint32(code))
+		return fmt.Errorf("Start menu shortcut, code %#x", uint32(code))
 	}
 	const release, queryInterface = 2, 0
 	defer object.call(release)
@@ -223,7 +223,7 @@ func shortcut(path, target, note string) error {
 
 // AskRemove pyta przed odinstalowaniem. `data` mówi, czy usunąć też nagrania i ustawienia.
 func AskRemove() (goOn, data bool) {
-	text := "Odinstalować Blackboxa?\n\nUsługi i sterowanie wentylatorami też znikną, a wentylatory wrócą do BIOS-u. Ustawienia zmienione w Tuning zostaną, chyba że wcześniej je cofniesz.\n\nTak: usuń też nagrania i ustawienia Blackboxa.\nNie: zostaw je na później."
+	text := "Uninstall Blackbox?\n\nIts services and fan control will be removed too, and the fans go back to the BIOS. Settings changed in Tuning stay, unless you undo them first.\n\nYes: also delete Blackbox recordings and settings.\nNo: keep them for later."
 	answer, _, _ := user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(wide(language.T(text)))), uintptr(unsafe.Pointer(wide("Blackbox"))), yesNoCancel|question|foreground)
 	return answer != answerCancel && answer != 0, answer == answerYes
 }

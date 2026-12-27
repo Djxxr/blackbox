@@ -43,7 +43,7 @@ func TestGameIsKeptWithCauses(t *testing.T) {
 	box.KeepGame(&other)
 	box.KeepGame(session)
 	kept := box.GamesPlayed()
-	if len(kept) != 1 || kept[0].Many != 3 || kept[0].Stutters[0].Cause != "dysk pracował na 100%" || kept[0].Stutters[1].Cause != "w tle pracował MsMpEng" || kept[0].Stutters[2].Cause != "" {
+	if len(kept) != 1 || kept[0].Many != 3 || kept[0].Stutters[0].Cause != "the disk was working at 100%" || kept[0].Stutters[1].Cause != "MsMpEng was working in the background" || kept[0].Stutters[2].Cause != "" {
 		t.Fatalf("%d %+v", len(kept), kept[0].Stutters)
 	}
 	if box.ForgetGame("gra.exe", session.From) != nil || len(box.GamesPlayed()) != 0 || box.ForgetGame("gra.exe", session.From) == nil {

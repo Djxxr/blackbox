@@ -35,9 +35,9 @@ func TestNumbers(t *testing.T) {
 		t.Error(len(session.Line))
 	}
 	session.Explain(func(at int64) (string, bool) {
-		return map[bool]string{true: "dysk", false: ""}[at < 1_800_000_010_000], true
+		return map[bool]string{true: "disk", false: ""}[at < 1_800_000_010_000], true
 	})
-	if len(session.Causes) != 1 || session.Causes[0] != (Cause{"dysk", 1}) || !session.Stutters[1].Known {
+	if len(session.Causes) != 1 || session.Causes[0] != (Cause{"disk", 1}) || !session.Stutters[1].Known {
 		t.Errorf("%+v", session)
 	}
 }
@@ -47,8 +47,8 @@ func TestConstantBackgroundIsNoExcuse(t *testing.T) {
 	for i := 200; i < 9000; i += 400 {
 		special[i] = 70 * time.Millisecond
 	}
-	session := Analyze("gra", time.Unix(1_800_000_000, 0), game(10_000, 10*time.Millisecond, special))
-	session.Explain(func(int64) (string, bool) { return "w tle pracował discord", true })
+	session := Analyze("game", time.Unix(1_800_000_000, 0), game(10_000, 10*time.Millisecond, special))
+	session.Explain(func(int64) (string, bool) { return "discord was working in the background", true })
 	if len(session.Causes) != 0 || session.Stutters[0].Cause != "" || !session.Stutters[0].Known {
 		t.Errorf("%+v", session.Causes)
 	}
@@ -56,24 +56,24 @@ func TestConstantBackgroundIsNoExcuse(t *testing.T) {
 	for _, stutter := range session.Stutters[:10] {
 		bad[stutter.At] = true
 	}
-	session.Explain(func(at int64) (string, bool) { return map[bool]string{true: "dysk", false: ""}[bad[at]], true })
+	session.Explain(func(at int64) (string, bool) { return map[bool]string{true: "disk", false: ""}[bad[at]], true })
 	if len(session.Causes) != 1 || session.Causes[0].Count != 10 {
 		t.Errorf("%+v", session.Causes)
 	}
 }
 
 func TestSteadySlowGameHasNoStutters(t *testing.T) {
-	if session := Analyze("gra", time.Now(), game(1000, 33*time.Millisecond, nil)); session.Many != 0 || math.Abs(session.Low1-session.Average) > 0.1 {
+	if session := Analyze("game", time.Now(), game(1000, 33*time.Millisecond, nil)); session.Many != 0 || math.Abs(session.Low1-session.Average) > 0.1 {
 		t.Errorf("%+v", session)
 	}
-	if Analyze("gra", time.Now(), game(50, time.Millisecond, nil)) != nil || Analyze("gra", time.Now(), nil) != nil {
+	if Analyze("game", time.Now(), game(50, time.Millisecond, nil)) != nil || Analyze("game", time.Now(), nil) != nil {
 		t.Error("za mało klatek na wynik")
 	}
 	many := map[int]time.Duration{}
 	for i := 100; i < 20_000; i += 60 {
 		many[i] = 50 * time.Millisecond
 	}
-	if session := Analyze("gra", time.Now(), game(20_000, 8*time.Millisecond, many)); session.Many < 300 || len(session.Stutters) != mostStutters {
+	if session := Analyze("game", time.Now(), game(20_000, 8*time.Millisecond, many)); session.Many < 300 || len(session.Stutters) != mostStutters {
 		t.Error(session.Many, len(session.Stutters))
 	}
 }

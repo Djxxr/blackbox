@@ -11,7 +11,7 @@ import (
 
 func readDisks(report *Report) error {
 	if _, err := exec.LookPath("smartctl"); err != nil {
-		return errors.New("brakuje programu smartctl z pakietu smartmontools")
+		return errors.New("the smartctl program from the smartmontools package is missing")
 	}
 	output, _ := run.Output("smartctl", "--scan", "-j")
 	var found struct {
@@ -28,7 +28,7 @@ func readDisks(report *Report) error {
 		}
 	}
 	if len(report.Disks) == 0 {
-		return errors.New("żaden dysk nie podał danych SMART")
+		return errors.New("no disk returned SMART data")
 	}
 	return nil
 }
@@ -79,7 +79,7 @@ func readDumps(*Report) error { return nil }
 func readBoots(report *Report) error {
 	summary, err := run.Output("systemd-analyze")
 	if err != nil {
-		return errors.New("systemd-analyze nie podał czasu startu")
+		return errors.New("systemd-analyze didn't report the boot time")
 	}
 	blame, _ := run.Output("systemd-analyze", "blame", "--no-pager")
 	if boot, ok := parseSystemd(string(summary), string(blame), time.Now()); ok {

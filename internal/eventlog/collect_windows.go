@@ -38,7 +38,7 @@ func collect(from time.Time) ([]Entry, bool, error) {
 		found := parse(output)
 		cut = cut || len(found) >= atMost || err != nil && len(found) > 0
 		if err != nil && len(found) == 0 {
-			failure = errors.Join(failure, fmt.Errorf("dziennik %s: %w", log, err))
+			failure = errors.Join(failure, fmt.Errorf("log %s: %w", log, err))
 		}
 		entries = append(entries, found...)
 	}

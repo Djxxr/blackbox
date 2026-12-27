@@ -127,7 +127,7 @@ func read(w http.ResponseWriter, r *http.Request, value any) bool {
 
 func readUpTo(w http.ResponseWriter, r *http.Request, most int64, value any) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, most)).Decode(value); err != nil {
-		http.Error(w, "niezrozumiała prośba", http.StatusBadRequest)
+		http.Error(w, "unintelligible request", http.StatusBadRequest)
 		return false
 	}
 	return true
@@ -217,7 +217,7 @@ func (s *Server) handler() http.Handler {
 		"POST /api/games/fans":        s.gameFans,
 		"POST /api/games/measure":     s.measureGames,
 		"POST /api/games/allow":       s.allowGames,
-		"GET /en.json":                dictionary,
+		"GET /language.json":          dictionary,
 		"GET /{$}":                    page(ui),
 		"GET /api/setup":              s.setup,
 		"POST /api/setup":             s.changeSetup,
@@ -257,7 +257,7 @@ func (s *Server) handler() http.Handler {
 	outside.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		entry, err := r.Cookie(cookie)
 		if err != nil || !same(entry.Value, s.session) {
-			http.Error(w, "Otwórz okno z ikony Blackboxa.", http.StatusForbidden)
+			http.Error(w, "Open the window from the Blackbox icon.", http.StatusForbidden)
 			return
 		}
 		inside.ServeHTTP(w, r)
@@ -267,11 +267,11 @@ func (s *Server) handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Obca strona mogłaby podszyć się pod ten adres własną nazwą domeny.
 		if r.Host != address {
-			http.Error(w, "zły adres", http.StatusMisdirectedRequest)
+			http.Error(w, "invalid address", http.StatusMisdirectedRequest)
 			return
 		}
 		if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+address {
-			http.Error(w, "obca strona", http.StatusForbidden)
+			http.Error(w, "foreign site", http.StatusForbidden)
 			return
 		}
 		header := w.Header()
@@ -312,7 +312,7 @@ func (s *Server) enter(w http.ResponseWriter, r *http.Request) {
 	delete(s.tickets, ticket)
 	s.mutex.Unlock()
 	if !known || time.Since(issued) > ticketLife {
-		http.Error(w, "Ten odnośnik już nie działa. Otwórz okno z ikony Blackboxa.", http.StatusForbidden)
+		http.Error(w, "This link no longer works. Open the window from the Blackbox icon.", http.StatusForbidden)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookie, Value: s.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
@@ -332,7 +332,7 @@ func anchor(place string) string {
 func (s *Server) withSecret(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !same(r.Header.Get(secretHeader), s.Secret) {
-			http.Error(w, "brak dostępu", http.StatusForbidden)
+			http.Error(w, "no access", http.StatusForbidden)
 			return
 		}
 		next(w, r)
@@ -343,7 +343,7 @@ func span(w http.ResponseWriter, r *http.Request) (from, to int64, ok bool) {
 	from, errFrom := strconv.ParseInt(r.URL.Query().Get("from"), 10, 64)
 	to, errTo := strconv.ParseInt(r.URL.Query().Get("to"), 10, 64)
 	if errFrom != nil || errTo != nil || from < 0 || to < from {
-		http.Error(w, "zły zakres", http.StatusBadRequest)
+		http.Error(w, "invalid range", http.StatusBadRequest)
 		return 0, 0, false
 	}
 	return from, to, true

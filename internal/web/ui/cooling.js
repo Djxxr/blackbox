@@ -4,17 +4,17 @@
 import { Airflow } from "./airflow.js";
 import { bar } from "./apps.js";
 import { Curve, leastOf, readCurve, weekChart } from "./curve.js";
-import { ask, button, choice, confirm, count, element, group, make, plural, segments, send, toggle } from "./words.js";
+import { asIs, ask, button, choice, confirm, count, element, group, make, plural, segments, send, toggle } from "./words.js";
 
 const POLL_MS = 1000;
 const PREVIEW_MS = 450;
 const TRAIL_KEPT = 100;
 const TRAIL_EVERY = 3000;
-const PROFILES = [["silent", "Silent"], ["normal", "Normal"], ["gaming", "Gaming"]];
+const PROFILES = [["silent", "Silent"], ["normal", asIs("Normal")], ["gaming", "Gaming"]];
 const TITLES = Object.fromEntries(PROFILES);
-const ROLES = [["intake", "Wlot"], ["exhaust", "Wylot"], ["cpu", "CPU"], ["gpu", "GPU"], ["pump", "Pompa"], ["other", "Nie wiem"]];
+const ROLES = [["intake", "Intake"], ["exhaust", "Exhaust"], ["cpu", "CPU"], ["gpu", "GPU"], ["pump", "Pump"], ["other", "I don't know"]];
 const SOURCES = { cpu: "CPU", gpu: "GPU" };
-const PHASES = { finding: "Szukam", calibrating: "Mierzę" };
+const PHASES = { finding: "Searching", calibrating: "Measuring" };
 
 let polling = 0;
 let waiting = 0;
@@ -59,7 +59,7 @@ export async function cooling(show, alive) {
 async function absent(show, alive, view) {
   const again = () => alive() && cooling(show, alive);
   if (view.step) {
-    show("Przygotowuję sterowanie", make("p", view.step, "working"));
+    show("Preparing fan control", make("p", view.step, "working"));
     polling = setTimeout(() => again()?.catch?.(() => {}), POLL_MS);
     return;
   }
@@ -67,32 +67,32 @@ async function absent(show, alive, view) {
   if (!alive()) return;
   const parts = [];
   if (view.failure || view.problem) parts.push(make("p", view.failure || view.problem, "alarm"));
-  const intro = group("Jak to działa", "");
+  const intro = group("How it works", "");
   const list = make("ul", "", "known");
   for (const text of [
-    "Rysujesz krzywą: przy jakiej temperaturze jaka prędkość. Prędkość zmienia się łagodnie, a krótkie skoki temperatury jej nie ruszają.",
-    "Gdy zrobi się gorąco albo zniknie czujnik, wentylatory idą na 100%. Pompa nigdy nie schodzi poniżej 70% i nie może się zatrzymać.",
-    "Przy błędzie, uśpieniu i zamknięciu prędkością znów rządzi BIOS. Pilnuje tego osobny proces, który działa nawet wtedy, gdy samo sterowanie się zawiesi.",
-    "Blackbox steruje tylko na płytach, które na pewno rozpoznaje. Na pozostałych tylko pokazuje obroty.",
+    "You draw a curve: which speed at which temperature. Speed changes smoothly, and short temperature spikes don't move it.",
+    "If it gets hot or a sensor disappears, the fans go to 100%. The pump never drops below 70% and can't stop.",
+    "On an error, sleep or exit, the BIOS takes over the speed again. A separate process makes sure of that, even if the control itself hangs.",
+    "Blackbox only controls boards it positively recognizes. On all others it just shows the speeds.",
   ]) list.append(make("li", text));
   intro.append(list);
   parts.push(intro);
   const warnings = [];
-  if (rivals.length) warnings.push(`${rivals.join(", ")} też może zmieniać prędkość wentylatorów. Zostaw jeden taki program, bo dwa będą się przepychać.`);
-  if (guards.length) warnings.push(`Działa tu ${guards.join(" i ")}. Ten anti-cheat może nie wpuścić do gry, gdy działa sterownik sprzętu PawnIO.`);
+  if (rivals.length) warnings.push(`${rivals.join(", ")} can also change fan speed. Keep only one such program, because two will fight each other.`);
+  if (guards.length) warnings.push(`${guards.join(" and ")} is running. This anti-cheat may keep you out of the game while the PawnIO hardware driver is active.`);
   if (warnings.length) {
-    const box = group("Na tym komputerze", "");
+    const box = group("On this computer", "");
     box.append(...warnings.map((text) => make("p", text, "unknown")));
     parts.push(box);
   }
-  const start = button(view.service === "missing" ? "Rozpoznaj wentylatory" : "Uruchom jeszcze raz", async () => {
+  const start = button(view.service === "missing" ? "Identify fans" : "Start again", async () => {
     await send("cooling/service", "install");
     again();
   }, "main");
-  const last = group("Zacznij", "Zainstaluje się usługa Blackbox Cooling, a system zapyta o zgodę. Najpierw tylko czyta. Prędkość zmieni dopiero po kliknięciu Enable.", start);
-  if (view.service !== "missing") last.append(" ", button("Usuń usługę", async () => { await send("cooling/service", "remove"); again(); }));
+  const last = group("Start", "The Blackbox Cooling service will be installed, and the system will ask for approval. At first it only reads. It changes speeds only after you click Enable.", start);
+  if (view.service !== "missing") last.append(" ", button("Remove service", async () => { await send("cooling/service", "remove"); again(); }));
   parts.push(last);
-  show("Wentylatorami rządzi BIOS", ...parts);
+  show("The BIOS controls the fans", ...parts);
 }
 
 /* Cały ekran */
@@ -206,12 +206,12 @@ function render() {
   extras();
   const hottest = Math.max(...["cpu", "gpu"].map((id) => state.temperatures[id] ?? -1));
   const turning = state.live.filter(({ rpm }) => rpm > 0).length;
-  const title = state.phase === "halted" ? "Wentylatorami rządzi BIOS, bo coś poszło nie tak"
-    : state.phase === "asleep" ? "Komputer się budzi"
-    : state.phase === "watching" ? "Wentylatorami rządzi BIOS"
-    : state.job ? `${PHASES[state.phase]}: ${fanOf(draft, state.job.fan)?.name ?? ""}`
-    : hottest >= 90 ? "Gorąco, więc wszystko na pełnej"
-    : `${TITLES[state.profile]}${state.game ? ` dla ${state.game.replace(/\.exe$/i, "")}` : ""}, kręci się ${plural(turning, "wentylator", "wentylatory", "wentylatorów")}`;
+  const title = state.phase === "halted" ? "The BIOS controls the fans because something went wrong"
+    : state.phase === "asleep" ? "The computer is waking up"
+    : state.phase === "watching" ? "The BIOS controls the fans"
+    : state.job ? `${PHASES[state.phase]}: ${asIs(fanOf(draft, state.job.fan)?.name ?? "")}`
+    : hottest >= 90 ? "It's hot, so everything is at full speed"
+    : `${TITLES[state.profile]}${state.game ? ` for ${state.game.replace(/\.exe$/i, "")}` : ""}, ${plural(turning, "fan", "fans")} spinning`;
   if (page.whole.isConnected) element("advice").textContent = title;
   else page.show(title, page.whole);
 }
@@ -237,10 +237,10 @@ function lively() {
 
 function reading(fan, live, degrees, speed) {
   const parts = [];
-  if (live?.turns) parts.push(live.rpm ? `${count(live.rpm)} RPM` : "stoi albo puste złącze");
+  if (live?.turns) parts.push(live.rpm ? `${count(live.rpm)} RPM` : "stopped or empty header");
   if (speed !== null) parts.push(`${count(speed)}%`);
-  if (degrees !== null) parts.push(`${fan.sources.length > 1 ? (fan.mix === "mean" ? "średnio " : "najcieplej ") : ""}${count(degrees)}°C`);
-  return parts.join(", ") || "brak odczytu";
+  if (degrees !== null) parts.push(`${fan.sources.length > 1 ? (fan.mix === "mean" ? "average " : "hottest ") : ""}${count(degrees)}°C`);
+  return parts.join(", ") || "no reading";
 }
 
 function header() {
@@ -256,9 +256,9 @@ function header() {
     render();
     preview();
   });
-  const words = make("span", state.config.on ? `Teraz działa ${TITLES[state.profile]}` : "Krzywe możesz narysować przed włączeniem", "dim");
+  const words = make("span", state.config.on ? `${TITLES[state.profile]} is active` : "You can draw curves before turning it on", "dim");
   const on = state.config.on && state.phase !== "halted";
-  const power = button(on ? "Oddaj BIOS-owi" : state.phase === "halted" ? "Spróbuj jeszcze raz" : "Enable", async () => {
+  const power = button(on ? "Hand back to the BIOS" : state.phase === "halted" ? "Try again" : "Enable", async () => {
     if (on) return act("cooling/config", { ...page.saved, on: false });
     if (!(await consent())) return;
     const config = copy(page.draft);
@@ -274,11 +274,11 @@ function header() {
 async function consent() {
   const { rivals, guards } = await ask("cooling/neighbours").catch(() => ({ rivals: [], guards: [] }));
   const pumps = page.draft.fans.filter(({ role }) => role === "pump").map(({ name }) => name);
-  return confirm("Włączyć sterowanie?", [
-    pumps.length ? `Jako pompa oznaczone: ${pumps.join(", ")}. Jeśli pompa jest gdzie indziej, najpierw to popraw.` : "Żadne złącze nie jest oznaczone jako pompa. Jeśli masz chłodzenie wodne, najpierw wskaż pompę.",
-    rivals.length ? `Zamknij najpierw: ${rivals.join(", ")}.` : "",
-    guards.length ? `${guards.join(" i ")} może się temu sprzeciwić.` : "",
-    "Gdyby coś poszło nie tak, sterowanie wraca do BIOS-u, a po restarcie komputera wszystko jest jak dawniej.",
+  return confirm("Turn on fan control?", [
+    pumps.length ? `Marked as a pump: ${pumps.join(", ")}. If the pump is somewhere else, fix that first.` : "No header is marked as a pump. If you have liquid cooling, point out the pump first.",
+    rivals.length ? `Close first: ${rivals.join(", ")}.` : "",
+    guards.length ? `${guards.join(" and ")} may object to this.` : "",
+    "If anything goes wrong, control goes back to the BIOS, and after a restart everything is as it was.",
   ].filter(Boolean).join(" "), "Enable");
 }
 
@@ -293,8 +293,8 @@ function notes() {
   if (view.failure) list.push(make("p", view.failure, "alarm"));
   if (state.problem) list.push(make("p", state.problem, state.phase === "halted" ? "alarm" : "dim"));
   if (view.outdated && !view.step) {
-    const row = make("p", "Usługa jest z innej wersji Blackboxa. ");
-    row.append(button("Zaktualizuj ją", () => send("cooling/service", "install")));
+    const row = make("p", "The service comes from a different Blackbox version. ");
+    row.append(button("Update it", () => send("cooling/service", "install")));
     list.push(row);
   }
   page.note.replaceChildren(...list);
@@ -313,28 +313,28 @@ const change = (what) => {
 function fanPanel() {
   const { draft, state } = page;
   const fan = fanOf(draft);
-  if (!fan) return page.fan.replaceChildren(make("p", "Nie widać tu żadnego wentylatora, którym dałoby się sterować."));
+  if (!fan) return page.fan.replaceChildren(make("p", "There is no fan here that could be controlled."));
   const live = liveOf(fan.id);
   const name = make("input");
-  Object.assign(name, { type: "text", value: fan.name, maxLength: 40, ariaLabel: "Nazwa wentylatora", spellcheck: false });
+  Object.assign(name, { type: "text", value: fan.name, maxLength: 40, ariaLabel: "Fan name", spellcheck: false });
   name.addEventListener("change", () => change((one) => (one.name = name.value.trim() || one.name)));
   const words = make("div");
   words.append(name, make("p", "", "cooling-live"));
   if (live?.problem) words.append(make("p", live.problem, "alarm"));
   const running = state.job?.fan === fan.id;
-  const find = button(running && state.job.phase === "finding" ? "Zmieniam prędkość" : "Znajdź", () => act("cooling/act", { do: "find", fan: fan.id }));
-  const measure = button(running && state.job.phase === "calibrating" ? `Mierzę, ${state.job.percent}%` : "Zmierz", async () => {
-    const text = fan.role === "pump" ? "Pompa zejdzie tylko do 70%. Potrwa to około pół minuty."
-      : "Wentylator zwolni krok po kroku, na chwilę może stanąć, a potem ruszy. Potrwa to około dwóch minut. Gdy zrobi się ciepło, pomiar sam się przerwie.";
-    if (await confirm(`Zmierzyć: ${fan.name}?`, text, "Zmierz")) await act("cooling/act", { do: "calibrate", fan: fan.id });
+  const find = button(running && state.job.phase === "finding" ? "Changing speed" : "Find", () => act("cooling/act", { do: "find", fan: fan.id }));
+  const measure = button(running && state.job.phase === "calibrating" ? `Measuring, ${state.job.percent}%` : "Measure", async () => {
+    const text = fan.role === "pump" ? "The pump will only go down to 70%. This takes about half a minute."
+      : "The fan will slow down step by step, may stop for a moment, then start again. This takes about two minutes. If it gets warm, the measurement stops by itself.";
+    if (await confirm(`Measure ${asIs(fan.name)}?`, text, "Measure")) await act("cooling/act", { do: "calibrate", fan: fan.id });
   });
   find.disabled = measure.disabled = Boolean(state.job) || !state.config.on || state.phase === "halted" || !sameConfig(page.draft, page.saved);
-  const off = state.config.on ? "" : " Najpierw włącz sterowanie.";
-  find.title = `Na chwilę zmieni prędkość, żeby było widać i słychać, który to.${off}`;
-  measure.title = `Sprawdzi prawdziwe obroty i to, przy ilu procentach wentylator staje.${off}`;
+  const off = state.config.on ? "" : " Turn on fan control first.";
+  find.title = `Changes the speed for a moment so you can see and hear which one it is.${off}`;
+  measure.title = `Checks the real speeds and at what percentage the fan stalls.${off}`;
   const actions = make("div", "", "buttons");
   actions.append(...(state.job?.phase === "calibrating" ? [measure] : state.job ? [find] : [find, measure]));
-  if (state.job) actions.append(button("Przerwij", () => act("cooling/act", { do: "cancel" })));
+  if (state.job) actions.append(button("Stop", () => act("cooling/act", { do: "cancel" })));
   const role = segments("cooling-role", ROLES, fan.role, (value) => change((one) => {
     const plain = PROFILES.every(([id], i) => sameConfig(one.curves[id], usual(one.role, i / 2)));
     if (value === "pump" || value === "cpu") one.mayStop = false;
@@ -351,7 +351,7 @@ function tools() {
   if (!fan) return page.tools.replaceChildren();
   const calm = calmOf(fan.role, fan.curves[memory.profile]);
   if (calm === null) memory.simple = false;
-  const mode = segments("cooling-mode", [[true, "Suwak"], [false, "Krzywa"]], memory.simple, (value) => {
+  const mode = segments("cooling-mode", [[true, "Slider"], [false, "Curve"]], memory.simple, (value) => {
     memory.simple = value;
     if (value && calm === null) return change((one) => { remember(); one.curves[memory.profile] = usual(one.role, PROFILES.findIndex(([id]) => id === memory.profile) / 2); });
     render();
@@ -359,7 +359,7 @@ function tools() {
   const parts = [mode];
   if (memory.simple) {
     const slider = make("input");
-    Object.assign(slider, { type: "range", min: 0, max: 20, step: 1, value: calm ?? 10, ariaLabel: "Od cichego do chłodnego" });
+    Object.assign(slider, { type: "range", min: 0, max: 20, step: 1, value: calm ?? 10, ariaLabel: "From quiet to cool" });
     let started = false;
     slider.addEventListener("input", () => {
       if (!started) remember();
@@ -369,11 +369,11 @@ function tools() {
     });
     slider.addEventListener("change", () => { started = false; });
     const row = make("div", "", "calmness");
-    row.append(make("span", "Ciszej"), slider, make("span", "Chłodniej"));
+    row.append(make("span", "Quieter"), slider, make("span", "Cooler"));
     parts.push(row);
   } else {
-    const back = button("Cofnij", () => step(page.undo, page.redo));
-    const again = button("Ponów", () => step(page.redo, page.undo));
+    const back = button("Undo", () => step(page.undo, page.redo));
+    const again = button("Redo", () => step(page.redo, page.undo));
     back.disabled = !page.undo.length;
     again.disabled = !page.redo.length;
     back.title = "Ctrl+Z";
@@ -384,8 +384,8 @@ function tools() {
   }
   const others = PROFILES.filter(([id]) => id !== memory.profile);
   const compared = make("select");
-  compared.ariaLabel = "Porównaj z";
-  for (const [value, title] of [["", "Porównaj z obecną"], ...others.map(([id, name]) => [id, `Porównaj z ${name}`])]) {
+  compared.ariaLabel = "Compare with";
+  for (const [value, title] of [["", "Compare with the current one"], ...others.map(([id, name]) => [id, `Compare with ${name}`])]) {
     const option = make("option", title);
     option.value = value;
     compared.append(option);
@@ -405,7 +405,7 @@ function tools() {
 function rival() {
   const id = PROFILES.some(([one]) => one === memory.other && one !== memory.profile) ? memory.other : "";
   const fan = id ? fanOf(page.draft) : fanOf(page.saved);
-  return { fan, profile: id || memory.profile, name: id ? TITLES[id] : "Obecna", same: !id && sameConfig(fan, fanOf(page.draft)) };
+  return { fan, profile: id || memory.profile, name: id ? TITLES[id] : "Current", same: !id && sameConfig(fan, fanOf(page.draft)) };
 }
 
 function curves() {
@@ -477,17 +477,17 @@ function numbers() {
     row.append(label, input, unit);
     return row;
   };
-  const add = button("Dodaj", async () => {
+  const add = button("Add", async () => {
     const next = points[i + 1];
     page.curve.insert(Math.round(next ? (points[i].t + next.t) / 2 : Math.min(100, points[i].t + 5)));
   });
-  add.title = "Nowy punkt za wybranym. Możesz też kliknąć dwa razy na wykresie.";
+  add.title = "A new point after the selected one. You can also double-click the chart.";
   add.disabled = points.length >= 12;
-  const remove = button("Usuń", async () => page.curve.remove(i));
+  const remove = button("Delete", async () => page.curve.remove(i));
   remove.disabled = points.length <= 2;
-  const speed = fan.calibration ? make("span", `około ${count(estimate(fan.calibration, points[i].p))} RPM`, "dim") : "";
-  page.side.replaceChildren(make("span", `Punkt ${i + 1} z ${points.length}`, "dim"), field("Temperatura", points[i].t, "°C", (t) => page.curve.move(i, t, points[i].p, true)),
-    field("Prędkość", points[i].p, "%", (p) => page.curve.move(i, points[i].t, p, true)), speed, add, remove);
+  const speed = fan.calibration ? make("span", `about ${count(estimate(fan.calibration, points[i].p))} RPM`, "dim") : "";
+  page.side.replaceChildren(make("span", `Point ${i + 1} of ${points.length}`, "dim"), field("Temperature", points[i].t, "°C", (t) => page.curve.move(i, t, points[i].p, true)),
+    field("Speed", points[i].p, "%", (p) => page.curve.move(i, points[i].t, p, true)), speed, add, remove);
 }
 
 function estimate({ steps }, percent) {
@@ -519,26 +519,26 @@ function preview() {
   }, PREVIEW_MS);
 }
 
-const often = (changes) => (changes < 0.1 ? "prawie nigdy" : changes >= 1 ? `${count(changes)} razy na godzinę`.replace(/^1 razy/, "raz") : `raz na ${count(1 / changes)} godz.`);
+const often = (changes) => (changes < 0.1 ? "almost never" : changes >= 1 ? `${count(changes)} times an hour`.replace(/^1 razy/, "time") : `once every ${count(1 / changes)} h`);
 
 function results() {
   const { previews } = page;
   if (!previews) return;
   const { mine, theirs, name } = previews;
   if (mine.hours < 0.2) {
-    page.result.replaceChildren(make("p", "Za mało nagranych temperatur dla tych czujników, żeby policzyć podgląd. Po paru godzinach pracy pojawi się tu przewidywanie.", "dim"));
+    page.result.replaceChildren(make("p", "Not enough recorded temperatures for these sensors to work out a preview. The forecast appears here after a few hours of use.", "dim"));
     return;
   }
   const fan = fanOf(page.draft);
   const speed = (one) => (fan.calibration ? `${count(one.rpm)} RPM` : `${count(one.average)}%`);
   const rows = [
-    ["Średnia prędkość", speed], ["Słyszalna zmiana", ({ changes }) => often(changes)], ["Najszybciej", ({ most }) => `${count(most)}%`],
-    ["Na pełnej prędkości", ({ full, hours }) => (full < 1 ? "wcale" : `${full < 100 ? `${count(full)} min` : `${count(full / 60)} godz.`} z ${count(hours)}${full < 100 ? " godz." : ""}`)],
+    ["Average speed", speed], ["Audible change", ({ changes }) => often(changes)], ["Fastest", ({ most }) => `${count(most)}%`],
+    ["At full speed", ({ full, hours }) => (full < 1 ? "not at all" : `${full < 100 ? `${count(full)} min` : `${count(full / 60)} h`} of ${count(hours)}${full < 100 ? " h" : ""}`)],
   ];
-  if (mine.stopped > 0 || theirs?.stopped > 0) rows.push(["Stoi", ({ stopped }) => `${count(stopped * 100)}% czasu`]);
+  if (mine.stopped > 0 || theirs?.stopped > 0) rows.push(["Stopped", ({ stopped }) => `${count(stopped * 100)}% of the time`]);
   const table = make("table");
   const head = make("tr");
-  head.append(make("th"), make("th", "Ta krzywa", "mine"));
+  head.append(make("th"), make("th", "This curve", "mine"));
   if (theirs) head.append(make("th", name, "theirs"));
   table.append(head);
   for (const [title, say] of rows) {
@@ -548,7 +548,7 @@ function results() {
     table.append(row);
   }
   const words = make("div");
-  words.append(make("h3", "Gdyby działała w tym tygodniu"), make("p", `Policzone na ${count(mine.hours)} godz. nagranych temperatur. Sama krzywa zmieniłaby też temperatury, więc to przybliżenie.`, "dim"));
+  words.append(make("h3", "If it had been active this week"), make("p", `Based on ${count(mine.hours)} h of recorded temperatures. The curve itself would also change the temperatures, so this is an approximation.`, "dim"));
   const chart = make("div", "", "week-box");
   chart.append(weekChart([...(theirs ? [{ line: theirs.line, name: "theirs" }] : []), { line: mine.line, name: "mine" }]), make("span", "100%"), make("span", "0%"));
   page.result.replaceChildren(words, table, chart);
@@ -561,12 +561,12 @@ function saving() {
   const dirty = !sameConfig(draft, saved);
   save.hidden = !dirty;
   if (!dirty) return save.replaceChildren();
-  save.replaceChildren(make("span", saved.on ? "Zmiany jeszcze nie działają" : "Zmiany nie są zapisane"), button("Odrzuć", async () => {
+  save.replaceChildren(make("span", saved.on ? "The changes aren't active yet" : "The changes aren't saved"), button("Discard", async () => {
     page.draft = copy(page.saved);
     page.undo.length = page.redo.length = 0;
     render();
     preview();
-  }), button(saved.on ? "Zastosuj" : "Zapisz", async () => {
+  }), button(saved.on ? "Apply" : "Save", async () => {
     await act("cooling/config", draft);
     page.draft = copy(page.saved);
     page.undo.length = page.redo.length = 0;
@@ -591,30 +591,30 @@ function extras() {
     return node;
   };
   const sensors = Object.entries(state.temperatures).map(([id, value]) => toggle(SOURCES[id] ?? id.replace("board/", ""), `${count(value)}°C`, fan.sources.includes(id), async (on) => {
-    if (!on && fan.sources.length === 1) throw new Error("Krzywa potrzebuje choć jednego czujnika.");
+    if (!on && fan.sources.length === 1) throw new Error("A curve needs at least one sensor.");
     change((one) => (one.sources = on ? [...one.sources, id] : one.sources.filter((source) => source !== id)));
   }));
-  const parts = [box("sources", `Czujniki: ${fan.sources.map((id) => SOURCES[id] ?? id.replace("board/", "")).join(", ")}`, ...sensors,
-    choice("Kilka czujników", "Od 80°C zawsze liczy się najcieplejszy.", "cooling-mix", [["max", "Najcieplejszy"], ["mean", "Średnia"]], fan.mix, (value) => change((one) => (one.mix = value))))];
-  const rules = [toggle("Steruj tym wentylatorem", "Wyłączone zostawia go BIOS-owi.", fan.on, async (on) => change((one) => (one.on = on)))];
-  if (fan.role !== "cpu" && fan.role !== "pump") rules.push(toggle("Może się zatrzymać", fan.calibration ? "Gdy krzywa każe zwolnić poniżej punktu, w którym wentylator rusza." : "Najpierw go zmierz, żeby było wiadomo, przy ilu procentach rusza.", fan.mayStop, async (on) => {
-    if (on && !fan.calibration) throw new Error("Najpierw zmierz ten wentylator.");
+  const parts = [box("sources", `Sensors: ${fan.sources.map((id) => SOURCES[id] ?? id.replace("board/", "")).join(", ")}`, ...sensors,
+    choice("Several sensors", "Above 80°C the hottest one always counts.", "cooling-mix", [["max", "Hottest"], ["mean", "Average"]], fan.mix, (value) => change((one) => (one.mix = value))))];
+  const rules = [toggle("Control this fan", "Turning it off leaves the fan to the BIOS.", fan.on, async (on) => change((one) => (one.on = on)))];
+  if (fan.role !== "cpu" && fan.role !== "pump") rules.push(toggle("It may stop", fan.calibration ? "When the curve asks for less than the fan needs to start." : "Measure it first, so we know at what percentage it starts.", fan.mayStop, async (on) => {
+    if (on && !fan.calibration) throw new Error("Measure this fan first.");
     change((one) => (one.mayStop = on));
   }));
-  parts.push(box("rules", `Zasady dla: ${fan.name}`, ...rules));
+  parts.push(box("rules", `Rules for: ${asIs(fan.name)}`, ...rules));
   if (fan.calibration) {
     const { start, stall, most, steps } = fan.calibration;
     const table = make("table");
-    table.append(...[["Najszybciej", `${count(most)} RPM`], ["Najwolniej bez zatrzymania", `${count(steps[0].rpm)} RPM przy ${steps[0].p}%`], ["Staje przy", stall ? `${stall}%` : "nie staje"], ["Rusza od", stall ? `${start}%, z zapasem` : "nie było czego mierzyć"]].map(([title, value]) => {
+    table.append(...[["Fastest", `${count(most)} RPM`], ["Slowest without stopping", `${count(steps[0].rpm)} RPM at ${steps[0].p}%`], ["Stalls at", stall ? `${stall}%` : "never stops"], ["Starts at", stall ? `${start}%, with a margin` : "nothing to measure"]].map(([title, value]) => {
       const row = make("tr");
       row.append(make("td", title), make("td", value));
       return row;
     }));
-    parts.push(box("measured", "Wynik pomiaru", table));
+    parts.push(box("measured", "Measurement result", table));
   }
-  parts.push(box("games", `Profil w grach${Object.keys(draft.games).length ? `: ${Object.keys(draft.games).length}` : ""}`, ...games(draft)));
-  parts.push(box("service", "Usługa i zabezpieczenia", serviceFacts(state), button("Usuń usługę Blackbox Cooling", async () => {
-    if (!(await confirm("Usunąć sterowanie?", "Wentylatory wrócą do BIOS-u, a krzywe zostaną usunięte.", "Usuń"))) return;
+  parts.push(box("games", `Profile in games${Object.keys(draft.games).length ? `: ${Object.keys(draft.games).length}` : ""}`, ...games(draft)));
+  parts.push(box("service", "Service and safeguards", serviceFacts(state), button("Remove the Blackbox Cooling service", async () => {
+    if (!(await confirm("Remove fan control?", "The fans go back to the BIOS and the curves will be deleted.", "Delete"))) return;
     await send("cooling/service", "remove");
   })));
   more.replaceChildren(...parts);
@@ -624,12 +624,12 @@ function games(draft) {
   const rows = Object.entries(draft.games).map(([name, profile]) => {
     const row = make("div", "", "toggle");
     const side = make("span", "", "buttons");
-    side.append(segments(`game-${name}`, PROFILES, profile, (value) => { draft.games[name] = value; saving(); }), button("Usuń", async () => { delete draft.games[name]; render(); }));
+    side.append(segments(`game-${name}`, PROFILES, profile, (value) => { draft.games[name] = value; saving(); }), button("Delete", async () => { delete draft.games[name]; render(); }));
     row.append(make("span", name), side);
     return row;
   });
   const field = make("input");
-  Object.assign(field, { type: "text", placeholder: "Plik gry, np. cs2.exe", ariaLabel: "Plik gry", autocomplete: "off", spellcheck: false });
+  Object.assign(field, { type: "text", placeholder: "Game file, e.g. cs2.exe", ariaLabel: "Game file", autocomplete: "off", spellcheck: false });
   field.setAttribute("list", "cooling-games");
   const known = make("datalist");
   known.id = "cooling-games";
@@ -639,19 +639,19 @@ function games(draft) {
     known.append(...(played ?? []).map((name) => Object.assign(make("option"), { value: name })));
   });
   const add = make("div", "", "adder");
-  add.append(field, known, button("Dodaj", async () => {
+  add.append(field, known, button("Add", async () => {
     const name = field.value.trim();
     if (!name) return;
     field.blur();
     draft.games[name] = "gaming";
     render();
   }));
-  return [make("p", "Gdy taki program działa, profil zmienia się sam. Po wyjściu wraca poprzedni."), ...rows, add];
+  return [make("p", "The profile switches by itself while this program runs. The previous one returns afterwards."), ...rows, add];
 }
 
 function serviceFacts(state) {
   const list = make("ul", "", "facts");
-  for (const [title, value] of [["Płyta", state.board], ["Strażnik", state.guarded ? "działa jako osobny proces" : "czeka na włączenie sterowania"], ["Sterowane złącza", `${state.config.fans.filter(({ on }) => on).length} z ${state.config.fans.length}`]]) {
+  for (const [title, value] of [["Board", state.board], ["Watchdog", state.guarded ? "runs as a separate process" : "waits until fan control is on"], ["Controlled headers", `${state.config.fans.filter(({ on }) => on).length} of ${state.config.fans.length}`]]) {
     const row = make("li");
     row.append(make("span", title), make("b", value));
     list.append(row);

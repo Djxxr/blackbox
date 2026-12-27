@@ -38,18 +38,18 @@ func TestOnsetWeighsBothSides(t *testing.T) {
 func TestOnsetStaysSilentWithoutQuiet(t *testing.T) {
 	now := at(40, 0)
 	for name, times := range map[string][]time.Time{
-		"ciągle":             {at(1, 0), at(5, 0), at(9, 0), at(14, 0), at(20, 0)},
-		"raz, krótki spokój": {at(8, 0)},
-		"brak":               nil,
+		"ciągle":              {at(1, 0), at(5, 0), at(9, 0), at(14, 0), at(20, 0)},
+		"once, krótki spokój": {at(8, 0)},
+		"none":                nil,
 	} {
 		if result := onset(times, at(0, 0), nil, GPU, "", now); result != nil {
 			t.Errorf("%s: %+v", name, result)
 		}
 	}
 	if onset([]time.Time{at(30, 0)}, time.Time{}, nil, GPU, "", now) != nil {
-		t.Error("nie wiadomo, od kiedy są dane")
+		t.Error("nie wiadomo, since kiedy są dane")
 	}
-	if result := onset([]time.Time{at(30, 0)}, at(0, 0), nil, GPU, "", now); result == nil || !strings.Contains(result.Note, "sprzęt") {
+	if result := onset([]time.Time{at(30, 0)}, at(0, 0), nil, GPU, "", now); result == nil || !strings.Contains(result.Note, "hardware") {
 		t.Errorf("%+v", result)
 	}
 }
@@ -60,11 +60,11 @@ func TestDumpsAreCompared(t *testing.T) {
 		{Code: "0xd1", Module: "rt640x64.sys", Stack: []string{"rt640x64.sys", "vgk.sys"}},
 		{Code: "0x3b", Module: "ntoskrnl.exe", Kernel: true, Stack: []string{"vgk.sys"}},
 	}}
-	if result := Compare(report); !strings.Contains(result.Title, "Na stosie powtarza się vgk.sys: 3 z 3") || len(result.Lines) != 2 {
+	if result := Compare(report); !strings.Contains(result.Title, "vgk.sys keeps coming up on the stack: 3 of 3") || len(result.Lines) != 2 {
 		t.Errorf("%+v", result)
 	}
 	report.Dumps[0].Module, report.Dumps[0].Kernel = "RT640x64.sys", false
-	if result := Compare(report); !strings.Contains(result.Title, "Powtarza się rt640x64.sys: 2 z 3") {
+	if result := Compare(report); !strings.Contains(result.Title, "rt640x64.sys keeps coming up: 2 of 3") {
 		t.Errorf("%+v", result)
 	}
 	if Compare(nil) != nil || Compare(&deep.Report{}) != nil {

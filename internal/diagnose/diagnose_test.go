@@ -73,7 +73,7 @@ func TestPowerLossWithoutEvidenceNamesNoStrongCause(t *testing.T) {
 	}
 	held := powerLossAt(evening)
 	held.Raw = []events.Field{{Name: "PowerButtonTimestamp", Value: "134110000000000000"}}
-	if issue := only(t, Evidence{Events: []events.Event{held}}); strengthOf(issue, "Zawieszenie") != Strong {
+	if issue := only(t, Evidence{Events: []events.Event{held}}); strengthOf(issue, "A hang") != Strong {
 		t.Fatalf("%+v", issue.Causes)
 	}
 }
@@ -94,14 +94,14 @@ func TestPowerLossLooksAtTheSessionThatEnded(t *testing.T) {
 func TestPowerLossIsJoinedWithHardwareError(t *testing.T) {
 	hardware := events.Event{Time: evening.Add(8 * time.Second), Kind: events.Hardware, Type: events.HardwareError}
 	for _, issue := range Issues(Evidence{Events: []events.Event{powerLossAt(evening), hardware}}) {
-		if issue.Area == Shutdowns && (issue.Causes[0].Strength != Strong || strengthOf(issue, "Hardware") != Strong || strengthOf(issue, "Zanik") != Weak) {
+		if issue.Area == Shutdowns && (issue.Causes[0].Strength != Strong || strengthOf(issue, "Hardware") != Strong || strengthOf(issue, "A power cut") != Weak) {
 			t.Fatalf("%+v", issue.Causes)
 		}
 	}
 	hardware.Time = evening.Add(24 * time.Hour)
 	for _, issue := range Issues(Evidence{Events: []events.Event{powerLossAt(evening), hardware}}) {
 		if issue.Area == Shutdowns && strengthOf(issue, "Hardware") != "" {
-			t.Fatal("wpis z innego dnia nie ma z tym związku")
+			t.Fatal("entry of innego dnia nie ma of tym związku")
 		}
 	}
 }
@@ -134,7 +134,7 @@ func TestCrashesAreGroupedByProgram(t *testing.T) {
 		t.Fatalf("%+v", issues)
 	}
 	game := issues[slices.IndexFunc(issues, func(issue Issue) bool { return issue.Count == 3 })]
-	if strengthOf(game, "Sterownik GPU") != Strong {
+	if strengthOf(game, "GPU driver") != Strong {
 		t.Fatalf("%+v", game.Causes)
 	}
 	chat := issues[slices.IndexFunc(issues, func(issue Issue) bool { return issue.Count == 1 })]
@@ -146,12 +146,12 @@ func TestCrashesAreGroupedByProgram(t *testing.T) {
 func TestOnlyEarlierRelatedChangesAreSuspected(t *testing.T) {
 	crash := events.Event{Time: evening, Type: events.AppCrash, Program: "cs2.exe", Module: "nvwgf2umx.dll"}
 	change := func(hours int, detail string) Change {
-		return Change{Time: evening.Add(time.Duration(hours) * time.Hour), Title: "Aktualizacja", Detail: detail}
+		return Change{Time: evening.Add(time.Duration(hours) * time.Hour), Title: "Update", Detail: detail}
 	}
 	issue := only(t, Evidence{Events: []events.Event{crash}, Changes: []Change{
 		change(-2, "NVIDIA - Display - 32.0.15.9144"), change(-3, "IntelliJ IDEA"), change(1, "NVIDIA późniejszy"), change(-200, "NVIDIA dawny"),
 	}})
-	index := slices.IndexFunc(issue.Causes, func(cause Cause) bool { return strings.Contains(cause.Text, "Niedawna") })
+	index := slices.IndexFunc(issue.Causes, func(cause Cause) bool { return strings.Contains(cause.Text, "A recent") })
 	if index < 0 {
 		t.Fatalf("%+v", issue.Causes)
 	}
@@ -169,7 +169,7 @@ func TestShortLoadIsNotATrouble(t *testing.T) {
 	}
 	choked := short
 	choked.Lag = 700
-	if issue := only(t, Evidence{Episodes: []slow.Episode{choked}}); issue.Weight != Notable || !strings.Contains(strings.Join(issue.Facts, " "), "0,7 s") {
+	if issue := only(t, Evidence{Episodes: []slow.Episode{choked}}); issue.Weight != Notable || !strings.Contains(strings.Join(issue.Facts, " "), "0.7 s") {
 		t.Fatalf("%+v", issue)
 	}
 	if got := Issues(Evidence{}); got == nil || len(got) != 0 {
@@ -205,11 +205,11 @@ func TestSmartWarningBecomesAnIssue(t *testing.T) {
 
 func TestReportHidesNames(t *testing.T) {
 	issue := only(t, Evidence{Before: measured(Reading{Last: evening, GPU: -1}), Events: []events.Event{{
-		Time: evening, Type: events.AppCrash, Program: "gra.exe", Source: "Application Error, zdarzenie 1000",
+		Time: evening, Type: events.AppCrash, Program: "gra.exe", Source: "Application Error, event 1000",
 		Raw: []events.Field{{Name: "AppPath", Value: `C:\Users\Jan\Jan\gra.exe na KOMP-JAN`}, {Name: "Opis", Value: "Januszowa gra"}},
 	}}})
 	text := Report(issue, evening.AddDate(0, 0, -7), "Windows 25H2", `C:\Users\jan`, "KOMP-JAN")
-	if strings.Contains(text, `\Jan`) || strings.Contains(text, "KOMP") || !strings.Contains(text, "Januszowa") || !strings.Contains(text, "poszlaki") {
+	if strings.Contains(text, `\Jan`) || strings.Contains(text, "KOMP") || !strings.Contains(text, "Januszowa") || !strings.Contains(text, "leads") {
 		t.Fatal(text)
 	}
 }
@@ -221,13 +221,13 @@ func TestWindowsOwnSuspectIsNotBlamedBlindly(t *testing.T) {
 			{Time: evening, Kind: events.Power, Type: events.Suspect, Module: driver},
 		}})
 	}
-	if issue := explained("Ntfs.sys"); strengthOf(issue, "Dysk, RAM") != Possible || strengthOf(issue, "Sterownik Ntfs") != "" {
+	if issue := explained("Ntfs.sys"); strengthOf(issue, "A disk, RAM") != Possible || strengthOf(issue, "Driver Ntfs") != "" {
 		t.Errorf("%+v", issue.Causes)
 	}
 	if issue := explained("ntoskrnl.exe"); strengthOf(issue, "ntoskrnl") != "" {
 		t.Errorf("%+v", issue.Causes)
 	}
-	if issue := explained("rzdriver.sys"); strengthOf(issue, "Sterownik rzdriver.sys") != Strong {
+	if issue := explained("rzdriver.sys"); strengthOf(issue, "Driver rzdriver.sys") != Strong {
 		t.Errorf("%+v", issue.Causes)
 	}
 }
@@ -235,9 +235,9 @@ func TestWindowsOwnSuspectIsNotBlamedBlindly(t *testing.T) {
 func TestStabilityTestIsMentioned(t *testing.T) {
 	at := evening
 	crash := []events.Event{{Time: at, Type: events.BlueScreen, Kind: events.Power, Code: "0x3b", Title: "Blue Screen"}}
-	during := Issues(Evidence{Events: crash, Tests: []Test{{From: at.Add(-10 * time.Minute), To: at.Add(-time.Minute), Where: "RAM", Bad: true, Title: "Komputer nie przetrwał testu"}}})
+	during := Issues(Evidence{Events: crash, Tests: []Test{{From: at.Add(-10 * time.Minute), To: at.Add(-time.Minute), Where: "RAM", Bad: true, Title: "The computer didn't survive the test"}}})
 	if !slices.ContainsFunc(during[0].Facts, func(fact string) bool {
-		return strings.Contains(fact, "w trakcie testu") && strings.Contains(fact, "RAM")
+		return strings.Contains(fact, "during the stability test") && strings.Contains(fact, "RAM")
 	}) {
 		t.Errorf("%q", during[0].Facts)
 	}

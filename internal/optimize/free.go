@@ -26,7 +26,7 @@ func (s *Storage) Free(ids []string, running func() map[string]bool, put func(st
 	if len(ids) == 0 || slices.ContainsFunc(ids, func(id string) bool {
 		return !slices.ContainsFunc(known, func(one Spare) bool { return one.ID == id })
 	}) {
-		return result, errors.New("tego nie było w skanie")
+		return result, errors.New("this wasn't in the scan")
 	}
 	names := running()
 	for _, one := range known {
@@ -34,7 +34,7 @@ func (s *Storage) Free(ids []string, running func() map[string]bool, put func(st
 			continue
 		}
 		if one.Busy(names) {
-			result.Failures = append(result.Failures, one.Title+": najpierw zamknij program")
+			result.Failures = append(result.Failures, one.Title+": close the program first")
 			continue
 		}
 		var moved int64
@@ -75,7 +75,7 @@ func setAside(path string, put func(string) error) (size, kept int64, err error)
 		return 0, 0, err
 	}
 	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 {
-		return 0, 0, errors.New("to miejsce zmieniło się od czasu skanu")
+		return 0, 0, errors.New("this place has changed since the scan")
 	}
 	entries, err := os.ReadDir(path)
 	if err != nil || len(entries) == 0 {

@@ -20,9 +20,9 @@ const (
 	Silence      = 5 * time.Second
 	guardStart   = 10 * time.Second
 
-	saidReady = "gotowy"
+	saidReady = "ready"
 	beatSign  = "."
-	byeSign   = "koniec"
+	byeSign   = "done"
 )
 
 type guard struct {
@@ -73,10 +73,10 @@ func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 			return nil, errors.New(answer)
 		}
 	case <-g.gone:
-		return nil, errors.New("zakończył się od razu")
+		return nil, errors.New("it exited right away")
 	case <-time.After(guardStart):
 		command.Process.Kill()
-		return nil, errors.New("nie odpowiedział na czas")
+		return nil, errors.New("it didn't respond in time")
 	}
 	g.heard.Store(time.Now().UnixNano())
 	return g, nil
@@ -85,17 +85,17 @@ func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 func (g *guard) Beat() error {
 	select {
 	case <-g.gone:
-		return errors.New("strażnik zniknął")
+		return errors.New("the watchdog disappeared")
 	default:
 	}
 	if time.Since(time.Unix(0, g.heard.Load())) > Silence {
-		return errors.New("strażnik nie odpowiada")
+		return errors.New("the watchdog isn't responding")
 	}
 	select {
 	case g.send <- beatSign:
 		return nil
 	default:
-		return errors.New("strażnik nie odbiera")
+		return errors.New("the watchdog isn't listening")
 	}
 }
 
@@ -129,7 +129,7 @@ func watch(input io.Reader, output io.Writer, prepare func([]byte) (func() error
 	}()
 	first, ok := <-lines
 	if !ok {
-		return errors.New("usługa nic nie powiedziała")
+		return errors.New("the service said nothing")
 	}
 	memory, err := base64.StdEncoding.DecodeString(first)
 	var restore func() error
@@ -159,7 +159,7 @@ func watch(input io.Reader, output io.Writer, prepare func([]byte) (func() error
 		kill()
 		for range 40 {
 			if err = restore(); err == nil {
-				return errors.New("usługa zamilkła, więc wentylatory wróciły do BIOS-u")
+				return errors.New("the service went silent, so the fans went back to the BIOS")
 			}
 			time.Sleep(silence / 20)
 		}

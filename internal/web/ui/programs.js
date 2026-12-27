@@ -7,7 +7,7 @@ const WEEK = 7 * 86_400_000;
 const POLL_MS = 2000;
 const ENOUGH = 20; // procent pomiarów, od których program naprawdę działa w tle, a nie mignął
 const MOST_ROWS = 25;
-const COLUMNS = [["cpu", "CPU", share], ["mem", "RAM", memory], ["disk", "Dysk", speed]];
+const COLUMNS = [["cpu", "CPU", share], ["mem", "RAM", memory], ["disk", "Disk", speed]];
 
 let mode = "now";
 let order = "cpu";
@@ -19,7 +19,7 @@ export const hidePrograms = () => clearTimeout(polling);
 export async function programs(show, alive) {
   clearTimeout(polling);
   const head = make("div", "", "row");
-  head.append(segments("programs-mode", [["now", "Teraz"], ["week", "Średnio z tygodnia"]], mode, (value) => {
+  head.append(segments("programs-mode", [["now", "Now"], ["week", "Weekly average"]], mode, (value) => {
     mode = value;
     programs(show, alive);
   }));
@@ -73,7 +73,7 @@ async function live(show, alive, head) {
     }
     const [first] = list;
     const heading = document.getElementById("advice");
-    if (heading && first) heading.textContent = `Działa ${plural(list.length, "program", "programy", "programów")}`;
+    if (heading && first) heading.textContent = `Running for ${plural(list.length, "program", "programs")}`;
   };
 
   const refresh = async () => {
@@ -122,34 +122,34 @@ async function live(show, alive, head) {
     row.dataset.quiet = String(item.quiet);
     const [title] = program(item.name);
     if (item.protected) {
-      box.replaceChildren(make("p", "Ten program jest potrzebny systemowi albo go chroni, więc Blackbox go nie rusza.", "dim"));
+      box.replaceChildren(make("p", "The system needs this program or it protects the system, so Blackbox leaves it alone.", "dim"));
       return;
     }
-    const note = make("p", item.count > 1 ? `Ma ${plural(item.count, "proces", "procesy", "procesów")}.` : "", "dim");
-    const end = button("Zamknij", async () => {
-      if (!(await confirm(`Zamknąć ${title}?`, "Program dostanie taką samą prośbę jak po kliknięciu krzyżyka, więc zdąży zapytać o zapis.", "Zamknij"))) return;
+    const note = make("p", item.count > 1 ? `It has ${plural(item.count, "process", "processes")}.` : "", "dim");
+    const end = button("Close", async () => {
+      if (!(await confirm(`Close ${title}?`, "The program gets the same request as when you click the X, so it has time to ask about saving.", "Close"))) return;
       const { left } = await send("programs", { name: item.name, action: "end" });
       await refresh();
       if (left) {
-        note.textContent = "Nie zamknął się sam. Może czeka na odpowiedź o zapis albo działa bez okna.";
+        note.textContent = "It didn't close by itself. It may be waiting for an answer about saving, or it runs without a window.";
         force.hidden = false;
       }
     });
-    const force = button("Wymuś zamknięcie", async () => {
-      if (!(await confirm(`Wymusić zamknięcie ${title}?`, "Program skończy się natychmiast, a wszystko niezapisane przepadnie.", "Wymuś"))) return;
+    const force = button("Force close", async () => {
+      if (!(await confirm(`Force ${title} to close?`, "The program ends immediately and everything unsaved is lost.", "Force"))) return;
       const { left } = await send("programs", { name: item.name, action: "force" });
-      if (left) note.textContent = "System nie pozwolił zamknąć wszystkich jego procesów.";
+      if (left) note.textContent = "The system didn't allow all of its processes to be closed.";
       await refresh();
     });
     force.hidden = true;
     const buttons = make("div", "", "actions");
     buttons.append(end, force);
     if (state.canQuiet) {
-      buttons.append(button(item.quiet ? "Wyłącz Efficiency mode" : "Efficiency mode", async () => {
+      buttons.append(button(item.quiet ? "Turn off Efficiency mode" : "Efficiency mode", async () => {
         await send("programs", { name: item.name, action: item.quiet ? "normal" : "quiet" });
         await refresh();
       }));
-      note.textContent += ` ${item.quiet ? "Teraz ustępuje innym programom." : "Efficiency mode każe mu ustępować innym, aż go zamkniesz."}`;
+      note.textContent += ` ${item.quiet ? "It now gives way to other programs." : "Efficiency mode makes it give way to others until you close it."}`;
     }
     box.replaceChildren(note, buttons);
     enter(box, { y: -6 });
@@ -170,12 +170,12 @@ async function week(show, alive, head) {
   const usage = (await ask("load", { from: to - WEEK, to })).filter(({ time }) => time >= ENOUGH);
   if (!alive() || mode !== "week") return;
   if (!usage.length) {
-    show("Jeszcze za mało pomiarów", head, make("p", "Ta lista powstaje z nagrań z ostatnich 7 dni. Wróć, gdy Blackbox trochę popracuje."));
+    show("Not enough measurements yet", head, make("p", "This list is built from recordings of the last 7 days. Come back when Blackbox has worked for a while."));
     return;
   }
   const table = make("table");
   const titles = make("tr");
-  for (const title of ["Program", "RAM", "CPU", "Dysk", "Czas"]) titles.append(make("th", title));
+  for (const title of ["Program", "RAM", "CPU", "Disk", "Time"]) titles.append(make("th", title));
   table.append(titles, ...usage.slice(0, MOST_ROWS).map((row) => {
     const line = make("tr");
     const [name, file] = program(row.name);
@@ -185,6 +185,6 @@ async function week(show, alive, head) {
     return line;
   }));
   const [first] = usage;
-  show(`Na co dzień najwięcej RAM-u zajmuje ${program(first.name)[0]}, średnio ${memory(first.mem)}`, head,
-    make("p", `Średnie od ${day(to - WEEK)}. „Czas” to część pomiarów, w których program należał do najbardziej obciążających.`, "dim"), table);
+  show(`Day to day, ${program(first.name)[0]} uses the most RAM, ${memory(first.mem)} on average`, head,
+    make("p", `Averages from ${day(to - WEEK)}. “Time” is the share of measurements in which the program was among the most demanding.`, "dim"), table);
 }

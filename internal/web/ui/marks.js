@@ -17,7 +17,7 @@ export function gather(marks, apart = 10 * 60_000, atLeast = 5) {
   return groups.flatMap((group) => {
     if (group.length < atLeast) return group;
     const names = group.map(({ title }) => title.replace(/^[^:]*: /, ""));
-    const what = { update: "Instalacje i aktualizacje", crash: "Crashe", change: "Zmiany w systemie" }[group[0].kind];
+    const what = { update: "Installs and updates", crash: "Crashes", change: "System changes" }[group[0].kind];
     return [{ ...group[0], title: `${what ?? group[0].title}: ${group.length}`, detail: names.join(", ") }];
   });
 }

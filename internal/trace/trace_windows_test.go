@@ -29,10 +29,10 @@ func TestEventsBecomeNames(t *testing.T) {
 	if len(report.Drivers) != 1 || report.Drivers[0].Name != "nvlddmkm.sys" || report.Drivers[0].Longest != 5 || report.Disks[0].Program != "gra.exe" || report.Disks[0].Longest != 600 {
 		t.Fatalf("%+v", report)
 	}
-	if with := report.Stalls[0].With; len(with) != 1 || with[0] != "dysk WDC, czekał gra.exe" {
+	if with := report.Stalls[0].With; len(with) != 1 || with[0] != "disk WDC, czekał gra.exe" {
 		t.Errorf("%q", with)
 	}
-	if owner(d.areas, 5) != "nieznany sterownik" {
+	if owner(d.areas, 5) != "unknown driver" {
 		t.Error("adres poza sterownikami dostał nazwę")
 	}
 }

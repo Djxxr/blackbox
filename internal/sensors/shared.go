@@ -41,7 +41,7 @@ func (s Shared) Encode(memory []byte, now time.Time) error {
 		return err
 	}
 	if sharedHeader+len(content) > len(memory) {
-		return errors.New("za dużo odczytów")
+		return errors.New("too many readings")
 	}
 	order := binary.LittleEndian
 	turn := order.Uint32(memory[8:]) | 1

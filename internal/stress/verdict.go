@@ -58,29 +58,29 @@ func (r Result) Verdict() Verdict {
 	for _, fault := range r.Faults {
 		where := ""
 		if fault.Core >= 0 {
-			where = fmt.Sprintf(" (wątek CPU nr %d)", fault.Core)
+			where = fmt.Sprintf(" (CPU thread %d)", fault.Core)
 		}
-		fact("%s, etap „%s”%s. Razy: %d.", fault.Text, r.title(fault.Phase), where, fault.Count)
+		fact("%s, stage “%s”%s. Times: %d.", fault.Text, r.title(fault.Phase), where, fault.Count)
 	}
 	if r.Hardware > 0 {
-		fact("W trakcie testu system zapisał błędy sprzętu (WHEA). Razy: %d.", r.Hardware)
+		fact("During the test the system recorded hardware errors (WHEA): %d.", r.Hardware)
 	}
 	if r.Memory > 0 {
-		fact("Sprawdzony RAM: %s GB z %s GB, łącznie przeczytane i zapisane %s GB.", decimal(float64(r.Memory)/1024, 1), decimal(float64(r.Total)/1024, 1), thousands(r.Checked/1024))
+		fact("RAM checked: %s GB of %s GB, %s GB read and written in total.", decimal(float64(r.Memory)/1024, 1), decimal(float64(r.Total)/1024, 1), thousands(r.Checked/1024))
 	}
 	if r.Checks > 0 {
-		fact("Porównane obliczenia CPU: %s.", thousands(r.Checks))
+		fact("CPU calculations compared: %s.", thousands(r.Checks))
 	}
 	if r.MaxCPU > 0 {
-		fact("Najwyższa temperatura CPU: %.0f°C.", r.MaxCPU)
+		fact("Highest CPU temperature: %.0f°C.", r.MaxCPU)
 	}
 	if r.MaxGPU > 0 {
-		fact("Najwyższa temperatura GPU: %.0f°C.", r.MaxGPU)
+		fact("Highest GPU temperature: %.0f°C.", r.MaxGPU)
 	}
 	if r.Low12 > 0 {
-		text := "Najniższe +12 V w trakcie: " + decimal(r.Low12, 2) + " V"
+		text := "Lowest +12 V during the test: " + decimal(r.Low12, 2) + " V"
 		if r.Idle12 > 0 {
-			text += ", przed testem " + decimal(r.Idle12, 2) + " V"
+			text += ", " + decimal(r.Idle12, 2) + " V before the test"
 		}
 		fact("%s.", text)
 	}
@@ -92,99 +92,99 @@ func (r Result) Verdict() Verdict {
 		return slices.ContainsFunc(r.Faults, func(fault Fault) bool { return strings.Contains(fault.Text, text) })
 	}
 	memory, graphics := says("RAM"), says("GPU") || in("gpu")
-	processor := says("obliczeń")
+	processor := says("calculations")
 	power := func() {
 		if r.Low12 > 0 && r.Low12 < sagging {
-			cause(diagnose.Possible, "Zasilacz", fmt.Sprintf("Pod obciążeniem +12 V spadło do %s V.", decimal(r.Low12, 2)))
+			cause(diagnose.Possible, "Power supply", fmt.Sprintf("Under load +12 V dropped to %s V.", decimal(r.Low12, 2)))
 		}
 	}
 	switch r.Outcome {
 	case Passed:
-		verdict.Title = "Test przeszedł bez błędów"
-		verdict.Text = "Komputer wytrzymał obciążenie i ani razu się nie pomylił."
+		verdict.Title = "The test finished without errors"
+		verdict.Text = "The computer withstood the load and never made a mistake."
 		if r.MaxCPU >= hotCPU {
-			cause(diagnose.Possible, "Chłodzenie CPU na granicy", fmt.Sprintf("CPU doszedł do %.0f°C. Nie jest to błąd, ale w takiej temperaturze zwykle już zwalnia.", r.MaxCPU))
-			step("Wyczyść radiator i sprawdź, czy wentylatory się kręcą.")
+			cause(diagnose.Possible, "CPU cooling at its limit", fmt.Sprintf("The CPU reached %.0f°C. It isn't an error, but at that temperature it usually already slows down.", r.MaxCPU))
+			step("Clean the heatsink and check that the fans spin.")
 		}
 		power()
-		verdict.Unknown = "Brak błędów nie dowodzi, że komputer jest w pełni stabilny. Rzadki błąd może wyjść dopiero po wielu godzinach. RAM-u zajętego przez system nie da się stąd sprawdzić."
+		verdict.Unknown = "No errors doesn't prove that the computer is fully stable. A rare error may show up only after many hours. RAM used by the system can't be checked from here."
 		if slices.Contains(r.Parts, RAM) {
-			step("Jeśli Blue Screeny wracają, sprawdź cały RAM programem MemTest86, uruchamianym z pendrive'a.")
+			step("If Blue Screens keep coming back, check all the RAM with MemTest86, started from a USB stick.")
 		}
 	case Failed:
-		verdict.Title = "Komputer się pomylił"
-		verdict.Text = "Sprawny sprzęt na to samo pytanie zawsze daje tę samą odpowiedź. Tu było inaczej, a takie błędy kończą się crashami, Blue Screenami i uszkodzonymi plikami."
+		verdict.Title = "The computer made a mistake"
+		verdict.Text = "Healthy hardware always gives the same answer to the same question. Here it didn't, and errors like that end in crashes, Blue Screens and damaged files."
 		if len(r.Faults) == 0 {
-			verdict.Title, verdict.Text = "Test przeszedł, ale system zapisał błędy sprzętu", "Obliczenia się zgadzały, za to Windows albo kernel zgłosił w tym czasie błędy WHEA."
-			cause(diagnose.Possible, "Podkręcenie, XMP albo zużyty podzespół", "Takie wpisy zostawia sam procesor albo płyta główna.")
+			verdict.Title, verdict.Text = "The test passed, but the system recorded hardware errors", "The calculations matched, but Windows or the kernel reported WHEA errors during that time."
+			cause(diagnose.Possible, "Overclocking, XMP or a worn component", "The processor or motherboard itself leaves entries like these.")
 		}
 		if processor {
-			cause(diagnose.Strong, "Niestabilny CPU", "Zły był wynik samych obliczeń.")
-			step("Wyłącz w BIOS-ie podkręcenie, PBO i Curve Optimizer albo undervolting, a potem powtórz test.")
+			cause(diagnose.Strong, "Unstable CPU", "The result of the calculations themselves was wrong.")
+			step("Turn off overclocking, PBO and Curve Optimizer or undervolting in the BIOS, then repeat the test.")
 		}
 		if memory {
-			cause(diagnose.Strong, "Niestabilny RAM", "RAM oddał inne dane, niż dostał.")
-			cause(diagnose.Possible, "Kontroler pamięci w CPU", "Przy szybkim RAM-ie to on bywa słabszym ogniwem.")
-			step("Wyłącz w BIOS-ie XMP albo EXPO i powtórz test.", "Potem testuj po jednej kości, żeby znaleźć winną.")
+			cause(diagnose.Strong, "Unstable RAM", "RAM gave back different data than it received.")
+			cause(diagnose.Possible, "The memory controller in the CPU", "With fast RAM it can be the weaker link.")
+			step("Turn off XMP or EXPO in the BIOS and repeat the test.", "Then test one stick at a time to find the faulty one.")
 		} else if processor {
-			cause(diagnose.Possible, "Niestabilny RAM", "Złe dane z RAM-u też potrafią zepsuć obliczenia.")
-			step("Wyłącz XMP albo EXPO, jeśli powrót CPU do zwykłych ustawień nie pomoże.")
+			cause(diagnose.Possible, "Unstable RAM", "Bad data from RAM can also spoil the calculations.")
+			step("Turn off XMP or EXPO if putting the CPU back to normal settings doesn't help.")
 		}
 		if graphics {
-			cause(diagnose.Strong, "Niestabilna karta graficzna", "Błąd wyszedł w trakcie obciążania GPU.")
-			cause(diagnose.Possible, "Sterownik GPU", "Reset karty potrafi wywołać też sam sterownik.")
-			step("Zdejmij podkręcenie GPU, także fabryczne „OC mode” w programie producenta.", "Zainstaluj sterownik GPU od nowa.")
+			cause(diagnose.Strong, "Unstable graphics card", "The error came up while the GPU was under load.")
+			cause(diagnose.Possible, "GPU driver", "The driver alone can also cause a card reset.")
+			step("Remove GPU overclocking, including the factory “OC mode” in the manufacturer's program.", "Reinstall the GPU driver.")
 		}
-		if says("nagle się zakończył") {
-			cause(diagnose.Possible, "Niestabilny CPU albo RAM", "Proces z obciążeniem skończył się bez powodu, a robi tylko proste obliczenia.")
-			step("Powtórz test. Jeśli to się powtarza, wyłącz XMP i podkręcenie.")
+		if says("ended suddenly") {
+			cause(diagnose.Possible, "Unstable CPU or RAM", "The load process ended for no reason, and it only does simple calculations.")
+			step("Repeat the test. If it happens again, turn off XMP and overclocking.")
 		}
 		power()
 		if len(verdict.Steps) == 0 {
-			step("Wyłącz XMP i podkręcenie, a potem powtórz test.")
+			step("Turn off XMP and overclocking, then repeat the test.")
 		}
-		step("Zrób kopię ważnych plików, zanim komputer znów będzie stabilny.")
-		verdict.Unknown = "Test pokazuje, że coś się myli, ale nie zawsze która część. Pewność daje dopiero powtórka po zmianie jednej rzeczy."
+		step("Back up important files until the computer is stable again.")
+		verdict.Unknown = "The test shows that something makes mistakes, but not always which part. Only a repeat after changing one thing gives certainty."
 	case Crashed:
-		verdict.Title = fmt.Sprintf("Komputer nie przetrwał testu, etap „%s”", r.Where())
-		verdict.Text = fmt.Sprintf("Ostatni znak życia był %s po starcie etapu, a potem komputer uruchomił się od nowa.", spell(r.Pulse.Sub(r.PhaseAt)))
+		verdict.Title = fmt.Sprintf("The computer didn't survive the test, stage “%s”", r.Where())
+		verdict.Text = fmt.Sprintf("The last sign of life came %s after the stage started, then the computer restarted.", spell(r.Pulse.Sub(r.PhaseAt)))
 		switch r.phase().ID {
 		case "ram":
-			cause(diagnose.Strong, "RAM albo XMP", "Komputer padł, gdy pracował głównie RAM.")
+			cause(diagnose.Strong, "RAM or XMP", "The computer went down while mainly RAM was working.")
 		case "cpu-all":
-			cause(diagnose.Possible, "Chłodzenie, zasilacz albo podkręcenie CPU", "Ten etap bierze najwięcej prądu i najmocniej grzeje CPU.")
+			cause(diagnose.Possible, "Cooling, power supply or CPU overclocking", "This stage draws the most power and heats the CPU the most.")
 		case "cpu-each":
-			cause(diagnose.Possible, "Za niskie napięcie CPU przy najwyższych zegarach", "Tak objawia się za mocny Curve Optimizer albo undervolting.")
+			cause(diagnose.Possible, "CPU voltage too low at the highest clocks", "This is how a too aggressive Curve Optimizer or undervolting shows up.")
 		case "gpu":
-			cause(diagnose.Strong, "Karta graficzna, jej sterownik albo zasilacz", "Komputer padł, gdy pracowało głównie GPU.")
+			cause(diagnose.Strong, "The graphics card, its driver or the power supply", "The computer went down while mainly the GPU was working.")
 		default:
-			cause(diagnose.Possible, "Zasilacz", "Komputer padł dopiero wtedy, gdy wszystko pracowało naraz.")
+			cause(diagnose.Possible, "Power supply", "The computer went down only when everything was working at once.")
 		}
 		if r.MaxCPU >= hotCPU {
-			cause(diagnose.Possible, "Przegrzanie CPU", fmt.Sprintf("Przed końcem było %.0f°C.", r.MaxCPU))
+			cause(diagnose.Possible, "CPU overheating", fmt.Sprintf("It was at %.0f°C before the end.", r.MaxCPU))
 		}
 		power()
-		step("Zajrzyj do Issues: przy Blue Screenie będzie tam kod błędu, a przy zaniku zasilania samo nagłe wyłączenie.",
-			"Wyłącz w BIOS-ie XMP i podkręcenie, a potem powtórz ten sam test.", "Jeśli padnie znowu, testuj po jednej części, żeby zawęzić winnego.")
-		verdict.Unknown = "Jeśli w tym czasie ktoś sam zrestartował komputer albo zabrakło prądu, ten wynik nic nie znaczy."
+		step("Go to Issues: after a Blue Screen the error code will be there, and after a power loss just the sudden power-off.",
+			"Turn off XMP and overclocking in the BIOS, then repeat the same test.", "If it goes down again, test one part at a time to narrow down the culprit.")
+		verdict.Unknown = "If someone restarted the computer at that time or the power went out, this result means nothing."
 	case Hot:
-		verdict.Title = "Test przerwany, bo zrobiło się za gorąco"
-		verdict.Text = fmt.Sprintf("Blackbox przerywa od %d°C na CPU i %d°C na GPU.", cpuLimit, gpuLimit)
-		cause(diagnose.Strong, "Za słabe chłodzenie", "Temperatura rosła aż do granicy, choć sprzęt zwykle sam wtedy zwalnia.")
-		step("Sprawdź, czy wentylatory się kręcą, i wyczyść kurz.", "Jeśli chłodzenie CPU ma kilka lat, wymień pastę termoprzewodzącą.",
-			"W laptopie ustaw go na twardej powierzchni. Tam wysokie temperatury pod pełnym obciążeniem są częste.")
+		verdict.Title = "The test stopped because it got too hot"
+		verdict.Text = fmt.Sprintf("Blackbox stops at %d°C on the CPU and %d°C on the GPU.", cpuLimit, gpuLimit)
+		cause(diagnose.Strong, "Not enough cooling", "The temperature rose right up to the limit, although hardware usually slows itself down by then.")
+		step("Check that the fans spin, and clean out the dust.", "If the CPU cooler is a few years old, replace the thermal paste.",
+			"Place a laptop on a hard surface. High temperatures under full load are common there.")
 		if len(r.Faults) > 0 {
-			verdict.Text += " Przedtem test znalazł też błędy."
+			verdict.Text += " Before that the test also found errors."
 		}
 	case Interrupted:
-		verdict.Title, verdict.Text = "Test się urwał", "Blackbox został zamknięty w trakcie, więc o stabilności nic z tego nie wynika."
-		step("Uruchom test jeszcze raz i zostaw Blackboxa włączonego.")
+		verdict.Title, verdict.Text = "The test broke off", "Blackbox was closed while it ran, so this says nothing about stability."
+		step("Run the test again and leave Blackbox running.")
 	case Empty:
-		verdict.Title, verdict.Text = "Test niczego nie sprawdził", "Wszystkie etapy zostały pominięte, więc o stabilności nic nie wiadomo. Powód jest niżej."
+		verdict.Title, verdict.Text = "The test checked nothing", "All stages were skipped, so nothing is known about stability. The reason is below."
 	default:
-		verdict.Title, verdict.Text = "Test przerwany", "O stabilności nic pewnego z tego nie wynika."
+		verdict.Title, verdict.Text = "Test stopped", "This says nothing certain about stability."
 		if done := r.checked(); len(done) > 0 {
-			verdict.Text = "Bez błędów skończyły się etapy: " + strings.Join(done, ", ") + "."
+			verdict.Text = "These stages finished without errors: " + strings.Join(done, ", ") + "."
 		}
 	}
 	return verdict
@@ -200,7 +200,7 @@ func (r Result) title(id string) string {
 }
 
 func decimal(value float64, digits int) string {
-	return strings.ReplaceAll(strconv.FormatFloat(value, 'f', digits, 64), ".", ",")
+	return strconv.FormatFloat(value, 'f', digits, 64)
 }
 
 // thousands rozdziela tysiące twardą spacją.

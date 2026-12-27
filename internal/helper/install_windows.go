@@ -17,7 +17,7 @@ const (
 
 var definition = service.Definition{
 	Name: "BlackboxSensors", Title: "Blackbox Sensors", Program: "blackbox-sensors.exe", Command: CommandService, Key: `SOFTWARE\Blackbox`, Delayed: true,
-	Note: "Czyta temperatury, napięcia, wentylatory i stan dysków, a potem podaje je Blackboxowi. Niczego nie zmienia.",
+	Note: "Reads temperatures, voltages, fans and disk health, and passes them to Blackbox. It changes nothing.",
 }
 
 func driverVersion() string { return pawn.Version() }
@@ -40,9 +40,9 @@ func InstallDriver() error {
 		return nil
 	}
 	if err != nil && len(output) == 0 {
-		return errors.New("nie ma tu winget. Pobierz sterownik z pawnio.eu, zainstaluj go i kliknij jeszcze raz")
+		return errors.New("winget isn't available here. Download the driver from pawnio.eu, install it and click again")
 	}
-	return errors.New("instalacja PawnIO nie doszła do końca. Spróbuj jeszcze raz albo zainstaluj go ze strony pawnio.eu")
+	return errors.New("the PawnIO installation didn't finish. Try again or install it from pawnio.eu")
 }
 
 func lastFailure() string { return definition.Remembered(failureValue) }

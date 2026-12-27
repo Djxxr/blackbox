@@ -4,9 +4,9 @@ import { ask, button, confirm, duration, group, make, send, when } from "./words
 
 const POLL_MS = 2000;
 const KINDS = [
-  ["check", "Sprawdź", "Dobry początek po Blue Screen albo nagłym wyłączeniu."],
-  ["repair", "Napraw", "Gdy sprawdzenie coś znalazło. Najpierw zapas, potem pliki."],
-  ["tidy", "Porządki", ""],
+  ["check", "Check", "A good start after a Blue Screen or a sudden power-off."],
+  ["repair", "Repair", "When a check has found something. Component store first, then files."],
+  ["tidy", "Tidying up", ""],
 ];
 const ASK = new Set(["components", "journal", "files-repair", "image-repair"]);
 
@@ -28,8 +28,8 @@ export async function maintenance(show, alive) {
     const text = make("div");
     text.append(make("b", job.title), make("p", job.note), make("small", `${job.tool}, ${job.took}`));
     const now = running && name === job.id;
-    const start = button(now ? "Trwa" : "Uruchom", async () => {
-      if (ASK.has(job.id) && !(await confirm(`${job.title}?`, job.note, "Uruchom"))) return;
+    const start = button(now ? "Running" : "Run", async () => {
+      if (ASK.has(job.id) && !(await confirm(`${job.title}?`, job.note, "Run"))) return;
       await send("maintenance", job.id);
       again();
     });
@@ -40,7 +40,7 @@ export async function maintenance(show, alive) {
       const bar = make("i");
       if (percent >= 0) bar.style.transform = `scaleX(${percent / 100})`;
       gauge.append(bar);
-      line.append(gauge, make("small", percent < 0 ? "Pracuje. To okno możesz zamknąć, a wynik i tak się zapisze." : `${percent}%`));
+      line.append(gauge, make("small", percent < 0 ? "Working. You can close this window, the result will be saved anyway." : `${percent}%`));
     } else if (results[job.id]) {
       line.append(outcome(job, results[job.id], wide.has(job.id)));
     }
@@ -49,8 +49,8 @@ export async function maintenance(show, alive) {
   const parts = KINDS.map(([kind, title, note]) => [title, note, jobs.filter((job) => job.kind === kind)])
     .filter(([, , list]) => list.length).map(([title, note, list]) => group(title, note, ...list.map(row)));
   if (failure) parts.unshift(make("p", failure, "alarm"));
-  parts.push(make("p", "Wszystkie te narzędzia są częścią systemu i potrzebują administratora, więc system za każdym razem zapyta o zgodę.", "dim"));
-  show(running ? `Trwa: ${jobs.find(({ id }) => id === name)?.title ?? ""}` : "Sprawdzanie i naprawa systemu", ...parts);
+  parts.push(make("p", "All these tools are part of the system and need an administrator, so the system will ask for approval every time.", "dim"));
+  show(running ? `Running: ${jobs.find(({ id }) => id === name)?.title ?? ""}` : "System check and repair", ...parts);
   if (running) polling = setTimeout(() => again()?.catch?.(() => {}), POLL_MS);
 }
 
@@ -58,8 +58,8 @@ function outcome(job, { at, took, ok, verdict, output }, open) {
   const box = make("details", "", "outcome");
   box.dataset.job = job.id;
   box.open = open;
-  const summary = make("summary", verdict || (ok ? "Skończone, wynik w środku" : "Narzędzie zgłosiło problem"));
-  summary.append(make("small", `${when(Date.parse(at))}, trwało ${duration(took)}`));
-  box.append(summary, make("pre", output || "Narzędzie nic nie wypisało."));
+  const summary = make("summary", verdict || (ok ? "Finished, see the result inside" : "The tool reported a problem"));
+  summary.append(make("small", `${when(Date.parse(at))}, took ${duration(took)}`));
+  box.append(summary, make("pre", output || "The tool printed nothing."));
   return box;
 }

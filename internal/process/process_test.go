@@ -64,7 +64,7 @@ func TestSystemProgramsAreUntouchable(t *testing.T) {
 
 func TestQuietAndBack(t *testing.T) {
 	if !CanQuiet {
-		t.Skip("tylko Windows")
+		t.Skip("Windows only")
 	}
 	_, group := launch(t)
 	was, err := Quiet(group.IDs[0])

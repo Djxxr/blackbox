@@ -87,7 +87,7 @@ func (s *source) read() (reading, error) {
 	result := reading{gpu: record.NoGPU, diskBusy: map[string]uint64{}}
 	var idle, kernel, user syscall.Filetime
 	if ok, _, err := getSystemTimes.Call(uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&kernel)), uintptr(unsafe.Pointer(&user))); ok == 0 {
-		return result, fmt.Errorf("czas procesora: %w", err)
+		return result, fmt.Errorf("processor time: %w", err)
 	}
 	result.total = ticks(kernel) + ticks(user) // czas jądra zawiera bezczynność
 	result.busy = result.total - ticks(idle)
@@ -154,7 +154,7 @@ func (s *source) readProcesses(result *reading) error {
 			continue
 		}
 		if status != 0 {
-			return fmt.Errorf("lista procesów: kod %#x", uint32(status))
+			return fmt.Errorf("list of processes: code %#x", uint32(status))
 		}
 		break
 	}

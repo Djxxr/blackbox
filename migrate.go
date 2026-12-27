@@ -32,7 +32,7 @@ func adopt(directory string) {
 		var running instance
 		if json.Unmarshal(content, &running) == nil {
 			if err := running.stop(card); err != nil {
-				log.Printf("Stara wersja: %v", err)
+				log.Printf("Old version: %v", err)
 				return // dwa programy nie mogą pisać do tych samych plików
 			}
 		}
@@ -44,7 +44,7 @@ func adopt(directory string) {
 			continue
 		}
 		if err := os.Rename(source, target); err != nil && !os.IsNotExist(err) {
-			log.Printf("Nie przeniesiono %s: %v", source, err)
+			log.Printf("%s wasn't moved: %v", source, err)
 		}
 	}
 	os.RemoveAll(filepath.Join(old, oldWindow))

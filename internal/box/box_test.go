@@ -95,7 +95,7 @@ func TestDiagnosisJoinsEventsWithMeasurements(t *testing.T) {
 			crash = strings.Join(issue.Facts, " ") + issue.Causes[0].Text
 		}
 	}
-	if !strings.Contains(crash, "RAM 97%") || !strings.Contains(crash, "Zabrakło RAM-u") {
+	if !strings.Contains(crash, "RAM 97%") || !strings.Contains(crash, "RAM ran out") {
 		t.Fatal(crash)
 	}
 	if text, found, _ := box.Report("app-crash:gra.exe", at.AddDate(0, 0, -7), time.Now()); !found || !strings.Contains(text, "Crash: gra") {
@@ -115,7 +115,7 @@ func TestTapeShowsGapsAndMarks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	box.events = []events.Event{{Time: day.Add(time.Minute), Kind: events.Crash, Title: "Awaria: gra"}, {Time: day.Add(time.Hour), Title: "później"}}
+	box.events = []events.Event{{Time: day.Add(time.Minute), Kind: events.Crash, Title: "Awaria: game"}, {Time: day.Add(time.Hour), Title: "później"}}
 	tape, err := box.Tape(start, start+200_000, 10)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestTapeShowsGapsAndMarks(t *testing.T) {
 	if tape.Buckets[0].CPU != 100 || tape.Buckets[0].GPU != -1 || tape.Buckets[4] != nil || tape.Buckets[9] == nil {
 		t.Fatalf("%+v", tape.Buckets)
 	}
-	if len(tape.Marks) != 1 || tape.Marks[0].Title != "Awaria: gra" {
+	if len(tape.Marks) != 1 || tape.Marks[0].Title != "Awaria: game" {
 		t.Fatalf("%+v", tape.Marks)
 	}
 	moment, _ := box.Moment(start, start+10_000)

@@ -96,7 +96,7 @@ func (s *Server) measureGames(w http.ResponseWriter, r *http.Request) {
 	}
 	token := s.play.begin("frames")
 	if token == "" {
-		http.Error(w, "Pomiar już trwa.", http.StatusConflict)
+		http.Error(w, "A measurement is already running.", http.StatusConflict)
 		return
 	}
 	s.playStop.Store(false)
@@ -123,11 +123,11 @@ func (s *Server) allowGames(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) receiveGamePulse(w http.ResponseWriter, r *http.Request) {
 	if !s.play.touch(r.Header.Get(deepHeader)) {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	if s.playStop.Load() {
-		http.Error(w, "zatrzymane", http.StatusGone)
+		http.Error(w, "stopped", http.StatusGone)
 		return
 	}
 	reply(w, true, nil)
@@ -141,7 +141,7 @@ func (s *Server) receiveGame(w http.ResponseWriter, r *http.Request) {
 	}
 	token := r.Header.Get(deepHeader)
 	if !s.play.touch(token) || json.NewDecoder(http.MaxBytesReader(w, r.Body, maxFrames)).Decode(&result) != nil {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	if result.End {

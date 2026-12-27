@@ -45,9 +45,9 @@ type Drive struct {
 }
 
 var (
-	ErrUnknownBoard = errors.New("na tej płycie Blackbox tylko czyta wentylatory. Steruje nimi wyłącznie tam, gdzie zna układ i opis złączy")
-	errBusy         = errors.New("magistrala jest zajęta przez inny program monitorujący")
-	errChip         = errors.New("układ czujników nie odpowiada")
+	ErrUnknownBoard = errors.New("on this board Blackbox only reads the fans. It controls them only where it knows the chip and the header layout")
+	errBusy         = errors.New("another monitoring program is using the bus")
+	errChip         = errors.New("the sensor chip isn't responding")
 )
 
 // Drive przygotowuje sterowanie i zapamiętuje stan początkowy. Niczego jeszcze nie zapisuje.
@@ -112,7 +112,7 @@ func (i *ite) put(register, value byte) error {
 		return err
 	}
 	if now, ok := i.get(register); !ok || now != value {
-		return fmt.Errorf("układ nie przyjął zapisu w rejestrze %#x", register)
+		return fmt.Errorf("the chip didn't accept a write to register %#x", register)
 	}
 	return nil
 }
@@ -135,7 +135,7 @@ func (d *Drive) exclusive(do func() error) error {
 // Set ustawia prędkość jednego wyjścia, 0-100%.
 func (d *Drive) Set(index int, percent float64) error {
 	if index < 0 || index >= iteOutputs || !(percent >= 0 && percent <= 100) {
-		return errors.New("zła prędkość")
+		return errors.New("invalid speed")
 	}
 	return d.exclusive(func() error {
 		// Najpierw wartość, potem przełącznik. W odwrotnej kolejności wentylator na moment dostałby przypadkową prędkość.
@@ -192,7 +192,7 @@ func (d *Drive) Release() error {
 
 func (i *ite) restore(origin Origin) error {
 	if origin.Chip != i.model.name || origin.Base != i.base {
-		return errors.New("zapis stanu pochodzi z innej płyty")
+		return errors.New("the saved state comes from another board")
 	}
 	var errs []error
 	for n := range iteOutputs {

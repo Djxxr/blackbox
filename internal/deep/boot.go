@@ -19,7 +19,7 @@ const (
 	worthNoted = 500 // milisekundy
 )
 
-var slowKinds = map[int]string{101: "program", 102: "sterownik", 103: "usługa", 109: "urządzenie"}
+var slowKinds = map[int]string{101: "program", 102: "driver", 103: "service", 109: "device"}
 
 // parseBoots czyta dziennik Diagnostics-Performance.
 func parseBoots(output []byte) []BootRun {
@@ -111,7 +111,7 @@ func parseSystemd(summary, blame string, at time.Time) (BootRun, bool) {
 			continue
 		}
 		if took := milliseconds(line[:cut]); took >= worthNoted {
-			boot.Slow = append(boot.Slow, Slow{"usługa", line[cut+1:], took})
+			boot.Slow = append(boot.Slow, Slow{"service", line[cut+1:], took})
 		}
 	}
 	sortSlow(&boot)

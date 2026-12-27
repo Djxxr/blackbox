@@ -41,12 +41,12 @@ const (
 // Słowa, po których widać, że zmiana dotyczy tej samej części co kłopot.
 var related = map[Part][]string{
 	GPU:    {"nvidia", "geforce", "radeon", "amd software", "graphics", "display", "directx"},
-	Disk:   {"disk", "dysk", "nvme", "storage", "ahci", "intel rst", "ssd"},
+	Disk:   {"disk", "disk", "nvme", "storage", "ahci", "intel rst", "ssd"},
 	Board:  {"bios", "chipset", "firmware", "uefi"},
-	Power:  {"bios", "chipset", "firmware", "zasilania", "power"},
+	Power:  {"bios", "chipset", "firmware", "zasilania", "netzteil", "power"},
 	RAM:    {"bios", "ram", "xmp", "expo"},
 	CPU:    {"bios", "chipset", "microcode", "ryzen master"},
-	System: {"sterownik", "driver", "kompilacja", "windows", "kernel", "linux", "kb5"},
+	System: {"driver", "driver", "build", "windows", "kernel", "linux", "kb5"},
 }
 
 // onset liczy początek z wszystkich znanych wystąpień, od najstarszego. `known` to chwila, od której w ogóle coś wiadomo.
@@ -85,20 +85,20 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 		switch {
 		case len(name) >= 3 && strings.Contains(text, name):
 			points += 2
-			suspect.For = append(suspect.For, "Dotyczy tego samego programu.")
+			suspect.For = append(suspect.For, "Concerns the same program.")
 		case slices.ContainsFunc(related[part], func(word string) bool { return strings.Contains(text, word) }):
 			points += 2
-			suspect.For = append(suspect.For, "Dotyczy tej samej części komputera.")
+			suspect.For = append(suspect.For, "Concerns the same part of the computer.")
 		default:
 			points--
-			suspect.Against = append(suspect.Against, "Z nazwy nie widać związku z tą częścią komputera.")
+			suspect.Against = append(suspect.Against, "The name shows no link to this part of the computer.")
 		}
 		wait := first.Sub(change.Time)
 		if wait <= 2*oneDay {
 			points++
-			suspect.For = append(suspect.For, "Kłopot pojawił się "+after(wait)+" później.")
+			suspect.For = append(suspect.For, "The issue appeared "+after(wait)+" later.")
 		} else {
-			suspect.Against = append(suspect.Against, "Do pierwszego razu minęło jeszcze "+after(wait)+".")
+			suspect.Against = append(suspect.Against, "Another "+after(wait)+" passed before the first time.")
 		}
 		others := 0
 		for _, other := range window {
@@ -108,9 +108,9 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 		}
 		if others == 0 {
 			points++
-			suspect.For = append(suspect.For, "W tych dniach nic innego się nie zmieniło.")
+			suspect.For = append(suspect.For, "Nothing else changed in those days.")
 		} else {
-			suspect.Against = append(suspect.Against, fmt.Sprintf("W tych samych dniach zmieniło się jeszcze: %d. Nie da się ich rozdzielić samą datą.", others))
+			suspect.Against = append(suspect.Against, fmt.Sprintf("These also changed in the same days: %d. The date alone can't separate them.", others))
 		}
 		earlier, later := 0, 0
 		for _, other := range changes { // ta sama rzecz zmieniała się też kiedy indziej
@@ -125,18 +125,18 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 		}
 		if earlier > 0 {
 			points--
-			suspect.Against = append(suspect.Against, "Wcześniej zmieniało się to samo i nic się nie działo.")
+			suspect.Against = append(suspect.Against, "The same thing had changed before and nothing happened.")
 		}
 		if later > 0 {
 			points--
-			suspect.Against = append(suspect.Against, "Potem zmieniło się to jeszcze raz, a kłopot dalej wraca.")
+			suspect.Against = append(suspect.Against, "It changed once more later, and the issue still comes back.")
 		}
 		if result.After >= 3 && points >= 4 {
 			suspect.Strength = Strong
 		} else if points >= 2 {
 			suspect.Strength = Possible
 		}
-		suspect.points, suspect.fits = points, points > 0 && len(suspect.For) > 0 && strings.HasPrefix(suspect.For[0], "Dotyczy")
+		suspect.points, suspect.fits = points, points > 0 && len(suspect.For) > 0 && strings.HasPrefix(suspect.For[0], "Concerns")
 		result.Suspects = append(result.Suspects, suspect)
 	}
 	order := map[Strength]int{Strong: 0, Possible: 1, Weak: 2}
@@ -151,11 +151,11 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 	hidden := all - len(result.Suspects)
 	switch {
 	case all == 0:
-		result.Note = "W tygodniu przed pierwszym razem Blackbox nie zapisał żadnej zmiany w systemie. To kieruje uwagę na sprzęt, temperaturę albo coś, czego nie nagrywa."
+		result.Note = "In the week before the first time, Blackbox recorded no system change. That points towards hardware, temperature or something it doesn't record."
 	case hidden > 0:
-		result.Note = fmt.Sprintf("Tydzień wcześniej zmieniło się też %d innych rzeczy, które z nazwy nie pasują do kłopotu. Są w System, Changes. Kolejność w czasie to poszlaka, a nie dowód.", hidden)
+		result.Note = fmt.Sprintf("In the week before, %d other things also changed whose names don't fit the issue. They are in System, Changes. Order in time is a lead, not proof.", hidden)
 	default:
-		result.Note = "Kolejność w czasie to poszlaka, a nie dowód. Najpewniej sprawdzisz to, cofając jedną zmianę i czekając, czy kłopot wróci."
+		result.Note = "Order in time is a lead, not proof. The surest way to check is to undo one change and wait to see whether the issue comes back."
 	}
 	return result
 }
@@ -175,12 +175,12 @@ func family(detail string) string {
 func after(length time.Duration) string {
 	switch hours := int(length.Hours()); {
 	case hours < 1:
-		return "mniej niż godzinę"
+		return "less than an hour"
 	case hours < 5:
-		return fmt.Sprintf("%d godz.", hours)
+		return fmt.Sprintf("%d h", hours)
 	case hours < 36:
-		return fmt.Sprintf("około %d godz.", hours)
+		return fmt.Sprintf("about %d h", hours)
 	default:
-		return fmt.Sprintf("%d dni", int(length.Hours()/24+0.5))
+		return fmt.Sprintf("%d days", int(length.Hours()/24+0.5))
 	}
 }

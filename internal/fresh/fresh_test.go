@@ -65,7 +65,7 @@ func TestProfileNeverHoldsSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if names := inside(t, target); names != "folders/0/settings.json blackbox.json" {
-		t.Errorf("w pliku jest za dużo: %s", names)
+		t.Errorf("in pliku jest za dużo: %s", names)
 	}
 	if len(profile.Folders) != 1 || profile.Folders[0].Files != 1 || len(skipped) < 14 {
 		t.Errorf("%+v, pominięte %d", profile.Folders, len(skipped))
@@ -92,7 +92,7 @@ func work(done *[]string, current map[string]string) Work {
 			return nil
 		},
 		Items: func() []tune.Item {
-			return []tune.Item{{ID: "power", Title: "Zasilanie", Current: current["power"], Options: []tune.Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}}}}
+			return []tune.Item{{ID: "power", Title: "Power supply", Current: current["power"], Options: []tune.Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}}}}
 		},
 		Startup: func() map[string]Autostart { return map[string]Autostart{"Steam": {"id-steam", true}} },
 		Switch:  func(id string, on bool) error { *done = append(*done, "startup "+id); return nil },
@@ -127,7 +127,7 @@ func TestWholeWayThroughFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(t, folder+"/a/b.json", "nowe")
+	write(t, folder+"/a/b.json", "new")
 	var done []string
 	current := map[string]string{"power": "a"}
 	runner := OpenRunner(home, work(&done, current))
@@ -155,7 +155,7 @@ func TestWholeWayThroughFormat(t *testing.T) {
 	if content, _ := os.ReadFile(folder + "/a/b.json"); string(content) != "stare" {
 		t.Errorf("folder: %s, %+v", content, state.Steps)
 	}
-	if content, _ := os.ReadFile(folder + ".kosz/a/b.json"); string(content) != "nowe" {
+	if content, _ := os.ReadFile(folder + ".kosz/a/b.json"); string(content) != "new" {
 		t.Error("obecny folder przepadł")
 	}
 }
@@ -179,7 +179,7 @@ func TestPlanSurvivesRestart(t *testing.T) {
 	}
 	runner.Resume()
 	if len(done) != 2 {
-		t.Error("skończony plan ruszył od nowa")
+		t.Error("skończony plan ruszył since nowa")
 	}
 }
 
@@ -225,7 +225,7 @@ func TestWholeConfigLeavesBrowsersAndAutostart(t *testing.T) {
 		t.Error(names)
 	}
 	if _, err := locate(filepath.Join(home, ".config/autostart")); err == nil {
-		t.Error("autostart da się odtworzyć z pliku")
+		t.Error("autostart da się odtworzyć of pliku")
 	}
 }
 

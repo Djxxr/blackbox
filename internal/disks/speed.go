@@ -61,12 +61,12 @@ func (s *Speed) Start(volume, directory string) error {
 		return err
 	}
 	if free < fileSize+spareRoom {
-		return errors.New("za mało miejsca. Pomiar potrzebuje 1 GB i zostawia co najmniej 5 GB wolnego")
+		return errors.New("not enough space. The measurement needs 1 GB and leaves at least 5 GB free")
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.state.Running {
-		return errors.New("pomiar już trwa")
+		return errors.New("a measurement is already running")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
@@ -78,7 +78,7 @@ func (s *Speed) Start(volume, directory string) error {
 		s.set(func(state *Test) {
 			state.Running, state.Phase, state.Percent = false, "", 0
 			if stopped {
-				state.Failure = "Pomiar przerwany."
+				state.Failure = "Measurement stopped."
 			} else if err != nil {
 				state.Failure = err.Error()
 			}
@@ -118,7 +118,7 @@ func (s *Speed) run(ctx context.Context, path string, size int64, length time.Du
 	defer file.Close()
 	block := aligned(bigBlock)
 	rand.Read(block) // zera niektóre dyski tylko udają, że zapisują
-	s.set(func(state *Test) { state.Phase = "Przygotowuję plik" })
+	s.set(func(state *Test) { state.Phase = "Preparing the file" })
 	for at := int64(0); at < size; at += bigBlock {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -139,10 +139,10 @@ func (s *Speed) run(ctx context.Context, path string, size int64, length time.Du
 		write   bool
 		order   bool
 	}{
-		{"Odczyt po kolei", bigBlock, queue, false, true},
-		{"Zapis po kolei", bigBlock, queue, true, true},
-		{"Odczyt małych plików", tinyBlock, 1, false, false},
-		{"Zapis małych plików", tinyBlock, 1, true, false},
+		{"Sequential read", bigBlock, queue, false, true},
+		{"Sequential write", bigBlock, queue, true, true},
+		{"Small file read", tinyBlock, 1, false, false},
+		{"Small file write", tinyBlock, 1, true, false},
 	}
 	for i, phase := range phases {
 		s.set(func(state *Test) { state.Phase, state.Percent = phase.name, 20+20*i })

@@ -212,7 +212,7 @@ func TestLostSensorMeansFullSpeed(t *testing.T) {
 
 func TestEveryFailureEndsInBIOS(t *testing.T) {
 	for name, fail := range map[string]func(*bench, *Controller, *watchman){
-		"płyta milczy":    func(b *bench, _ *Controller, _ *watchman) { b.broken = errors.New("cisza") },
+		"płyta milczy":    func(b *bench, _ *Controller, _ *watchman) { b.broken = errors.New("silence") },
 		"błąd programu":   func(b *bench, _ *Controller, _ *watchman) { b.boom = true },
 		"martwy strażnik": func(_ *bench, _ *Controller, w *watchman) { w.dead = true },
 		"inny program":    func(b *bench, _ *Controller, _ *watchman) { b.foreign = true },
@@ -272,7 +272,7 @@ func TestFailedReleaseLeavesTheGuard(t *testing.T) {
 	beats := guard.beats
 	run(10)
 	if guard.closed || guard.beats != beats {
-		t.Error("strażnik ma zostać i usłyszeć ciszę")
+		t.Error("strażnik ma zostać and usłyszeć ciszę")
 	}
 }
 
@@ -282,7 +282,7 @@ func TestStuckFanIsNoticed(t *testing.T) {
 	run(20)
 	board.stuck["t:cpu"] = true
 	run(20)
-	if state := c.State(); board.duty["t:cpu"] != 100 || !strings.Contains(state.Live[0].Problem, "nie kręci") {
+	if state := c.State(); board.duty["t:cpu"] != 100 || !strings.Contains(state.Live[0].Problem, "isn't spinning") {
 		t.Errorf("%v %+v", board.duty, state.Live[0])
 	}
 	board.stuck["t:cpu"] = false
@@ -362,7 +362,7 @@ func TestSpeedDoesNotJump(t *testing.T) {
 		speed := engine.Next(fan, Normal, map[string]float64{"cpu": degrees}, at)
 		if i > 60 {
 			if math.Abs(speed-last) > rampUp {
-				t.Fatalf("skok z %v na %v", last, speed)
+				t.Fatalf("skok of %v na %v", last, speed)
 			}
 			if next := int(math.Copysign(1, speed-last)); math.Abs(speed-last) > 1 && next != direction {
 				turns, direction = turns+1, next
@@ -371,7 +371,7 @@ func TestSpeedDoesNotJump(t *testing.T) {
 		last = speed
 	}
 	if turns > 40 {
-		t.Errorf("w godzinę zmienił kierunek %d razy", turns)
+		t.Errorf("in godzinę zmienił kierunek %d times", turns)
 	}
 }
 
@@ -385,16 +385,16 @@ func TestConfigIsChecked(t *testing.T) {
 	for name, spoil := range map[string]func(*Config){
 		"profil":       func(c *Config) { c.Profile = "turbo" },
 		"id":           func(c *Config) { c.Fans[0].ID = "../x" },
-		"dwa razy":     func(c *Config) { c.Fans = append(c.Fans, c.Fans[0]) },
+		"dwa times":    func(c *Config) { c.Fans = append(c.Fans, c.Fans[0]) },
 		"rola":         func(c *Config) { c.Fans[0].Role = "x" },
 		"stop CPU":     func(c *Config) { c.Fans[0].MayStop = true },
 		"bez czujnika": func(c *Config) { c.Fans[0].Sources = nil },
-		"czujnik":      func(c *Config) { c.Fans[0].Sources = []string{"C:\\x"} },
+		"sensor":       func(c *Config) { c.Fans[0].Sources = []string{"C:\\x"} },
 		"opada":        func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, 80}, {60, 40}} },
 		"NaN":          func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{30, math.NaN()}, {60, 40}} },
-		"wstecz":       func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{60, 20}, {30, 40}} },
+		"back":         func(c *Config) { c.Fans[0].Curves[Normal] = []Point{{60, 20}, {30, 40}} },
 		"brak krzywej": func(c *Config) { delete(c.Fans[0].Curves, Gaming) },
-		"gra":          func(c *Config) { c.Games = map[string]Profile{"a/b": Gaming} },
+		"game":         func(c *Config) { c.Games = map[string]Profile{"a/b": Gaming} },
 	} {
 		config := good()
 		if spoil(&config); config.Check() == nil {

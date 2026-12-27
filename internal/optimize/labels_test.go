@@ -100,7 +100,7 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 	}
 
 	if state.Root.Free != state.Kinds[Cache] {
-		t.Error("do zwolnienia według drzewa", state.Root.Free, "a według rodzajów", state.Kinds[Cache])
+		t.Error("według drzewa can be freed", state.Root.Free, "a według rodzajów", state.Kinds[Cache])
 	}
 	trashed := []string{}
 	refuse := false
@@ -126,7 +126,7 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 
 	// FiveM działa, więc zostaje. NVIDIA idzie.
 	result, err := storage.Free([]string{"fivem", "nvidia-shaders"}, func() map[string]bool { return map[string]bool{"fivem": true} }, bin)
-	if err != nil || result.Freed>>20 != 130 || len(result.Failures) != 1 || !strings.Contains(result.Failures[0], "zamknij") {
+	if err != nil || result.Freed>>20 != 130 || len(result.Failures) != 1 || !strings.Contains(result.Failures[0], "close") {
 		t.Fatalf("%+v %v", result, err)
 	}
 	if entries, err := os.ReadDir(at(local + "NVIDIA/DXCache")); err != nil || len(entries) != 0 {

@@ -59,9 +59,9 @@ func (m *Manager) run(work func(say func(string)) error) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	if m.step != "" {
-		return errors.New("poprzednia czynność jeszcze trwa")
+		return errors.New("the previous action is still running")
 	}
-	m.step, m.failure = "Zaczynam", ""
+	m.step, m.failure = "Starting", ""
 	say := func(step string) {
 		m.mutex.Lock()
 		m.step = step
@@ -70,7 +70,7 @@ func (m *Manager) run(work func(say func(string)) error) error {
 	go func() {
 		err := work(say)
 		if err != nil && errors.Is(err, m.Declined) {
-			err = errors.New("bez Twojej zgody w oknie systemu nic się nie zmieniło")
+			err = errors.New("nothing changed without your approval in the system prompt")
 		}
 		m.mutex.Lock()
 		defer m.mutex.Unlock()
@@ -89,16 +89,16 @@ func (m *Manager) Install() error {
 	}
 	return m.run(func(say func(string)) error {
 		if !m.DriverReady() {
-			say("Pobieram i instaluję PawnIO. System zapyta o zgodę.")
+			say("Downloading and installing PawnIO. The system will ask for approval.")
 			if err := m.DriverInstall(); err != nil {
 				return err
 			}
 		}
-		say("Instaluję usługę Blackbox Cooling. System zapyta o zgodę.")
+		say("Installing the Blackbox Cooling service. The system will ask for approval.")
 		if err := m.Elevate(CommandInstall, user); err != nil {
 			return err
 		}
-		say("Rozpoznaję płytę i wentylatory")
+		say("Identifying the board and fans")
 		for deadline := time.Now().Add(startLimit); time.Now().Before(deadline); time.Sleep(500 * time.Millisecond) {
 			if state, err := Ask(); err == nil && state.Version == m.Version {
 				return nil
@@ -107,13 +107,13 @@ func (m *Manager) Install() error {
 				return errors.New(failure)
 			}
 		}
-		return errors.New("usługa nie odpowiedziała")
+		return errors.New("the service didn't respond")
 	})
 }
 
 func (m *Manager) Remove() error {
 	return m.run(func(say func(string)) error {
-		say("Oddaję wentylatory BIOS-owi i usuwam usługę. System zapyta o zgodę.")
+		say("Handing the fans back to the BIOS and removing the service. The system will ask for approval.")
 		if err := m.Elevate(CommandRemove); err != nil {
 			return err
 		}
@@ -122,7 +122,7 @@ func (m *Manager) Remove() error {
 				return nil
 			}
 		}
-		return errors.New("usługi nie udało się usunąć")
+		return errors.New("the service couldn't be removed")
 	})
 }
 

@@ -84,7 +84,7 @@ var (
 	browsers  = regexp.MustCompile(`(?i)(google.chrome|chromium|brave|microsoft.edge|mozilla|firefox|opera|vivaldi|discord|telegram|signal|bitwarden|1password|keepass|exodus|electrum|metamask)`)
 )
 
-var errSecret = errors.New("ten folder trzyma hasła albo sesje, więc Blackbox go nie zapisuje. Przeglądarki i komunikatory mają własną synchronizację")
+var errSecret = errors.New("this folder holds passwords or sessions, so Blackbox doesn't save it. Browsers and messengers have their own sync")
 
 // Place to miejsce, które na każdym komputerze znaczy to samo.
 type Place struct{ Name, Path string }
@@ -93,7 +93,7 @@ type Place struct{ Name, Path string }
 func locate(path string) (Folder, error) {
 	path = filepath.Clean(path)
 	if !filepath.IsAbs(path) {
-		return Folder{}, errors.New("podaj pełną ścieżkę")
+		return Folder{}, errors.New("enter the full path")
 	}
 	for _, place := range Places() {
 		inside, err := filepath.Rel(place.Path, path)
@@ -109,23 +109,23 @@ func locate(path string) (Folder, error) {
 			return Folder{}, errSecret
 		}
 		if launchers.MatchString(filepath.ToSlash(inside)) {
-			return Folder{}, errors.New("stąd system sam uruchamia programy, więc Blackbox tego nie przenosi")
+			return Folder{}, errors.New("the system starts programs from here by itself, so Blackbox doesn't carry this over")
 		}
 		return Folder{Place: place.Name, Name: filepath.ToSlash(inside)}, nil
 	}
-	return Folder{}, errors.New("wybierz folder ze swojego konta, np. z AppData, Dokumentów albo .config")
+	return Folder{}, errors.New("choose a folder from your account, e.g. from AppData, Documents or .config")
 }
 
 func (f Folder) path() (string, error) {
 	if !filepath.IsLocal(filepath.FromSlash(f.Name)) {
-		return "", errors.New("zła ścieżka w profilu")
+		return "", errors.New("invalid path in the profile")
 	}
 	for _, place := range Places() {
 		if place.Name == f.Place && place.Path != "" {
 			return filepath.Join(place.Path, filepath.FromSlash(f.Name)), nil
 		}
 	}
-	return "", fmt.Errorf("na tym systemie nie ma miejsca %s", f.Place)
+	return "", fmt.Errorf("this system has no place called %s", f.Place)
 }
 
 // Suggest podaje foldery z ustawieniami znanych programów, które tu są.
@@ -178,7 +178,7 @@ func Save(target string, profile Profile, folders []string, progress func(string
 		progress(folder.Name)
 		err = filepath.WalkDir(path, func(at string, entry fs.DirEntry, err error) error {
 			if err != nil {
-				skipped = append(skipped, Skip{at, "nie da się odczytać"})
+				skipped = append(skipped, Skip{at, "can't be read"})
 				if entry != nil && entry.IsDir() {
 					return filepath.SkipDir
 				}
@@ -189,11 +189,11 @@ func Save(target string, profile Profile, folders []string, progress func(string
 				switch {
 				case at == path:
 				case launchers.MatchString(name):
-					skipped = append(skipped, Skip{at, "stąd system sam uruchamia programy"})
+					skipped = append(skipped, Skip{at, "the system starts programs from here by itself"})
 					return filepath.SkipDir
 				case secretFolder.MatchString(name), browsers.MatchString(name):
 					folder.Skipped++
-					skipped = append(skipped, Skip{at, "hasła albo sesje"})
+					skipped = append(skipped, Skip{at, "passwords or sessions"})
 					return filepath.SkipDir
 				case bulkyFolder.MatchString(name): // odtworzy się sam
 					return filepath.SkipDir
@@ -210,14 +210,14 @@ func Save(target string, profile Profile, folders []string, progress func(string
 				return nil
 			}
 			if total += info.Size(); total > mostTotal {
-				return errors.New("te foldery mają razem ponad 4 GB. Zostaw same ustawienia, a duże pliki skopiuj osobno")
+				return errors.New("these folders are over 4 GB in total. Keep just the settings and copy large files separately")
 			}
 			if files++; files > mostFiles {
-				return errors.New("w tych folderach jest za dużo plików")
+				return errors.New("there are too many files in these folders")
 			}
 			inside, _ := filepath.Rel(path, at)
 			if err := pack(archive, at, fmt.Sprintf("folders/%d/%s", i, filepath.ToSlash(inside)), info); err != nil {
-				skipped = append(skipped, Skip{at, "plik jest w użyciu"})
+				skipped = append(skipped, Skip{at, "the file is in use"})
 				return nil
 			}
 			folder.Files++
@@ -247,20 +247,20 @@ func Save(target string, profile Profile, folders []string, progress func(string
 // risky mówi, czemu pliku nie wolno zapisać. Pusty tekst znaczy, że wolno.
 func risky(path, name string, size int64) string {
 	if secretFile.MatchString(name) {
-		return "nazwa wskazuje na hasła albo klucze"
+		return "the name suggests passwords or keys"
 	}
 	if size > mostFile {
-		return "za duży plik"
+		return "file too large"
 	}
 	if size > sniffLimit {
 		return ""
 	}
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return "nie da się odczytać"
+		return "can't be read"
 	}
 	if !bytes.Contains(content[:min(len(content), 1024)], []byte{0}) && secretText.Match(content) {
-		return "w środku jest coś, co wygląda na hasło albo token"
+		return "it contains something that looks like a password or token"
 	}
 	return ""
 }
@@ -289,19 +289,19 @@ func Read(path string) (Profile, error) {
 	var profile Profile
 	archive, err := zip.OpenReader(path)
 	if err != nil {
-		return profile, errors.New("to nie jest profil Blackboxa")
+		return profile, errors.New("this isn't a Blackbox profile")
 	}
 	defer archive.Close()
 	file, err := archive.Open(manifestName)
 	if err != nil {
-		return profile, errors.New("to nie jest profil Blackboxa")
+		return profile, errors.New("this isn't a Blackbox profile")
 	}
 	defer file.Close()
 	if err := json.NewDecoder(io.LimitReader(file, mostManifest)).Decode(&profile); err != nil {
-		return profile, errors.New("profil jest uszkodzony")
+		return profile, errors.New("the profile is damaged")
 	}
 	if profile.Format > format {
-		return profile, errors.New("ten profil zrobiła nowsza wersja Blackboxa. Najpierw go zaktualizuj")
+		return profile, errors.New("a newer version of Blackbox made this profile. Update it first")
 	}
 	profile.Apps = slices.DeleteFunc(profile.Apps, func(app apps.App) bool { return !apps.Proper(app.ID) })
 	return profile, nil
@@ -311,7 +311,7 @@ func Read(path string) (Profile, error) {
 func unpack(path string, folder Folder, put func(string) error) error {
 	number, name, found := strings.Cut(folder.Name, ":")
 	if !found {
-		return errors.New("zły opis folderu")
+		return errors.New("invalid folder description")
 	}
 	folder.Name = name
 	if _, err := locateName(folder); err != nil {
@@ -328,7 +328,7 @@ func unpack(path string, folder Folder, put func(string) error) error {
 	defer archive.Close()
 	if _, err := os.Lstat(target); err == nil {
 		if err := put(target); err != nil {
-			return fmt.Errorf("nie da się odłożyć obecnego folderu do kosza: %w", err)
+			return fmt.Errorf("the current folder can't be moved to the bin: %w", err)
 		}
 	}
 	prefix := "folders/" + number + "/"
@@ -340,13 +340,13 @@ func unpack(path string, folder Folder, put func(string) error) error {
 		}
 		inside = filepath.FromSlash(inside)
 		if !filepath.IsLocal(inside) || strings.ContainsRune(inside, ':') {
-			return errors.New("profil próbuje zapisać plik poza folderem, więc przerywam")
+			return errors.New("the profile tries to write a file outside the folder, so I'm stopping")
 		}
 		if launchers.MatchString(filepath.ToSlash(filepath.Join(folder.Name, inside))) {
 			continue
 		}
 		if total += int64(entry.UncompressedSize64); total > mostTotal || entry.UncompressedSize64 > mostFile {
-			return errors.New("folder w profilu jest podejrzanie duży")
+			return errors.New("a folder in the profile is suspiciously large")
 		}
 		if err := extract(entry, filepath.Join(target, inside)); err != nil {
 			return err

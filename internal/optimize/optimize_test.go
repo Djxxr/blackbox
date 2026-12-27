@@ -21,7 +21,7 @@ func write(t *testing.T, path string, age time.Duration) {
 
 func TestCleaningTouchesOnlyOldFilesInItsPlace(t *testing.T) {
 	root := t.TempDir()
-	inside, outside := filepath.Join(root, "temp"), filepath.Join(root, "dokumenty")
+	inside, outside := filepath.Join(root, "temp"), filepath.Join(root, "documents")
 	write(t, filepath.Join(inside, "stare/a.tmp"), 10*week)
 	write(t, filepath.Join(inside, "mieszane/stary.tmp"), 10*week)
 	write(t, filepath.Join(inside, "mieszane/nowy.tmp"), time.Hour)
@@ -55,17 +55,17 @@ func TestUnknownAndDangerousPlacesAreRefused(t *testing.T) {
 	}
 	for _, path := range []string{"", "temp", "/", `C:\`} {
 		if _, count := measure(place{path: path}); count != 0 {
-			t.Errorf("%q: policzono %d plików", path, count)
+			t.Errorf("%q: policzono %d files", path, count)
 		}
 	}
 }
 
 func TestStorageFindsWhatTakesSpace(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"gry/a", "gry/b", "male"} {
+	for _, name := range []string{"games/a", "games/b", "male"} {
 		write(t, filepath.Join(root, name), 0)
 	}
-	big := filepath.Join(root, "gry/duzy.pak")
+	big := filepath.Join(root, "games/duzy.pak")
 	file, _ := os.Create(big)
 	block := make([]byte, 1<<20)
 	for range bigFile>>20 + 1 {
@@ -76,10 +76,10 @@ func TestStorageFindsWhatTakesSpace(t *testing.T) {
 	ctx := t.Context()
 	storage.run(ctx, root)
 	state := storage.State()
-	if state.Files != 4 || len(state.Root.Children) != 1 || state.Root.Children[0].Name != "gry" || len(state.Biggest) != 1 || state.Biggest[0].Path != big {
+	if state.Files != 4 || len(state.Root.Children) != 1 || state.Root.Children[0].Name != "games" || len(state.Biggest) != 1 || state.Biggest[0].Path != big {
 		t.Fatalf("%+v", state)
 	}
-	if !storage.Has(filepath.Join(root, "gry")) || storage.Has(filepath.Dir(root)) || storage.Has(root+"/gry/../..") {
+	if !storage.Has(filepath.Join(root, "games")) || storage.Has(filepath.Dir(root)) || storage.Has(root+"/games/../..") {
 		t.Fatal("otworzyć wolno tylko to, co było w skanie")
 	}
 }

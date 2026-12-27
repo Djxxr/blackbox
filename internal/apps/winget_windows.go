@@ -90,7 +90,7 @@ func (w *windowsManager) installed(ctx context.Context) ([]App, error) {
 	apps := fromTable(parseTable(text))
 	if len(apps) == 0 {
 		if err == nil {
-			err = errors.New("winget nie podał listy programów")
+			err = errors.New("winget didn't return a list of programs")
 		}
 		return nil, err
 	}
@@ -177,7 +177,7 @@ func enrich(apps []App) {
 
 func (w *windowsManager) run(ctx context.Context, operation Operation, app App) error {
 	if app.ID == "" {
-		return errors.New("wybierz program")
+		return errors.New("choose a program")
 	}
 	arguments := map[Operation][]string{
 		Install: {"install", "--silent", "--accept-package-agreements"},
@@ -185,7 +185,7 @@ func (w *windowsManager) run(ctx context.Context, operation Operation, app App) 
 		Remove:  {"uninstall", "--silent"},
 	}[operation]
 	if arguments == nil {
-		return errors.New("nieznana czynność")
+		return errors.New("unknown action")
 	}
 	arguments = append(arguments, "--id", app.ID, "--exact", agree)
 	if app.Source == winget || app.Source == store {
@@ -196,8 +196,8 @@ func (w *windowsManager) run(ctx context.Context, operation Operation, app App) 
 }
 
 var (
-	errNothing = errors.New("winget nie zna takiego programu")
-	errElevate = errors.New("ten instalator nie działa jako administrator")
+	errNothing = errors.New("winget doesn't know such a program")
+	errElevate = errors.New("this installer doesn't work as administrator")
 )
 
 // explain tłumaczy kody winget. Lista pochodzi z jego dokumentacji.
@@ -212,39 +212,39 @@ func explain(err error) error {
 	case 0x8A150056:
 		return errElevate
 	case 0x8A15002B, 0x8A15004F:
-		return errors.New("nie ma nowszej wersji dla tego komputera")
+		return errors.New("there is no newer version for this computer")
 	case 0x8A150011:
-		return errors.New("pobrany plik ma inną sumę kontrolną niż powinien, więc winget go nie uruchomił")
+		return errors.New("the downloaded file has a different checksum than it should, so winget didn't run it")
 	case 0x8A150019:
-		return errors.New("potrzebny jest administrator")
+		return errors.New("an administrator is needed")
 	case 0x8A150030:
-		return errors.New("deinstalator tego programu zgłosił błąd albo został zamknięty")
+		return errors.New("this program's uninstaller reported an error or was closed")
 	case 0x8A150068:
-		return errors.New("wersja tego programu jest przypięta w winget")
+		return errors.New("the version of this program is pinned in winget")
 	case 0x8A150101, 0x8A150103, 0x8A150111:
-		return errors.New("program jest otwarty. Zamknij go i spróbuj jeszcze raz")
+		return errors.New("the program is open. Close it and try again")
 	case 0x8A150102:
-		return errors.New("trwa inna instalacja, np. aktualizacja Windowsa")
+		return errors.New("another installation is running, e.g. a Windows update")
 	case 0x8A150104:
-		return errors.New("brakuje innego programu, którego ten potrzebuje")
+		return errors.New("another program that this one needs is missing")
 	case 0x8A150105:
-		return errors.New("brakuje miejsca na dysku")
+		return errors.New("there isn't enough disk space")
 	case 0x8A150107:
-		return errors.New("nie ma internetu")
+		return errors.New("there is no internet")
 	case 0x8A150109, 0x8A15010B:
 		return nil // zainstalowany, tylko czeka na restart
 	case 0x8A15010A:
-		return errors.New("najpierw zrestartuj komputer")
+		return errors.New("restart the computer first")
 	case 0x8A15010C:
-		return errors.New("przerwane w oknie instalatora albo Windowsa")
+		return errors.New("cancelled in the installer or Windows prompt")
 	case 0x8A15010D:
-		return errors.New("jest już zainstalowany w innej wersji")
+		return errors.New("another version is already installed")
 	case 0x8A15010E:
-		return errors.New("jest już zainstalowany w nowszej wersji")
+		return errors.New("a newer version is already installed")
 	case 0x8A15010F:
-		return errors.New("instalację blokują zasady organizacji")
+		return errors.New("your organization's policies block this installation")
 	default:
-		return fmt.Errorf("instalator skończył z kodem %#x", code)
+		return fmt.Errorf("the installer finished with code %#x", code)
 	}
 }
 

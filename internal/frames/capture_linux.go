@@ -17,7 +17,7 @@ import (
 // Supported: na Linuksie klatki podaje tylko MangoHud, więc są logi zamiast nasłuchu.
 const Supported = false
 
-var errLinux = errors.New("na Linuksie FPS mierzy MangoHud, a Blackbox czyta jego logi")
+var errLinux = errors.New("on Linux, MangoHud measures FPS and Blackbox reads its logs")
 
 func Run(<-chan struct{}, func(*Session), func() bool) error { return errLinux }
 func Denied(error) bool                                      { return false }

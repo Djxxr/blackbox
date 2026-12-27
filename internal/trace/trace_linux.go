@@ -39,7 +39,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 			c.blocked(waiting, now, gap)
 			for _, name := range []string{"io", "memory", "cpu"} {
 				if spent := total(name); spent-before[name] > gap/2 { // ponad połowę tej chwili coś stało
-					c.keep(event{now.Add(-gap), now, map[string]string{"io": "dysk", "memory": "brak RAM-u", "cpu": "brak wolnego CPU"}[name]})
+					c.keep(event{now.Add(-gap), now, map[string]string{"io": "disk", "memory": "not enough RAM", "cpu": "no free CPU"}[name]})
 					before[name] = spent
 				} else {
 					before[name] = spent
@@ -56,7 +56,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 	}
 	report := c.report(time.Now())
 	if _, err := os.Stat("/proc/pressure/io"); err != nil {
-		report.Problem = "To jądro nie ma włączonego PSI, więc widać tylko zacięcia i programy, bez powodu."
+		report.Problem = "This kernel doesn't have PSI turned on, so only hitches and programs are visible, without the reason."
 	}
 	return report, nil
 }
@@ -81,7 +81,7 @@ func (c *collector) blocked(waiting map[string]time.Time, now time.Time, gap tim
 	for name, since := range waiting {
 		if !seen[name] {
 			if milliseconds(now.Sub(since)) >= lateDisk {
-				c.keep(event{since, now, "dysk, czekał " + name})
+				c.keep(event{since, now, "disk (waiting: " + name + ")"})
 			}
 			delete(waiting, name)
 		}

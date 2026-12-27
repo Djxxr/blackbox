@@ -78,7 +78,7 @@ func TestGuardRestoresFromMemory(t *testing.T) {
 		t.Error("strażnik nie przywrócił stanu")
 	}
 	if other.Restore([]byte(`{"chip":"ITE IT8688E","base":2624}`)) == nil {
-		t.Error("przyjęto stan z innego układu")
+		t.Error("przyjęto stan of innego układu")
 	}
 }
 
@@ -87,7 +87,7 @@ func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
 		"inny producent": func(_ *fake, p *Probe) { p.identity.Maker = "ASUSTeK" },
 		"nieznana płyta": func(_ *fake, p *Probe) { p.identity.Board = "B999 NOWA" },
 		"inny układ":     func(f *fake, _ *Probe) { f.id = 0x8728 },
-		"cisza":          func(f *fake, _ *Probe) { f.registers[0x58] = 0 },
+		"silence":        func(f *fake, _ *Probe) { f.registers[0x58] = 0 },
 	} {
 		hardware, probe := gigabyte(0x8689)
 		spoil(hardware, probe)

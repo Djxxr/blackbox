@@ -1,6 +1,6 @@
 // Mapa okna: co jest w której zakładce. Adres to #zakładka/miejsce.
 
-import { make, send } from "./words.js";
+import { asIs, make, send } from "./words.js";
 
 /** Drugi element to widok, który rysuje miejsce: `system` ma filtr i narzędzia, `optimize` to zwykła kolumna. */
 // Piąty element: miejsce dla tych, którzy chcą więcej. W trybie prostym nie ma go w menu, ale adres i wyszukiwarka dalej do niego prowadzą.
@@ -11,38 +11,38 @@ export const isSimple = () => simple;
 
 export const TABS = {
   hardware: {
-    title: "Hardware",
+    title: asIs("Hardware"),
     pages: [
-      ["sensors", "system", "Sensors", "Temperatury i napięcia"],
-      ["cooling", "optimize", "Cooling", "Wentylatory i pompa"],
-      ["disks", "optimize", "Disks", "Stan i prędkość"],
-      ["stability", "system", "Stability", "Test CPU, RAM i GPU", DEEP],
+      ["sensors", "system", asIs("Sensors"), "Temperatures and voltages"],
+      ["cooling", "optimize", "Cooling", "Fans and pump"],
+      ["disks", "optimize", asIs("Disks"), "Health and speed"],
+      ["stability", "system", asIs("Stability"), "CPU, RAM and GPU test", DEEP],
     ],
   },
   apps: {
     title: "Apps",
     pages: [
-      ["installed", "optimize", "Installed", "Co jest i co usunąć"],
-      ["updates", "optimize", "Updates", "Nowsze wersje"],
-      ["install", "optimize", "Install", "Nowe programy"],
-      ["fresh", "optimize", "Fresh install", "Przed i po formacie"],
-      "Działanie",
-      ["startup", "optimize", "Startup", "Co startuje z systemem"],
-      ["processes", "optimize", "Processes", "Co teraz działa", DEEP],
+      ["installed", "optimize", asIs("Installed"), "What you have, what to remove"],
+      ["updates", "optimize", asIs("Updates"), "Newer versions"],
+      ["install", "optimize", asIs("Install"), "New programs"],
+      ["fresh", "optimize", "Fresh install", "Before and after a format"],
+      "At work",
+      ["startup", "optimize", "Startup", "What starts with the system"],
+      ["processes", "optimize", asIs("Processes"), "What is running now", DEEP],
     ],
   },
   optimize: {
     title: "Optimize",
     pages: [
-      "Diagnoza",
-      ["check", "optimize", "Check", "Co warto poprawić"],
-      ["slowdown", "optimize", "Slowdown", "Czemu teraz muli"],
-      "Zmiany",
-      ["tuning", "optimize", "Tuning", "Ustawienia i usługi", DEEP],
-      ["boost", "optimize", "Games", "FPS i profile gier"],
-      "Porządek",
-      ["storage", "optimize", "Storage", "Zwolnij miejsce i duplikaty"],
-      ["maintenance", "optimize", "Maintenance", "Sprawdzanie i naprawa", DEEP],
+      "Diagnosis",
+      ["check", "optimize", asIs("Check"), "What to improve"],
+      ["slowdown", "optimize", "Slowdown", "Why it's slow right now"],
+      "Changes",
+      ["tuning", "optimize", "Tuning", "Settings and services", DEEP],
+      ["boost", "optimize", asIs("Games"), "FPS and game profiles"],
+      "Tidy up",
+      ["storage", "optimize", "Storage", "Free space and duplicates"],
+      ["maintenance", "optimize", "Maintenance", "Check and repair", DEEP],
     ],
   },
 };
@@ -91,9 +91,9 @@ export function sideMenu(node, tab, chosen) {
 
 /** Wyjście z trybu prostego jednym kliknięciem. */
 export function allPlaces() {
-  const more = make("button", "Pokaż wszystko", "all-places");
+  const more = make("button", "Show everything", "all-places");
   more.type = "button";
-  more.title = "Włącza tryb pełny. Wrócisz do prostego w Settings.";
+  more.title = "Turns on full mode. You can go back to simple in Settings.";
   more.addEventListener("click", async () => {
     await send("settings", { mode: "full" });
     simple = false;

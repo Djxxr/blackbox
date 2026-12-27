@@ -4,12 +4,12 @@
 import { enter } from "./motion.js";
 import { LOCALE, ask, button, choice, group, make, plural, segments, send, share, toggle, when } from "./words.js";
 
-const EFFECTS = { real: "Odczuwalny efekt", small: "Mały efekt", taste: "Kwestia gustu", steady: "Dla stabilności" };
-const FILTERS = [["all", "Wszystkie"], ["hints", "Sugerowane"], ["real", "Odczuwalne"]];
+const EFFECTS = { real: "Noticeable effect", small: "Small effect", taste: "Matter of taste", steady: "For stability" };
+const FILTERS = [["all", "All"], ["hints", "Suggested"], ["real", "Noticeable"]];
 const NEVER = [
-  ["Czyszczenie RAM-u i rejestru", "Wolny RAM niczego nie przyspiesza, a rejestr nie zwalnia od liczby wpisów. Za to łatwo coś zepsuć."],
-  ["Wyłączanie Defendera, aktualizacji i Memory Integrity", "Zysk jest mały, a komputer zostaje bez ochrony."],
-  ["Sekretne wpisy na ping i FPS", "TCP tweaks, wyłączanie HPET czy „priorytet dla gier” w testach nie dają różnicy albo szkodzą."],
+  ["Cleaning RAM and the registry", "Free RAM speeds nothing up, and the registry doesn't slow down with more entries. But it's easy to break something."],
+  ["Turning off Defender, updates and Memory Integrity", "The gain is small, and the computer is left unprotected."],
+  ["Secret tweaks for ping and FPS", "TCP tweaks, disabling HPET or “priority for games” make no difference in tests, or do harm."],
 ];
 
 let filter = "all";
@@ -34,16 +34,16 @@ function render(show, alive, state) {
     if (!pending.size) return;
     const changed = [...pending.keys()].map((id) => items.find((item) => item.id === id));
     const notes = [
-      changed.some(({ admin }) => admin) && "System zapyta o zgodę administratora.",
-      changed.some(({ needs }) => needs === "restart") && "Część zadziała po restarcie.",
+      changed.some(({ admin }) => admin) && "The system will ask for administrator approval.",
+      changed.some(({ needs }) => needs === "restart") && "Some of it works only after a restart.",
     ].filter(Boolean);
-    const text = make("span", `${plural(pending.size, "zmiana czeka", "zmiany czekają", "zmian czeka")} na zapisanie. ${notes.join(" ")}`);
-    const drop = button("Odrzuć", () => {
+    const text = make("span", `${plural(pending.size, "change is waiting", "changes are waiting")} to be saved. ${notes.join(" ")}`);
+    const drop = button("Discard", () => {
       pending.clear();
       render(show, alive, state);
     });
-    const save = button("Zapisz", async () => {
-      save.textContent = "Zapisuję";
+    const save = button("Save", async () => {
+      save.textContent = "Saving";
       try {
         const fresh = await send("tune", [...pending].map(([id, value]) => ({ id, value })));
         pending.clear();
@@ -77,33 +77,33 @@ function render(show, alive, state) {
     refresh(false);
   }));
   if (hints.length) {
-    head.append(button(`Zaznacz sugerowane (${hints.length})`, () => {
+    head.append(button(`Tick suggested (${hints.length})`, () => {
       for (const { id, suggested } of hints) pending.set(id, suggested);
       render(show, alive, state);
     }));
   }
   const parts = [head];
-  for (const [title, members] of groups) parts.push(group(title, title === "Usługi" ? "Programy, które Windows uruchamia w tle bez okna. Są tu tylko takie, które można bezpiecznie wyłączyć." : "", ...members.map((item) => row(item, stage))));
-  if (!visible.length) parts.push(make("p", filter === "hints" ? "Wszystkie sugerowane ustawienia są już włączone." : "Nic tu nie ma.", "dim"));
+  for (const [title, members] of groups) parts.push(group(title, title === "Services" ? "Programs that Windows runs in the background without a window. Only those that are safe to turn off are listed." : "", ...members.map((item) => row(item, stage))));
+  if (!visible.length) parts.push(make("p", filter === "hints" ? "All suggested settings are already on." : "Nothing here.", "dim"));
   if (history.length) parts.push(past(history, redraw));
   parts.push(never(), bar);
   const active = new Set(history.filter(({ undone }) => undone.startsWith("0001")).map(({ item }) => item)).size;
-  show(active ? `Zmienione przez Blackboxa: ${plural(active, "ustawienie", "ustawienia", "ustawień")}` : "Ustawienia, które coś zmieniają", ...parts);
+  show(active ? `Changed by Blackbox: ${plural(active, "setting", "settings")}` : "Settings that make a difference", ...parts);
   refresh(false);
 }
 
 function row(item, stage) {
   const { id, title, note, cost, effect, options, current, suggested, needs } = item;
   const chosen = pending.get(id) ?? current;
-  const label = (value) => options.find((option) => option.value === value)?.label ?? "inna wartość";
+  const label = (value) => options.find((option) => option.value === value)?.label ?? "other value";
   const text = [note, cost].filter(Boolean).join(" ");
   const line = options.length === 2 && options[0].value === "on" && !current.startsWith("raw:")
     ? toggle(title, text, chosen === "on", async (on) => stage(item, on ? "on" : "off"))
     : choice(title, text, `tune-${id}`, options.map(({ value, label: name }) => [value, name]), chosen, (value) => stage(item, value));
   line.classList.toggle("tall", options.length > 2);
   const facts = [
-    EFFECTS[effect], suggested && suggested !== current && `Sugerowane: ${label(suggested).toLowerCase()}`,
-    current.startsWith("raw:") && "Teraz ustawione inaczej, przez inny program", needs === "restart" && "Wymaga restartu",
+    EFFECTS[effect], suggested && suggested !== current && `Suggested: ${label(suggested).toLowerCase()}`,
+    current.startsWith("raw:") && "Set differently now, by another program", needs === "restart" && "Needs a restart",
   ].filter(Boolean);
   const tags = make("em", "", "tags");
   tags.append(...facts.map((fact, i) => make("span", fact, i === 0 && effect === "real" ? "strong" : "")));
@@ -113,23 +113,23 @@ function row(item, stage) {
 
 function past(history, redraw) {
   const active = history.filter(({ undone }) => undone.startsWith("0001"));
-  const box = group("Historia zmian", "Blackbox pamięta wartość sprzed każdej zmiany i potrafi do niej wrócić.");
+  const box = group("Change history", "Blackbox remembers the value from before every change and can bring it back.");
   const undo = async (ids) => redraw(await send("tune/undo", ids));
-  if (active.length > 1) box.append(button("Cofnij wszystko", () => undo(active.map(({ id }) => id))));
+  if (active.length > 1) box.append(button("Undo all", () => undo(active.map(({ id }) => id))));
   for (const { id, title, at, labels, undone } of history) {
     const line = make("div", "", "toggle");
     const text = make("span");
     const back = !undone.startsWith("0001");
-    text.append(make("b", title), make("small", `${when(Date.parse(at))}, z „${labels[0]}” na „${labels[1]}”${back ? `. Cofnięte: ${when(Date.parse(undone)).toLowerCase()}` : ""}`));
+    text.append(make("b", title), make("small", `${when(Date.parse(at))}, from “${labels[0]}” to “${labels[1]}”${back ? `. Undone: ${when(Date.parse(undone), true)}` : ""}`));
     const tools = make("span", "", "buttons");
     if (!back) {
-      tools.append(button("Przed i po", async (node) => {
+      tools.append(button("Before and after", async (node) => {
         const answer = compare(await ask("effect", { at: Date.parse(at) }));
         text.querySelector(".effect")?.remove();
         text.append(answer);
         enter(answer, { y: -6 });
         node.hidden = true;
-      }), button("Cofnij", () => undo([id])));
+      }), button("Undo", () => undo([id])));
     }
     line.append(text, tools);
     box.append(line);
@@ -142,27 +142,27 @@ const freezes = (value) => value.toLocaleString(LOCALE, { maximumFractionDigits:
 function compare({ before, after, ready }) {
   const box = make("div", "", "effect");
   if (!ready) {
-    box.append(make("p", "Za mało nagrań. Potrzebne jest około pół godziny pracy przed zmianą i drugie tyle po niej."));
+    box.append(make("p", "Not enough recordings. It takes about half an hour of use before the change and as much after it."));
     return box;
   }
   const table = make("table");
   const head = make("tr");
-  head.append(...["Średnio", "Przed", "Po"].map((name) => make("th", name)));
+  head.append(...["Average", "Before", "After"].map((name) => make("th", name)));
   table.append(head, ...[
     ["RAM", share(before.mem), share(after.mem)], ["CPU", share(before.cpu), share(after.cpu)],
-    ["Dysk", share(before.disk), share(after.disk)], ["Freeze na 10 godzin", freezes(before.freezes), freezes(after.freezes)],
+    ["Disk", share(before.disk), share(after.disk)], ["Freezes per 10 hours", freezes(before.freezes), freezes(after.freezes)],
   ].map((cells) => {
     const line = make("tr");
     line.append(...cells.map((cell) => make("td", cell)));
     return line;
   }));
-  box.append(table, make("p", "Do 3 dni przed zmianą i do 3 dni po niej. Różnica może też wynikać z tego, że komputer robił wtedy co innego.", "dim"));
+  box.append(table, make("p", "Up to 3 days before the change and up to 3 days after it. The difference may also come from the computer doing something else then.", "dim"));
   return box;
 }
 
 function never() {
   const box = make("details");
-  box.append(make("summary", "Czego tu nie ma i dlaczego"));
+  box.append(make("summary", "What isn't here and why"));
   for (const [title, why] of NEVER) {
     const line = make("p");
     line.append(make("b", title), make("span", ` ${why}`));

@@ -22,6 +22,6 @@ func TestMangoHudLog(t *testing.T) {
 		t.Error("obcy plik udaje log")
 	}
 	if outputFolder("fps\noutput_folder=/home/ja/logi\n") != "/home/ja/logi" {
-		t.Error("folder z ustawień")
+		t.Error("folder z settings")
 	}
 }

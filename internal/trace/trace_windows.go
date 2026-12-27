@@ -95,7 +95,7 @@ func owner(areas []area, address uint64) string {
 		at--
 	}
 	if at < 0 || address-areas[at].base > largestDriver {
-		return "nieznany sterownik"
+		return "unknown driver"
 	}
 	return areas[at].name
 }
@@ -148,7 +148,7 @@ func (d *decoder) add(provider syscall.GUID, op uint8, stamp int64, data []byte)
 		number := binary.LittleEndian.Uint32(data)
 		name := d.disks[number]
 		if name == "" {
-			name = fmt.Sprintf("dysk %d", number)
+			name = fmt.Sprintf("disk %d", number)
 		}
 		d.collector.disk(name, program, d.clock.Moment(stamp), took)
 	}
@@ -176,7 +176,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 	report := c.report(time.Now())
 	report.Lost = lost
 	if len(report.Drivers) == 0 && len(report.Disks) == 0 {
-		report.Problem = "Windows nie oddał żadnych zdarzeń, więc widać tylko same zacięcia."
+		report.Problem = "Windows delivered no events, so only the hitches themselves are visible."
 	}
 	return report, nil
 }

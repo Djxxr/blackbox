@@ -13,8 +13,8 @@ import (
 
 func TestGuardRestoresAfterSilence(t *testing.T) {
 	for name, act := range map[string]func(*io.PipeWriter){
-		"cisza":  func(*io.PipeWriter) {},
-		"koniec": func(w *io.PipeWriter) { w.Close() },
+		"silence": func(*io.PipeWriter) {},
+		"koniec":  func(w *io.PipeWriter) { w.Close() },
 	} {
 		input, writer := io.Pipe()
 		var killed atomic.Bool
@@ -108,6 +108,6 @@ func TestGuardIsAnotherProcess(t *testing.T) {
 		t.Error("nie oddał po ciszy")
 	}
 	if guard.Beat() == nil {
-		t.Error("usługa nie zauważyła, że strażnika już nie ma")
+		t.Error("service nie zauważyła, że strażnika już nie ma")
 	}
 }

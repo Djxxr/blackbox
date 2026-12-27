@@ -38,7 +38,7 @@ type Board interface {
 }
 
 // ErrFixed znaczy, że tym jednym wentylatorem nie da się sterować.
-var ErrFixed = errors.New("sterownik nie pozwala nim sterować, więc rządzi nim dalej sam")
+var ErrFixed = errors.New("the driver doesn't allow it to be controlled, so the card keeps controlling it")
 
 type Phase string
 
@@ -234,7 +234,7 @@ func (c *Controller) Configure(config Config) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if c.job != nil {
-		return errors.New("najpierw skończ albo przerwij kalibrację")
+		return errors.New("finish or cancel the calibration first")
 	}
 	before := c.config
 	c.config = c.complete(config)
@@ -269,14 +269,14 @@ func (c *Controller) take() error {
 	}
 	now, err := c.board.Read()
 	if err != nil {
-		return fmt.Errorf("płyta nie odpowiada: %w", err)
+		return fmt.Errorf("the board isn't responding: %w", err)
 	}
 	if len(now.Temperatures) == 0 {
-		return errors.New("nie ma żadnego czujnika temperatury, więc nie ma na czym oprzeć krzywej")
+		return errors.New("there is no temperature sensor, so there is nothing to base a curve on")
 	}
 	guard, err := c.Guard(c.board.Memory())
 	if err != nil {
-		return fmt.Errorf("strażnik nie wystartował: %w", err)
+		return fmt.Errorf("the watchdog didn't start: %w", err)
 	}
 	c.guard, c.phase = guard, Driving
 	c.failed = 0
@@ -303,15 +303,15 @@ func (c *Controller) release(phase Phase, problem string) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	if err != nil { // strażnik ma własne połączenie, więc jego cisza jest teraz ostatnią deską ratunku
-		c.log("Oddanie sterowania nie wyszło, próbuje strażnik: " + err.Error())
+		c.log("Handing back control failed, the watchdog is trying: " + err.Error())
 		c.guard = nil
-		c.phase, c.problem = Halted, "Sterownik nie przyjął oddania sterowania. Uruchom komputer ponownie."
+		c.phase, c.problem = Halted, "The driver didn't accept handing back control. Restart the computer."
 		return
 	}
 	c.guard.Close()
 	c.guard = nil
 	if problem != "" {
-		c.log("Sterowanie wróciło do BIOS-u: " + problem)
+		c.log("Control went back to the BIOS: " + problem)
 	}
 }
 
@@ -364,14 +364,14 @@ func (c *Controller) Work(at time.Time) {
 	defer c.mutex.Unlock()
 	defer func() {
 		if failure := recover(); failure != nil {
-			c.release(Halted, fmt.Sprint("błąd programu: ", failure))
+			c.release(Halted, fmt.Sprint("program error: ", failure))
 		}
 	}()
 	now, err := c.board.Read()
 	if err != nil {
 		c.failed++
 		if c.failed >= readFailures && c.guard != nil {
-			c.release(Halted, "płyta przestała odpowiadać: "+err.Error())
+			c.release(Halted, "the board stopped responding: "+err.Error())
 		} else if c.guard != nil { // nie wiadomo, jak jest gorąco
 			for _, fan := range c.config.Fans {
 				if fan.On {
@@ -396,7 +396,7 @@ func (c *Controller) Work(at time.Time) {
 	alarm := c.hottest() >= HotFull
 	if c.job != nil && c.hottest() >= HotFrom { // pomiar może poczekać, chłodzenie nie
 		c.job, c.phase = nil, Driving
-		c.problem = "Kalibracja przerwana, bo zrobiło się za gorąco."
+		c.problem = "Calibration stopped because it got too hot."
 	}
 	for _, fan := range c.config.Fans {
 		if !fan.On && (c.job == nil || c.job.Fan != fan.ID) {
@@ -414,8 +414,8 @@ func (c *Controller) Work(at time.Time) {
 		}
 		speed := c.engines[fan.ID].Next(fan, c.profile(), now.Temperatures, at)
 		if _, known := mix(fan, now.Temperatures); !known {
-			c.troubles[fan.ID] = "czujnik nie odpowiada, więc pełna prędkość"
-		} else if c.troubles[fan.ID] == "czujnik nie odpowiada, więc pełna prędkość" {
+			c.troubles[fan.ID] = "the sensor isn't responding, so full speed"
+		} else if c.troubles[fan.ID] == "the sensor isn't responding, so full speed" {
 			delete(c.troubles, fan.ID)
 		}
 		if c.job != nil && c.job.Fan == fan.ID {
@@ -432,7 +432,7 @@ func (c *Controller) Work(at time.Time) {
 		}
 	}
 	if err := c.guard.Beat(); err != nil {
-		c.release(Halted, "strażnik przestał działać, a bez niego Blackbox nie steruje")
+		c.release(Halted, "the watchdog stopped working, and Blackbox doesn't control fans without it")
 	}
 }
 
@@ -452,7 +452,7 @@ func (c *Controller) put(fan Fan, speed float64, now Now) bool {
 			c.fights[fan.ID] = 0
 		}
 		if c.fights[fan.ID] >= fightLimit {
-			c.release(Halted, fmt.Sprintf("%s: prędkość zmienia też coś innego, np. FanControl, SIV albo BIOS. Zostaw jeden program do wentylatorów", fan.Name))
+			c.release(Halted, fmt.Sprintf("%s: something else also changes the speed, such as FanControl, SIV or the BIOS. Keep only one fan program", fan.Name))
 			return false
 		}
 	}
@@ -475,7 +475,7 @@ func (c *Controller) put(fan Fan, speed float64, now Now) bool {
 	return true
 }
 
-const stuck = "nie kręci się mimo zasilania. Sprawdź kabel i łopatki"
+const stuck = "it isn't spinning although it has power. Check the cable and blades"
 
 // stalled wykrywa wentylator, który stoi, choć nie powinien.
 func (c *Controller) stalled(fan Fan, speed float64, now Now, at time.Time) bool {
@@ -515,16 +515,16 @@ func (c *Controller) begin(id string, phase Phase) error {
 	at := slices.IndexFunc(c.config.Fans, func(fan Fan) bool { return fan.ID == id })
 	switch {
 	case at < 0:
-		return errors.New("nieznany wentylator")
+		return errors.New("unknown fan")
 	case c.guard == nil:
-		return errors.New("najpierw włącz sterowanie")
+		return errors.New("turn on fan control first")
 	case c.job != nil:
-		return errors.New("poprzednia czynność jeszcze trwa")
+		return errors.New("the previous action is still running")
 	case c.hottest() >= tooHot:
-		return errors.New("teraz jest na to za gorąco. Spróbuj, gdy komputer odpocznie")
+		return errors.New("it's too hot for this right now. Try again when the computer has cooled down")
 	}
 	if _, turns := c.now.RPM[id]; phase == Calibrating && !turns {
-		return errors.New("ten wentylator nie podaje obrotów, więc nie ma czego mierzyć")
+		return errors.New("this fan doesn't report its speed, so there is nothing to measure")
 	}
 	c.phase, c.problem = phase, ""
 	c.job = &job{Job: Job{Fan: id, Phase: phase, Steps: []Step{}}, base: c.now.Duty[id]}
@@ -598,7 +598,7 @@ func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) flo
 	}
 	if job.Duty >= 80 {
 		c.job, c.phase = nil, Driving
-		c.problem = fan.Name + ": po zatrzymaniu nie ruszył aż do 80%, więc kalibracja się nie liczy."
+		c.problem = fan.Name + ": after stopping it didn't start again even at 80%, so the calibration doesn't count."
 		return 100
 	}
 	job.Duty += size / 2
@@ -622,7 +622,7 @@ func (c *Controller) measured(fan Fan, job *job, start int, at time.Time) float6
 	}
 	c.job, c.phase = nil, Driving
 	if len(result.Steps) < 2 {
-		c.problem = fan.Name + ": za mało pomiarów, żeby coś z nich wynikało."
+		c.problem = fan.Name + ": too few measurements to conclude anything."
 		return 100
 	}
 	if result.Start > 0 {
@@ -634,7 +634,7 @@ func (c *Controller) measured(fan Fan, job *job, start int, at time.Time) float6
 		}
 	}
 	if err := c.keep(); err != nil {
-		c.log("Wynik kalibracji: " + err.Error())
+		c.log("Calibration result: " + err.Error())
 	}
 	return max(fan.Least(), float64(result.Start))
 }

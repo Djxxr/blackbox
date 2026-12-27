@@ -35,7 +35,7 @@ const (
 // Put przenosi plik albo folder do kosza. Gdy potrzebny jest administrator, Windows sam zapyta.
 func Put(path string) error {
 	if !filepath.IsAbs(path) {
-		return errors.New("potrzebna jest pełna ścieżka")
+		return errors.New("a full path is needed")
 	}
 	if _, err := os.Lstat(path); err != nil {
 		return err
@@ -48,13 +48,13 @@ func Put(path string) error {
 	request := operation{what: remove, from: &wide[0], flags: allowUndo | noConfirm | silent | noErrorUI | warnOnDelete}
 	code, _, _ := fileOperation.Call(uintptr(unsafe.Pointer(&request)))
 	if code != 0 {
-		return fmt.Errorf("%s: kosz odmówił, kod %#x", filepath.Base(path), code)
+		return fmt.Errorf("%s: the bin refused, code %#x", filepath.Base(path), code)
 	}
 	if request.aborted != 0 {
-		return errors.New("przerwane")
+		return errors.New("interrupted")
 	}
 	if _, err := os.Lstat(path); err == nil {
-		return fmt.Errorf("%s: część plików jest w użyciu albo wymaga administratora", filepath.Base(path))
+		return fmt.Errorf("%s: some of the files are in use or need an administrator", filepath.Base(path))
 	}
 	return nil
 }

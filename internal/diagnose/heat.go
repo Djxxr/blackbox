@@ -28,12 +28,12 @@ func heat(found []sensors.Hot) []Issue {
 
 func explainHeat(found []sensors.Hot) Issue {
 	last := found[len(found)-1]
-	name := map[sensors.Part]string{sensors.CPU: "CPU", sensors.GPU: "GPU", sensors.Disk: "Dysk"}[last.Part]
+	name := map[sensors.Part]string{sensors.CPU: "CPU", sensors.GPU: "GPU", sensors.Disk: "Disk"}[last.Part]
 	issue := Issue{
 		ID: "heat:" + string(last.Part), Area: Hardware, Part: Part(last.Part), Weight: Notable, Count: len(found), Until: last.To,
-		Title:   name + " na granicy temperatury",
-		Meaning: "Przy takiej temperaturze sprzęt zwykle sam zwalnia, żeby się nie uszkodzić. Komputer działa dalej, ale wolniej i głośniej.",
-		Unknown: "Czujnik mówi, jak było gorąco, a nie dlaczego.",
+		Title:   name + " at its temperature limit",
+		Meaning: "At this temperature hardware usually slows itself down to avoid damage. The computer keeps working, but slower and louder.",
+		Unknown: "The sensor says how hot it was, not why.",
 	}
 	peak, longest, throttled := 0.0, int64(0), false
 	for _, hot := range found {
@@ -42,35 +42,35 @@ func explainHeat(found []sensors.Hot) Issue {
 	}
 	slices.Reverse(issue.Times)
 	issue.Times = issue.Times[:min(len(issue.Times), mostTimes)]
-	issue.Facts = append(issue.Facts, fmt.Sprintf("Blackbox zmierzył to %s, ostatnio %s. Najdłużej trwało %s.", times(len(found)), moment(time.UnixMilli(last.From)), length(longest)))
+	issue.Facts = append(issue.Facts, fmt.Sprintf("Blackbox measured this %s, most recently %s. The longest lasted %s.", times(len(found)), moment(time.UnixMilli(last.From)), length(longest)))
 	if peak > 0 {
-		issue.Facts = append(issue.Facts, fmt.Sprintf("Najwyższa temperatura to %s°C (%s).", decimal(peak), last.Device))
+		issue.Facts = append(issue.Facts, fmt.Sprintf("The highest temperature was %s°C (%s).", decimal(peak), last.Device))
 	}
 	if throttled {
-		issue.Facts = append(issue.Facts, name+" zgłosił sam, że zwalnia przez temperaturę.")
+		issue.Facts = append(issue.Facts, name+" itself reported slowing down because of temperature.")
 	}
 	issue.Causes = []Cause{
-		{"Kurz albo słaby przepływ powietrza", Possible, "To najczęstszy powód, gdy wcześniej było chłodniej."},
-		{"Zwykła praca pod dużym obciążeniem", Possible, "Część sprzętu tak zaprojektowano, np. Ryzeny 7000 i nowsze oraz małe laptopy."},
+		{"Dust or poor airflow", Possible, "The most common reason if it used to run cooler."},
+		{"Normal work under heavy load", Possible, "Some hardware is designed this way, e.g. Ryzen 7000 and newer, and small laptops."},
 	}
 	issue.Steps = []string{
-		"Sprawdź, czy wentylatory się kręcą i czy w środku nie ma kurzu.",
-		"Porównaj temperaturę w System, Sensors z dniem, gdy było dobrze.",
+		"Check that the fans spin and that there is no dust inside.",
+		"Compare the temperature in System, Sensors with a day when it was fine.",
 	}
 	switch last.Part {
 	case sensors.CPU:
-		issue.Causes = append(issue.Causes, Cause{"Wyschnięta pasta albo źle dociśnięte chłodzenie", Weak, "Warto sprawdzić, gdy czyszczenie nie pomogło."})
-		issue.Steps = append(issue.Steps, "Jeśli to nie pomoże, wymień pastę termoprzewodzącą.")
+		issue.Causes = append(issue.Causes, Cause{"Dried-out paste or a badly seated cooler", Weak, "Worth checking if cleaning didn't help."})
+		issue.Steps = append(issue.Steps, "If that doesn't help, replace the thermal paste.")
 	case sensors.Disk:
-		issue.Causes[1] = Cause{"Długi, ciągły zapis", Possible, "SSD NVMe mocno grzeją się przy kopiowaniu dużych plików."}
-		issue.Steps = append(issue.Steps, "Jeśli dysk M.2 nie ma radiatora, dołóż go.")
+		issue.Causes[1] = Cause{"A long continuous write", Possible, "NVMe SSDs get very hot when copying large files."}
+		issue.Steps = append(issue.Steps, "If the M.2 drive has no heatsink, add one.")
 	}
 	for _, hot := range slices.Backward(found) {
 		if len(issue.Records) == mostRecord {
 			break
 		}
-		issue.Records = append(issue.Records, Record{time.UnixMilli(hot.From), "czujnik", []events.Field{
-			{Name: "Urządzenie", Value: hot.Device}, {Name: "Najwięcej", Value: decimal(hot.Peak) + "°C"}, {Name: "Czas trwania", Value: length(hot.To - hot.From)},
+		issue.Records = append(issue.Records, Record{time.UnixMilli(hot.From), "sensor", []events.Field{
+			{Name: "Device", Value: hot.Device}, {Name: "Highest", Value: decimal(hot.Peak) + "°C"}, {Name: "Duration", Value: length(hot.To - hot.From)},
 		}})
 	}
 	return issue.complete()

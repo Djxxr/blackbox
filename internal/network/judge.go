@@ -248,62 +248,62 @@ func (s State) Verdict(context Context) Verdict {
 	wifi := s.Link == "wifi"
 	switch s.Culprit {
 	case Fine:
-		verdict.Title, verdict.Text = "Internet działa dobrze", "Router, internet i DNS odpowiadają normalnie. Jeśli coś teraz laguje, to raczej nie przez łącze."
+		verdict.Title, verdict.Text = "The internet works well", "The router, the internet and DNS respond normally. If something is lagging now, it's probably not the connection."
 		if s.Router.Asked == s.Router.Lost { // milczący router nie może „odpowiadać normalnie”
-			verdict.Text = "Internet i DNS odpowiadają normalnie. Jeśli coś teraz laguje, to raczej nie przez łącze."
+			verdict.Text = "The internet and DNS respond normally. If something is lagging now, it's probably not the connection."
 		}
 		if context.Struggles {
-			verdict.Title = "Net jest dobry, za to komputer nie nadąża"
-			cause(diagnose.Strong, "Zajęty komputer", "W ostatnich 2 minutach nie nadążał z pracą, a połączenie było w porządku.")
-			step("Zobacz w Optimize, Slowdown, co go zajmuje.")
+			verdict.Title = "The network is fine, but the computer can't keep up"
+			cause(diagnose.Strong, "A busy computer", "It couldn't keep up with its work in the last 2 minutes, and the connection was fine.")
+			step("See in Optimize, Slowdown what is keeping it busy.")
 		} else {
-			cause(diagnose.Possible, "Serwer gry albo strony", "Stąd nie widać, co dzieje się po drugiej stronie. Sprawdź, czy inne gry i strony działają.")
+			cause(diagnose.Possible, "The game or website server", "What happens on the other side can't be seen from here. Check whether other games and websites work.")
 		}
-		verdict.Unknown = "Blackbox sprawdza drogę do dwóch dużych sieci. Droga do konkretnego serwera gry może być gorsza."
+		verdict.Unknown = "Blackbox checks the route to two large networks. The route to a particular game server may be worse."
 	case Computer:
-		verdict.Title, verdict.Text = "To raczej komputer", "Pomiary sieci spóźniały się, zanim w ogóle wyszły z komputera, więc o łączu nic teraz nie mówią."
-		cause(diagnose.Strong, "Zajęty komputer", "Nie zdążył na czas uruchomić samego pomiaru.")
-		step("Zobacz w Optimize, Slowdown, co go zajmuje.")
+		verdict.Title, verdict.Text = "It's probably the computer", "The network measurements were late before they even left the computer, so they say nothing about the connection right now."
+		cause(diagnose.Strong, "A busy computer", "It didn't manage to start the measurement itself on time.")
+		step("See in Optimize, Slowdown what is keeping it busy.")
 	case Unplug:
-		verdict.Title, verdict.Text = "Komputer nie jest połączony z siecią", "System nie ma żadnej drogi do internetu."
-		step("Sprawdź kabel albo Wi-Fi i to, czy nie jest włączony tryb samolotowy.", "Zrestartuj router, jeśli inne urządzenia też nie mają sieci.")
+		verdict.Title, verdict.Text = "The computer isn't connected to a network", "The system has no route to the internet."
+		step("Check the cable or Wi-Fi, and whether airplane mode is on.", "Restart the router if other devices have no network either.")
 	case Home:
-		verdict.Title, verdict.Text = "Problem jest w domu, a nie u operatora", "Psuje się już odcinek między komputerem a routerem."
+		verdict.Title, verdict.Text = "The problem is at home, not at the provider", "Already the stretch between the computer and the router is failing."
 		if wifi {
-			cause(diagnose.Strong, "Słabe albo zakłócone Wi-Fi", "Komputer łączy się przez Wi-Fi i nie dostaje na czas odpowiedzi od routera.")
-			step("Podłącz się na chwilę kablem. Jeśli pomoże, winne jest Wi-Fi.", "Podejdź bliżej routera albo przełącz się na sieć 5 GHz.")
+			cause(diagnose.Strong, "Weak or disturbed Wi-Fi", "The computer connects over Wi-Fi and doesn't get replies from the router in time.")
+			step("Connect with a cable for a moment. If that helps, Wi-Fi is to blame.", "Move closer to the router or switch to a 5 GHz network.")
 		} else {
-			cause(diagnose.Possible, "Kabel albo port", "Komputer jest połączony kablem, a router odpowiada z opóźnieniem albo wcale.")
-			step("Wymień kabel i spróbuj innego portu w routerze.")
+			cause(diagnose.Possible, "Cable or port", "The computer is connected with a cable, and the router responds late or not at all.")
+			step("Replace the cable and try another port on the router.")
 		}
-		cause(diagnose.Possible, "Przeciążony router", "Router odpowiada wolno także wtedy, gdy ktoś inny w domu mocno używa sieci.")
-		step("Zrestartuj router.")
-		verdict.Unknown = "Bez sprawdzenia na drugim urządzeniu nie wiadomo, czy winny jest router, czy karta sieciowa tego komputera."
+		cause(diagnose.Possible, "An overloaded router", "The router also responds slowly when someone else at home uses the network heavily.")
+		step("Restart the router.")
+		verdict.Unknown = "Without checking a second device it isn't known whether the router or this computer's network adapter is to blame."
 	case Internet:
-		verdict.Title, verdict.Text = "Problem jest za routerem", "Router odpowiada normalnie, a internet za nim nie."
-		cause(diagnose.Strong, "Operator albo jego łącze", "Sieć domowa działa, a dwa niezależne adresy w internecie odpowiadają wolno albo wcale.")
-		step("Sprawdź internet na telefonie w tej samej sieci.", "Zrestartuj modem albo router. Jeśli wraca, wyślij operatorowi listę przerw z tej strony.")
-		verdict.Unknown = "Modem i router w jednym pudełku potrafią odpowiadać dobrze, nawet gdy zepsuła się ich część od strony operatora."
+		verdict.Title, verdict.Text = "The problem is beyond the router", "The router responds normally, but the internet behind it doesn't."
+		cause(diagnose.Strong, "The provider or its line", "The home network works, while two independent internet addresses respond slowly or not at all.")
+		step("Check the internet on a phone on the same network.", "Restart the modem or router. If it comes back, send the provider the list of outages from this page.")
+		verdict.Unknown = "A combined modem and router can respond well even when its provider side has failed."
 	case DNS:
-		verdict.Title, verdict.Text = "Internet działa, ale DNS nie", "Połączenie jest dobre, za to zamiana nazw stron na adresy trwa za długo albo zawodzi. Strony wtedy się nie otwierają, a trwające gry i rozmowy działają."
-		cause(diagnose.Strong, "Serwer DNS operatora albo router", "Pytania o adres nie dostają odpowiedzi, choć pingi przechodzą.")
-		step("Ustaw w routerze albo w systemie inny DNS, np. 1.1.1.1 albo 9.9.9.9.", "Wyczyść pamięć DNS w Optimize, Maintenance.")
+		verdict.Title, verdict.Text = "The internet works, but DNS doesn't", "The connection is good, but turning website names into addresses takes too long or fails. Websites don't open then, while ongoing games and calls work."
+		cause(diagnose.Strong, "The provider's DNS server or the router", "Address requests get no answer although pings go through.")
+		step("Set another DNS in the router or the system, e.g. 1.1.1.1 or 9.9.9.9.", "Clear the DNS cache in Optimize, Maintenance.")
 	case Unclear:
-		verdict.Title, verdict.Text = "Internet nie odpowiada", "Ten router nie odpowiada na pingi, więc nie da się powiedzieć, czy problem jest w domu, czy za nim."
+		verdict.Title, verdict.Text = "The internet isn't responding", "This router doesn't answer pings, so it can't be said whether the problem is at home or beyond it."
 		if s.Link == "tunnel" {
-			verdict.Text = "Ruch idzie przez VPN albo wirtualną kartę, więc router domowy jest stąd niewidoczny."
-			cause(diagnose.Possible, "VPN", "Cały ruch przechodzi przez niego.")
-			step("Wyłącz na chwilę VPN i zobacz, czy coś się zmieni.")
+			verdict.Text = "Traffic goes through a VPN or a virtual adapter, so the home router can't be seen from here."
+			cause(diagnose.Possible, "VPN", "All traffic goes through it.")
+			step("Turn off the VPN for a moment and see whether anything changes.")
 		}
-		step("Sprawdź internet na telefonie w tej samej sieci Wi-Fi.")
+		step("Check the internet on a phone on the same Wi-Fi network.")
 	}
 	if context.Busy && s.Culprit != Fine && s.Culprit != Unplug {
-		cause(diagnose.Strong, "Ten komputer zajmuje całe łącze", fmt.Sprintf("Przesyła teraz około %d MB/s, prawie tyle, co najwięcej w ostatniej dobie. Pełne łącze podnosi ping.", max(1, context.Own/1024)))
-		step("Wstrzymaj pobieranie, np. w Steamie albo Windows Update.")
+		cause(diagnose.Strong, "This computer is using up the whole connection", fmt.Sprintf("It's transferring about %d MB/s now, close to the most in the last day. A full connection raises the ping.", max(1, context.Own/1024)))
+		step("Pause downloads, e.g. in Steam or Windows Update.")
 	}
 	if context.Ports >= 50 {
-		cause(diagnose.Strong, "Program otwiera za dużo połączeń", fmt.Sprintf("Zajęte jest %d%% portów wychodzących, najwięcej przez %s. Gdy się skończą, nowe połączenia nie działają.", context.Ports, context.Hog))
-		step("Zamknij ten program albo go zaktualizuj.")
+		cause(diagnose.Strong, "A program opens too many connections", fmt.Sprintf("%d%% of outgoing ports are in use, most of them by %s. When they run out, new connections don't work.", context.Ports, context.Hog))
+		step("Close that program or update it.")
 	}
 	rank := []diagnose.Strength{diagnose.Strong, diagnose.Possible, diagnose.Weak}
 	slices.SortStableFunc(verdict.Causes, func(a, b diagnose.Cause) int {

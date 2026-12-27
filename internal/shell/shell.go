@@ -11,7 +11,7 @@ import (
 const windowSize = "--window-size=1320,880"
 
 // ErrDeclined znaczy, że człowiek nie zgodził się na większe uprawnienia. To nie awaria.
-var ErrDeclined = errors.New("bez zgody na uprawnienia administratora")
+var ErrDeclined = errors.New("administrator access wasn't approved")
 
 // Tray to czynności z menu ikony.
 type Tray struct {
@@ -34,7 +34,7 @@ func OpenWindow(address, directory string) error {
 		}
 	}
 	if err := openAnywhere(address); err != nil {
-		return fmt.Errorf("nie udało się otworzyć okna: %w", err)
+		return fmt.Errorf("the window couldn't be opened: %w", err)
 	}
 	return nil
 }

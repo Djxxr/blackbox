@@ -1,11 +1,11 @@
 // Fresh install: zapis komputera do jednego pliku przed formatem i postawienie go z powrotem.
 
 import { bar, pickRow } from "./apps.js";
-import { ask, button, bytes, confirm, count, element, group, make, plural, send, toggle, when } from "./words.js";
+import { asIs, ask, button, bytes, confirm, count, element, group, make, plural, send, toggle, when } from "./words.js";
 
 const POLL_MS = 700;
-const KINDS = [["app", "Programy"], ["tuning", "Ustawienia systemu"], ["folder", "Foldery z konfiguracją"], ["startup", "Startup"], ["own", "Blackbox"]];
-const NOW = { waiting: "czeka", working: "trwa", done: "gotowe", failed: "nie udało się", skipped: "pominięte" };
+const KINDS = [["app", "Programs"], ["tuning", "System settings"], ["folder", "Configuration folders"], ["startup", "Startup"], ["own", "Blackbox"]];
+const NOW = { waiting: "waiting", working: "running", done: "done", failed: "failed", skipped: "skipped" };
 
 let polling = 0;
 const wanted = { apps: true, tuning: true, startup: true, own: true };
@@ -27,7 +27,7 @@ export async function fresh(show, alive) {
 
 function start(show, { sets, folders: suggested, targets, found, save }, again) {
   folders ??= new Map(suggested.map((path) => [path, true]));
-  show("Komputer w jednym pliku", ...[
+  show("Your computer in one file", ...[
     found.length || !save.path ? restore(found, again) : null,
     saving(targets, save, again),
     sets.length ? starter(sets, again) : null, rest(),
@@ -40,62 +40,62 @@ function restore(found, again) {
     const row = make("div", "", "finding");
     const text = make("div");
     text.append(make("b", when(Date.parse(made))), make("p", `${path}, ${bytes(size)}`));
-    row.append(text, button("Pokaż plan", () => load(path), "main"));
+    row.append(text, button("Show plan", () => load(path), "main"));
     return row;
   });
   const input = make("input");
   Object.assign(input, { type: "file", accept: ".blackbox", hidden: true });
-  const choose = button("Wybierz plik", () => input.click());
+  const choose = button("Choose file", () => input.click());
   input.addEventListener("change", async () => {
     if (!input.files[0]) return;
-    choose.textContent = "Wczytuję";
+    choose.textContent = "Loading";
     const response = await fetch("/api/fresh/upload", { method: "POST", body: input.files[0] });
     if (response.ok) again(); else choose.textContent = (await response.text()).trim();
   });
-  return group("Po formacie", rows.length ? "Najpierw zobaczysz plan. Nic nie rusza bez kliknięcia." : "Podłącz dysk z plikiem .blackbox albo wskaż go ręcznie. Najpierw zobaczysz plan, nic nie rusza bez kliknięcia.", ...rows, choose, input);
+  return group("After a format", rows.length ? "You will see the plan first. Nothing starts without a click." : "Connect the drive with the .blackbox file or point to it yourself. You will see the plan first, nothing starts without a click.", ...rows, choose, input);
 }
 
 function saving(targets, save, again) {
   let target = targets[0]?.path;
-  const box = group("Przed formatem", "Zapisuje listę programów i ustawienia do jednego pliku. Haseł, kluczy, sesji ani profili przeglądarek w nim nie ma.");
+  const box = group("Before a format", "Saves your list of programs and settings to one file. It holds no passwords, keys, sessions or browser profiles.");
   if (save.running) {
-    box.append(make("p", `Zapisuję: ${save.now}`, "working"));
+    box.append(make("p", `Saving: ${save.now}`, "working"));
     return box;
   }
   if (save.failure) box.append(make("p", save.failure, "alarm"));
   if (save.path) box.append(saved(save));
   const part = (id, title, note) => toggle(title, note, wanted[id], async (on) => { wanted[id] = on; });
   box.append(
-    part("apps", "Programy", "Lista, z której instalują się od nowa. Same programy ani ich dane się nie kopiują."),
-    part("tuning", "Ustawienia z Tuning", "Plan zasilania, Game Mode, usługi i reszta."),
-    part("startup", "Startup", "Co ma nie startować z systemem."),
-    part("own", "Blackbox", "Ustawienia okna, nagrywania i Game boost."),
+    part("apps", "Programs", "The list they are installed from again. The programs themselves and their data aren't copied."),
+    part("tuning", "Settings from Tuning", "Power plan, Game Mode, services and the rest."),
+    part("startup", "Startup", "What should not start with the system."),
+    part("own", "Blackbox", "Window, recording and Game boost settings."),
   );
   const list = make("div", "", "picks");
-  const draw = () => list.replaceChildren(...[...folders].map(([path, on]) => pickRow(path, "", "", on, (now) => folders.set(path, now))));
+  const draw = () => list.replaceChildren(...[...folders].map(([path, on]) => pickRow(asIs(path), "", "", on, (now) => folders.set(path, now))));
   draw();
   const field = make("input");
-  Object.assign(field, { type: "text", placeholder: "Pełna ścieżka do folderu", ariaLabel: "Folder z ustawieniami", autocomplete: "off", spellcheck: false });
+  Object.assign(field, { type: "text", placeholder: "Full path to the folder", ariaLabel: "Settings folder", autocomplete: "off", spellcheck: false });
   const adder = make("div", "", "adder");
-  adder.append(field, button("Dodaj folder", async () => {
+  adder.append(field, button("Add folder", async () => {
     const path = field.value.trim().replace(/^"|"$/g, "");
     if (!path) return;
     folders.set(path, true);
     field.value = "";
     draw();
   }));
-  box.append(make("h3", "Foldery z ustawieniami"), make("p", "Pliki, które wyglądają na hasła albo klucze, są pomijane i wymienione po zapisie.", "dim"), list, adder, make("h3", "Gdzie zapisać"));
+  box.append(make("h3", "Settings folders"), make("p", "Files that look like passwords or keys are skipped and listed after saving.", "dim"), list, adder, make("h3", "Where to save"));
   for (const { path, name, survives } of targets) {
     const row = make("label", "", "pick");
     const radio = make("input");
     Object.assign(radio, { type: "radio", name: "target", checked: path === target });
     radio.addEventListener("change", () => (target = path));
     const text = make("span");
-    text.append(make("b", name), make("small", survives ? "Przetrwa format dysku systemowego." : "Zniknie przy formacie. Skopiuj potem plik na pendrive albo do chmury."));
+    text.append(make("b", name), make("small", survives ? "Survives a format of the system disk." : "This location is wiped by a format. Copy the file to a USB stick or the cloud afterwards."));
     row.append(radio, text);
     box.append(row);
   }
-  box.append(button("Zapisz profil", async () => {
+  box.append(button("Save profile", async () => {
     const { apps, tuning, startup, own } = wanted;
     await send("fresh/save", { target, apps, tuning, startup, own, folders: [...folders].filter(([, on]) => on).map(([path]) => path) });
     again();
@@ -107,8 +107,8 @@ function saving(targets, save, again) {
 function rest() {
   const row = make("div", "", "toggle");
   const text = make("span");
-  text.append(make("b", "Czego jeszcze brakuje"), make("small", "Sterowniki, aktualizacje, odświeżanie monitora i prędkość RAM-u. Blackbox sprawdzi i powie, co zrobić. Sam niczego tu nie zmienia."));
-  const link = make("a", "Sprawdź", "button");
+  text.append(make("b", "What is still missing"), make("small", "Drivers, updates, monitor refresh rate and RAM speed. Blackbox checks and tells you what to do. It changes nothing here by itself."));
+  const link = make("a", "Check", "button");
   link.href = "#optimize/check";
   row.append(text, link);
   return row;
@@ -116,10 +116,10 @@ function rest() {
 
 function saved({ path, size, apps, files, skipped }) {
   const box = make("div", "", "unknown");
-  box.append(make("b", "Profil zapisany"), make("p", `${path}, ${bytes(size)}`), make("p", `${plural(apps, "program", "programy", "programów")} i ${plural(files, "plik", "pliki", "plików")} z ustawieniami.`));
+  box.append(make("b", "Profile saved"), make("p", `${path}, ${bytes(size)}`), make("p", `${plural(apps, "program", "programs")} and ${plural(files, "file", "files")} of settings.`));
   if (skipped.length) {
     const details = make("details");
-    details.append(make("summary", `Pominięte: ${count(skipped.length)}`));
+    details.append(make("summary", `Skipped: ${count(skipped.length)}`));
     for (const { path: file, why } of skipped.slice(0, 200)) {
       const row = make("p", "", "file");
       row.append(make("span", file), make("span", why));
@@ -132,18 +132,18 @@ function saved({ path, size, apps, files, skipped }) {
 
 function starter(sets, again) {
   const chosen = new Map();
-  const action = button("Zaznacz programy", async () => { await send("fresh/pick", [...chosen.values()]); element("bench").scrollTop = 0; again(); }, "main");
+  const action = button("Tick programs", async () => { await send("fresh/pick", [...chosen.values()]); element("bench").scrollTop = 0; again(); }, "main");
   action.disabled = true;
   const label = () => {
     action.disabled = !chosen.size;
-    action.textContent = chosen.size ? `Pokaż plan: ${plural(chosen.size, "program", "programy", "programów")}` : "Zaznacz programy";
+    action.textContent = chosen.size ? `Show plan: ${plural(chosen.size, "program", "programs")}` : "Tick programs";
   };
   const parts = sets.flatMap(({ title, note, apps }) => {
-    const rows = apps.map(({ app, note: hint }) => pickRow(app.name, hint, app.source, false, (on) => {
+    const rows = apps.map(({ app, note: hint }) => pickRow(asIs(app.name), hint, app.source, false, (on) => {
       if (on) chosen.set(app.id, app); else chosen.delete(app.id);
       label();
     }));
-    const all = button("Zaznacz wszystko", async () => {
+    const all = button("Tick all", async () => {
       const boxes = rows.map((row) => row.querySelector("input"));
       const on = !boxes.every(({ checked }) => checked);
       for (const box of boxes) if (box.checked !== on) box.click();
@@ -154,7 +154,7 @@ function starter(sets, again) {
     heading.append(words, all);
     return [heading, ...rows];
   });
-  return group("Bez pliku: zestawy startowe", "Propozycje, które można dowolnie zmieniać.", ...parts, action);
+  return group("Without a file: starter sets", "Suggestions you can change as you like.", ...parts, action);
 }
 
 /* Plan */
@@ -173,7 +173,7 @@ function plan(show, { state, autostart }, again) {
     fill.style.transform = `scaleX(${(done + failed) / Math.max(1, asked.length)})`;
     gauge.append(fill);
     const box = make("article");
-    box.append(gauge, make("p", `${resumed ? "Wznowione po restarcie. " : ""}Możesz zamknąć okno albo zrestartować komputer, Blackbox dokończy resztę.`, "dim"), button("Zatrzymaj po bieżącym", () => send("fresh/stop", true)));
+    box.append(gauge, make("p", `${resumed ? "Resumed after a restart. " : ""}You can close the window or restart the computer, Blackbox will finish the rest.`, "dim"), button("Stop after the current one", () => send("fresh/stop", true)));
     parts.push(box);
   }
   for (const [kind, title] of KINDS) {
@@ -182,7 +182,7 @@ function plan(show, { state, autostart }, again) {
       const settled = step.status !== "waiting" || running;
       const side = settled && (step.on || step.status === "done") ? NOW[step.status] : "";
       const again_ = step.status === "failed" || step.status === "skipped" || step.status === "waiting";
-      const row = pickRow(step.title, step.problem || step.detail, side, running ? step.on : chosen.has(i), (on) => {
+      const row = pickRow(asIs(step.title), step.problem || step.detail, side, running ? step.on : chosen.has(i), (on) => {
         chosen[on ? "add" : "delete"](i);
         label();
       }, step.blocked);
@@ -196,25 +196,25 @@ function plan(show, { state, autostart }, again) {
   const finish = make("input");
   Object.assign(finish, { type: "checkbox", checked: true });
   const run = button("", async () => {
-    if (steps.some(({ kind }, i) => kind === "folder" && chosen.has(i)) && !(await confirm("Odtworzyć też foldery?", "Obecne foldery o tych samych nazwach trafią do kosza. Zamknij najpierw programy, których dotyczą.", "Zaczynaj"))) return;
+    if (steps.some(({ kind }, i) => kind === "folder" && chosen.has(i)) && !(await confirm("Restore folders too?", "Existing folders with the same names will go to the bin. Close the programs they belong to first.", "Start"))) return;
     await send("fresh/start", { steps: [...chosen], finish: !autostart && finish.checked });
     again();
   }, "main");
   const label = () => {
-    run.textContent = chosen.size ? `${finished ? "Spróbuj jeszcze raz" : "Zaczynaj"}: ${count(chosen.size)}` : "Nic nie zaznaczone";
+    run.textContent = chosen.size ? `${finished ? "Try again" : "Start"}: ${count(chosen.size)}` : "Nothing ticked";
     run.disabled = !chosen.size;
   };
   label();
   if (!running) {
-    const close = button(finished ? "Zamknij plan" : "Anuluj", async () => { await send("fresh/pick", []); again(); });
+    const close = button(finished ? "Close plan" : "Cancel", async () => { await send("fresh/pick", []); again(); });
     const line = [make("span", computer ? `${computer}, ${when(Date.parse(made))}` : "")];
     if (!autostart) {
       const after = make("label", "", "together");
-      after.append(finish, "Dokończ po restarcie (włącza autostart Blackboxa)");
+      after.append(finish, "Finish after a restart (turns on Blackbox autostart)");
       line[0] = after;
     }
     parts.push(bar(...line, close, run));
   }
   if (finished) parts.push(rest());
-  show(running ? `Stawiam komputer: ${count(done + failed)} z ${count(asked.length)}` : finished ? (failed ? `${plural(failed, "pozycja się nie udała", "pozycje się nie udały", "pozycji się nie udało")}` : "Wszystko gotowe") : "Plan, zanim cokolwiek ruszy", ...parts);
+  show(running ? `Setting up the computer: ${count(done + failed)} of ${count(asked.length)}` : finished ? (failed ? `${plural(failed, "item failed", "items failed")}` : "All done") : "The plan, before anything starts", ...parts);
 }

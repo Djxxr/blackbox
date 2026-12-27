@@ -84,7 +84,7 @@ func (s *Server) startDeep(w http.ResponseWriter, _ *http.Request) {
 		}
 	}
 	if len(sources) == 0 {
-		http.Error(w, "Najpierw włącz choć jedno źródło.", http.StatusBadRequest)
+		http.Error(w, "Turn on at least one source first.", http.StatusBadRequest)
 		return
 	}
 	s.scanAsAdmin(sources)
@@ -102,7 +102,7 @@ func (s *Server) scanAsAdmin(sources []string) {
 		go func() {
 			if s.elevate(&s.scan, token, "deep", strconv.Itoa(s.Port), token, strings.Join(sources, ",")) {
 				time.Sleep(deepLimit)
-				s.scan.end(token, "Odczyt trwał za długo i został przerwany.")
+				s.scan.end(token, "The reading took too long and was stopped.")
 			}
 		}()
 	}
@@ -111,7 +111,7 @@ func (s *Server) scanAsAdmin(sources []string) {
 func (s *Server) receiveDeep(w http.ResponseWriter, r *http.Request) {
 	token := r.Header.Get(deepHeader)
 	if !s.scan.touch(token) {
-		http.Error(w, "brak dostępu", http.StatusForbidden)
+		http.Error(w, "no access", http.StatusForbidden)
 		return
 	}
 	var report deep.Report

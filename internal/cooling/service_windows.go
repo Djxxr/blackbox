@@ -33,7 +33,7 @@ const (
 var (
 	definition = service.Definition{
 		Name: "BlackboxCooling", Title: "Blackbox Cooling", Program: "blackbox-cooling.exe", Command: CommandService, Key: `SOFTWARE\BlackboxCooling`,
-		Note: "Steruje wentylatorami i pompą według krzywych z Blackboxa. Przy błędzie, uśpieniu i zamknięciu oddaje sterowanie BIOS-owi.",
+		Note: "Controls fans and the pump using curves from Blackbox. On an error, sleep or exit it hands control back to the BIOS.",
 	}
 
 	kernel32       = syscall.NewLazyDLL("kernel32.dll")
@@ -82,7 +82,7 @@ func command(name string, arguments []string) error {
 		return definition.Remove()
 	}
 	if len(arguments) != 1 || !sidShape.MatchString(arguments[0]) {
-		return errors.New("nie wiadomo, dla kogo jest sterowanie")
+		return errors.New("it isn't known who fan control is for")
 	}
 	definition.Remember(userValue, arguments[0])
 	definition.Forget(markValue)
@@ -153,7 +153,7 @@ func (p pipe) Close() error                   { return syscall.CloseHandle(p.han
 func listen(serve func(readWriter)) (func(), error) {
 	user := definition.Remembered(userValue)
 	if !sidShape.MatchString(user) {
-		return nil, errors.New("nie wiadomo, dla kogo jest sterowanie. Włącz je jeszcze raz w Blackboksie")
+		return nil, errors.New("it isn't known who fan control is for. Turn it on again in Blackbox")
 	}
 	attributes, free, err := pawn.Security("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;" + user + ")")
 	if err != nil {
@@ -170,7 +170,7 @@ func listen(serve func(readWriter)) (func(), error) {
 	handle, err := open(pipeFirst) // pierwszy albo wcale, więc nikt nie podstawi wcześniej własnego potoku
 	if err != nil {
 		free()
-		return nil, fmt.Errorf("potok sterowania: %w", err)
+		return nil, fmt.Errorf("control pipe: %w", err)
 	}
 	go func() {
 		for {
@@ -211,7 +211,7 @@ func dial() (io.ReadWriteCloser, error) {
 			return nil, ErrMissing
 		}
 		if errors.Is(err, syscall.ERROR_ACCESS_DENIED) {
-			return nil, errors.New("sterowanie włączono na innym koncie tego komputera")
+			return nil, errors.New("fan control was turned on from another account on this computer")
 		}
 		if !errors.Is(err, pipeBusy) || time.Now().After(deadline) {
 			return nil, err

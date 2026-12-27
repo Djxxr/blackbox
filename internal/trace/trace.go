@@ -123,7 +123,7 @@ func (c *collector) driver(name string, end time.Time, length time.Duration) {
 	c.busy[name] += took
 	if took >= lateDriver {
 		one.Late++
-		c.keep(event{end.Add(-length), end, "sterownik " + name})
+		c.keep(event{end.Add(-length), end, "driver " + name})
 	}
 }
 
@@ -141,9 +141,9 @@ func (c *collector) disk(name, program string, end time.Time, length time.Durati
 	c.waited[name] += took
 	if took >= lateDisk {
 		one.Late++
-		text := "dysk " + name
+		text := "disk " + name
 		if program != "" {
-			text += ", czekał " + program
+			text += " (waiting: " + program + ")"
 		}
 		c.keep(event{end.Add(-length), end, text})
 	}

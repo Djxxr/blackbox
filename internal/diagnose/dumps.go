@@ -54,22 +54,22 @@ func Compare(report *deep.Report) *Crashes {
 	code, same := best(codes)
 	switch {
 	case times >= 2:
-		result.Title = fmt.Sprintf("Powtarza się %s: %d z %d", module, times, total)
-		result.Lines = append(result.Lines, "Błąd wystąpił w kodzie tego samego sterownika. To najmocniejsza poszlaka, jaką daje minidump.")
+		result.Title = fmt.Sprintf("%s keeps coming up: %d of %d", module, times, total)
+		result.Lines = append(result.Lines, "The error occurred in the code of the same driver. This is the strongest lead a minidump gives.")
 	case seen >= 2:
-		result.Title = fmt.Sprintf("Na stosie powtarza się %s: %d z %d", stacked, seen, total)
-		result.Lines = append(result.Lines, "Ten sterownik pracował tuż przed Blue Screenem, ale błąd wystąpił gdzie indziej. Mógł zepsuć dane komuś innemu albo tylko być obok.")
+		result.Title = fmt.Sprintf("%s keeps coming up on the stack: %d of %d", stacked, seen, total)
+		result.Lines = append(result.Lines, "This driver was working right before the Blue Screen, but the error occurred elsewhere. It may have corrupted data for something else, or just been nearby.")
 	case total == 1 && module != "":
-		result.Title = "Jedyny minidump wskazuje na " + module
-		result.Lines = append(result.Lines, "Przy jednym Blue Screenie nie ma z czym porównać. Jeśli wróci, sprawdź, czy wskaże to samo.")
+		result.Title = "The only minidump points to " + module
+		result.Lines = append(result.Lines, "With one Blue Screen there is nothing to compare. If it comes back, check whether it points to the same thing.")
 	case total >= 3 && len(codes) >= 3:
-		result.Title = "Za każdym razem coś innego"
-		result.Lines = append(result.Lines, "Różne kody i różne sterowniki częściej oznaczają RAM, zasilacz albo overclocking niż jeden zepsuty sterownik.")
+		result.Title = "Something different every time"
+		result.Lines = append(result.Lines, "Different codes and different drivers more often mean RAM, the power supply or overclocking than one faulty driver.")
 	default:
-		result.Title = "Minidumpy nie wskazują jednego sterownika"
+		result.Title = "The minidumps don't point to one driver"
 	}
 	if total >= 2 && same >= 2 {
-		result.Lines = append(result.Lines, fmt.Sprintf("Kod %s powtórzył się %d razy na %d.", code, same, total))
+		result.Lines = append(result.Lines, fmt.Sprintf("Code %s came up %d times out of %d.", code, same, total))
 	}
 	return result
 }

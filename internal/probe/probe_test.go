@@ -36,7 +36,7 @@ func (f *fake) Slot(slot int) error             { f.slot, f.open, f.keys = slot,
 func (f *fake) Allow() error                    { f.allowed = true; return nil }
 func (f *fake) SMN(uint32) (uint32, error) {
 	if f.smn == 0 {
-		return 0, errors.New("brak")
+		return 0, errors.New("none")
 	}
 	return f.smn, nil
 }
@@ -44,7 +44,7 @@ func (f *fake) MSR(register uint32) (uint64, error) {
 	if value, ok := f.msr[register]; ok {
 		return value, nil
 	}
-	return 0, errors.New("brak")
+	return 0, errors.New("none")
 }
 
 func (f *fake) Out(port uint16, value byte) error {
@@ -163,7 +163,7 @@ func expect(t *testing.T, got, want map[string]float64) {
 		}
 	}
 	if len(got) != len(want) {
-		t.Errorf("miało być %d odczytów, jest %d: %v", len(want), len(got), got)
+		t.Errorf("miało być %d readings, jest %d: %v", len(want), len(got), got)
 	}
 }
 
@@ -221,7 +221,7 @@ func TestNuvotonIsUnlockedOnlyForReading(t *testing.T) {
 	probe.Read(time.Now())
 	hardware.registers[0x804f] = 0x5c
 	if got := values(probe.Read(time.Now())); got["board +3.3V"] == 0 || hardware.unlocked != 2 {
-		t.Errorf("układ miał zostać znaleziony od nowa: %v", got)
+		t.Errorf("układ miał zostać znaleziony since nowa: %v", got)
 	}
 }
 

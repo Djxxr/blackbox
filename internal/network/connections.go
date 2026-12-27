@@ -23,7 +23,7 @@ type Connections struct {
 const mostPrograms = 30
 
 // rest zbiera połączenia bez znanego właściciela: na Windowsie należą do systemu, a na Linuksie do innych kont.
-var rest = map[bool]string{true: "System", false: "Inne konta i system"}[runtime.GOOS == "windows"]
+var rest = map[bool]string{true: "System", false: "Other accounts and the system"}[runtime.GOOS == "windows"]
 
 type socket struct {
 	pid  uint32

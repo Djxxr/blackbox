@@ -52,6 +52,6 @@ func kill(id meter.ID) error { return signal(id, syscall.SIGKILL) }
 
 func IsQuiet(meter.ID) bool { return false }
 
-func Quiet(meter.ID) (uint32, error) { return 0, errors.New("to działa tylko na Windowsie") }
+func Quiet(meter.ID) (uint32, error) { return 0, errors.New("this only works on Windows") }
 
-func Normal(meter.ID, uint32) error { return errors.New("to działa tylko na Windowsie") }
+func Normal(meter.ID, uint32) error { return errors.New("this only works on Windows") }

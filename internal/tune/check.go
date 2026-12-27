@@ -92,20 +92,20 @@ func (f Facts) Check() []Finding {
 		findings = append(findings, Finding{id, tone, title, text, link, label})
 	}
 	if f.Hardware > 0 {
-		add("stability", First, "Najpierw stabilność, potem szybkość", "W ostatnich 2 tygodniach sprzęt zgłosił poważny błąd albo był Blue Screen. Przyspieszanie niestabilnego komputera tylko utrudni znalezienie przyczyny.", "#issues", "Zobacz Issues")
+		add("stability", First, "Stability first, then speed", "In the last 2 weeks the hardware reported a serious error or there was a Blue Screen. Speeding up an unstable computer only makes the cause harder to find.", "#issues", "See Issues")
 	}
 	if f.Free > 0 {
 		if f.Free < tightDisk {
-			add("space", Advice, fmt.Sprintf("Na dysku systemowym zostało %.0f%%", f.Free*100), "SSD zwalnia, gdy jest prawie pełny, a Windows potrzebuje zapasu na aktualizacje i pliki tymczasowe. Dobrze mieć przynajmniej 15%.", "#optimize/storage", "Zwolnij miejsce")
+			add("space", Advice, fmt.Sprintf("The system disk has %.0f%% left", f.Free*100), "An SSD slows down when it's almost full, and Windows needs spare room for updates and temporary files. At least 15% is good to have.", "#optimize/storage", "Free up space")
 		} else {
-			add("space", Good, "Na dysku systemowym jest zapas", fmt.Sprintf("Wolne jest %.0f%%.", f.Free*100), "", "")
+			add("space", Good, "The system disk has room to spare", fmt.Sprintf("%.0f%% is free.", f.Free*100), "", "")
 		}
 	}
 	fine := 0
 	for _, display := range f.Displays {
 		if display.Best-display.Now >= slowerByHz {
-			add("refresh:"+display.Name, Advice, fmt.Sprintf("Monitor %s działa na %d Hz, a umie %d Hz", display.Name, display.Now, display.Best),
-				fmt.Sprintf("Przy %d×%d da się włączyć szybsze odświeżanie. To najbardziej widoczna zmiana na całej tej liście i nic nie kosztuje.", display.Width, display.Height), "ms-settings:display-advanced", "Otwórz ustawienia ekranu")
+			add("refresh:"+display.Name, Advice, fmt.Sprintf("Monitor %s runs at %d Hz but can do %d Hz", display.Name, display.Now, display.Best),
+				fmt.Sprintf("At %d×%d you can turn on a higher refresh rate. It's the most visible change on this whole list and costs nothing.", display.Width, display.Height), "ms-settings:display-advanced", "Open display settings")
 		} else {
 			fine++
 		}
@@ -115,44 +115,44 @@ func (f Facts) Check() []Finding {
 		for _, display := range f.Displays {
 			list = append(list, fmt.Sprintf("%s: %d×%d, %d Hz", display.Name, display.Width, display.Height, display.Now))
 		}
-		add("refresh", Good, "Odświeżanie ekranu jest najwyższe", strings.Join(list, "; ")+".", "", "")
+		add("refresh", Good, "The screen's refresh rate is at its highest", strings.Join(list, "; ")+".", "", "")
 	}
 	f.memory(add)
 	if f.RestartPending {
-		add("restart", Advice, "Windows czeka na restart", "Aktualizacja albo instalator nie dokończył pracy. Do tego czasu część plików jest w starej wersji.", "", "")
+		add("restart", Advice, "Windows is waiting for a restart", "An update or installer hasn't finished its work. Until then some files are in the old version.", "", "")
 	} else if f.Uptime > longUptime {
-		add("uptime", Info, fmt.Sprintf("Komputer działa bez restartu od %d dni", int(f.Uptime.Hours()/24)), "Zwykłe „Zamknij” z włączonym Fast Startup nie liczy się jako restart. Jeśli coś zaczęło mulić, wybierz „Uruchom ponownie”.", "", "")
+		add("uptime", Info, fmt.Sprintf("The computer has been running for %d days without a restart", int(f.Uptime.Hours()/24)), "An ordinary “Shut down” with Fast Startup on doesn't count as a restart. If something has become slow, choose “Restart”.", "", "")
 	}
 	if f.PlanSaver && !f.Portable {
-		add("plan", Advice, "Działa oszczędny plan zasilania", "W komputerze stacjonarnym tylko spowalnia CPU.", "#optimize/tuning", "Zmień plan")
+		add("plan", Advice, "A power-saving plan is active", "On a desktop computer it only slows the CPU down.", "#optimize/tuning", "Change the plan")
 	}
 	if f.NoPagefile {
-		add("pagefile", Advice, "Pagefile jest wyłączony", "To popularna rada, która szkodzi. Gdy zabraknie RAM-u, programy się zamkną, a po Blue Screen nie będzie minidumpa.", "", "")
+		add("pagefile", Advice, "The pagefile is turned off", "This is popular advice that does harm. When RAM runs out, programs will close, and a Blue Screen will leave no minidump.", "", "")
 	}
 	if len(f.Hot) > 0 {
-		add("heat", Advice, "Sprzęt dochodzi do granicy temperatury: "+strings.Join(f.Hot, ", "), "Wtedy sam zwalnia i żadne ustawienie tego nie naprawi. Pomoże czyszczenie i lepszy przepływ powietrza.", "#hardware/sensors", "Zobacz czujniki")
+		add("heat", Advice, "Hardware is reaching its temperature limit: "+strings.Join(f.Hot, ", "), "It then slows itself down and no setting will fix that. Cleaning and better airflow will help.", "#hardware/sensors", "See sensors")
 	}
 	if len(f.IdleStartup) > 0 {
 		shown := f.IdleStartup[:min(len(f.IdleStartup), 4)]
-		add("startup", Advice, fmt.Sprintf("Startują z systemem, choć nikt ich nie otwiera: %s", strings.Join(shown, ", ")), fmt.Sprintf("W tym tygodniu ani razu nie były na pierwszym planie, a razem zajmują około %d MB RAM-u. Jeśli mają działać w tle, zostaw je.", f.IdleMemory), "#apps/startup", "Przejrzyj Startup")
+		add("startup", Advice, fmt.Sprintf("Start with the system although nobody opens them: %s", strings.Join(shown, ", ")), fmt.Sprintf("They weren't in the foreground once this week, and together take about %d MB of RAM. If they are meant to work in the background, keep them.", f.IdleMemory), "#apps/startup", "Review Startup")
 	} else if f.KnownStartup {
-		add("startup", Good, "Startup nie ma nic zbędnego", "Programy, które startują z systemem, są lekkie albo naprawdę ich używasz.", "", "")
+		add("startup", Good, "Startup has nothing unnecessary", "The programs that start with the system are light, or you really use them.", "", "")
 	}
 	if f.FreezeDays >= freezesMany {
-		add("freeze", Advice, fmt.Sprintf("Freeze zdarzał się w %d z ostatnich 7 dni", f.FreezeDays), "Zanim coś zmienisz, zobacz, co wtedy pracowało.", "#optimize/slowdown", "Zobacz Slowdown")
+		add("freeze", Advice, fmt.Sprintf("There were freezes on %d of the last 7 days", f.FreezeDays), "Before you change anything, see what was running then.", "#optimize/slowdown", "See Slowdown")
 	}
 	if f.GameDriverAge > oldDriver {
-		add("driver", Info, fmt.Sprintf("Sterownik GPU ma ponad %d mies.", int(f.GameDriverAge.Hours()/24/30)), "Nowszy ma sens, gdy grasz w nowe gry albo coś się zacina. Jeśli wszystko działa, nie trzeba go ruszać.", "", "")
+		add("driver", Info, fmt.Sprintf("The GPU driver is over %d months old", int(f.GameDriverAge.Hours()/24/30)), "A newer one makes sense if you play new games or something stutters. If everything works, there is no need to touch it.", "", "")
 	}
 	f.devices(add)
 	if age := time.Since(f.Updated); !f.Updated.IsZero() && age > longNoUpdate {
-		add("updates", Advice, fmt.Sprintf("Ostatnia aktualizacja Windowsa była %d dni temu", int(age.Hours()/24)), "Poprawki zabezpieczeń wychodzą co miesiąc. Przy okazji Windows Update dobiera brakujące sterowniki.", "ms-settings:windowsupdate", "Otwórz Windows Update")
+		add("updates", Advice, fmt.Sprintf("The last Windows update was %d days ago", int(age.Hours()/24)), "Security fixes come out every month. Windows Update also finds missing drivers along the way.", "ms-settings:windowsupdate", "Open Windows Update")
 	}
 	if f.MemoryIntegrity != nil {
 		if *f.MemoryIntegrity {
-			add("integrity", Info, "Memory Integrity jest włączone", "Chroni kernel przed złymi sterownikami i w części gier kosztuje kilka procent wydajności. Blackbox go nie wyłącza, bo to osłabia ochronę. Decyzja należy do Ciebie.", "windowsdefender://coreisolation", "Otwórz Zabezpieczenia Windows")
+			add("integrity", Info, "Memory Integrity is on", "It protects the kernel from malicious drivers and costs a few percent of performance in some games. Blackbox doesn't turn it off, because that weakens protection. The decision is yours.", "windowsdefender://coreisolation", "Open Windows Security")
 		} else {
-			add("integrity", Info, "Memory Integrity jest wyłączone", "Gry nie tracą na tym wydajności, ale kernel jest słabiej chroniony przed złymi sterownikami.", "windowsdefender://coreisolation", "Otwórz Zabezpieczenia Windows")
+			add("integrity", Info, "Memory Integrity is off", "Games lose no performance to it, but the kernel is less protected from malicious drivers.", "windowsdefender://coreisolation", "Open Windows Security")
 		}
 	}
 	return findings
@@ -164,20 +164,20 @@ func (f Facts) devices(add func(id string, tone Tone, title, text, link, label s
 		if device.NoDriver {
 			missing = append(missing, device.Name)
 		} else {
-			broken = append(broken, fmt.Sprintf("%s (kod %d)", device.Name, device.Code))
+			broken = append(broken, fmt.Sprintf("%s (code %d)", device.Name, device.Code))
 		}
 	}
 	if len(missing) > 0 {
-		add("nodriver", Advice, "Brakuje sterowników: "+strings.Join(missing, ", "), "Zacznij od Windows Update, tam jest większość. Resztę weź ze strony producenta płyty albo laptopa, a nie z programów do sterowników.", "ms-settings:windowsupdate", "Otwórz Windows Update")
+		add("nodriver", Advice, "Missing drivers: "+strings.Join(missing, ", "), "Start with Windows Update, which has most of them. Get the rest from the board or laptop manufacturer's site, not from driver updater programs.", "ms-settings:windowsupdate", "Open Windows Update")
 	}
 	if len(broken) > 0 {
-		add("broken", Info, "Windows zgłasza problem z urządzeniem: "+strings.Join(broken, ", "), "Kod jest ten sam co w Menedżerze urządzeń. Jeśli urządzenie działa albo go nie używasz, można to zostawić.", "", "")
+		add("broken", Info, "Windows reports a problem with a device: "+strings.Join(broken, ", "), "The code is the same as in Device Manager. If the device works or you don't use it, you can leave it.", "", "")
 	}
 }
 
 func (f Facts) memory(add func(id string, tone Tone, title, text, link, label string)) {
 	if f.UsualMemory >= fullMemory {
-		add("memory", Advice, fmt.Sprintf("RAM jest zwykle zajęty w %d%%", f.UsualMemory/10), "To za mało zapasu. Zacznij od wyłączenia zbędnych programów, a jeśli to nie pomoże, dołóż RAM.", "#apps/processes", "Zobacz, co go zajmuje")
+		add("memory", Advice, fmt.Sprintf("RAM is usually %d%% full", f.UsualMemory/10), "That leaves too little room. Start by turning off unneeded programs, and if that doesn't help, add RAM.", "#apps/processes", "See what is using it")
 	}
 	if len(f.Sticks) == 0 {
 		return
@@ -187,18 +187,18 @@ func (f Facts) memory(add func(id string, tone Tone, title, text, link, label st
 		total += stick.Size
 		speeds[stick.Speed] = true
 	}
-	text := fmt.Sprintf("Kości: %d, razem %d GB, %d MT/s.", len(f.Sticks), total/1024, f.Sticks[0].Speed)
+	text := fmt.Sprintf("Sticks: %d, %d GB in total, %d MT/s.", len(f.Sticks), total/1024, f.Sticks[0].Speed)
 	switch {
 	case len(f.Sticks) == 1 && f.Slots > 1:
-		add("ram", Advice, "RAM działa w single channel", text+" Druga taka sama kość podwoi przepustowość. Najbardziej czuć to w grach i na zintegrowanym GPU.", "", "")
+		add("ram", Advice, "RAM runs in single channel", text+" A second identical stick will double the bandwidth. You feel it most in games and on an integrated GPU.", "", "")
 	case len(speeds) > 1:
-		add("ram", Info, "Kości RAM mają różne prędkości", text+" Wszystkie działają tak wolno jak najwolniejsza.", "", "")
+		add("ram", Info, "The RAM sticks have different speeds", text+" They all run as slowly as the slowest one.", "", "")
 	case f.Sticks[0].Rated > f.Sticks[0].Speed+slowerRAM:
-		add("ram", Advice, fmt.Sprintf("RAM działa na %d MT/s, a umie %d", f.Sticks[0].Speed, f.Sticks[0].Rated), "Włącz w BIOS-ie profil XMP albo EXPO. Jeśli komputer zrobi się potem niestabilny, wyłącz go z powrotem.", "", "")
+		add("ram", Advice, fmt.Sprintf("RAM runs at %d MT/s but can do %d", f.Sticks[0].Speed, f.Sticks[0].Rated), "Turn on the XMP or EXPO profile in the BIOS. If the computer becomes unstable afterwards, turn it off again.", "", "")
 	case !f.Portable && f.Sticks[0].Basic > 0 && f.Sticks[0].Speed <= f.Sticks[0].Basic:
-		add("ram", Info, "RAM działa na podstawowej prędkości", text+" Porównaj ją z napisem na kościach albo pudełku. Jeśli tam jest więcej, włącz w BIOS-ie XMP albo EXPO. Samego profilu Windows nie pokazuje.", "", "")
+		add("ram", Info, "RAM runs at its base speed", text+" Compare it with the label on the sticks or the box. If it says more, turn on XMP or EXPO in the BIOS. Windows doesn't show the profile itself.", "", "")
 	default:
-		add("ram", Good, "RAM działa razem jak trzeba", text, "", "")
+		add("ram", Good, "The RAM sticks work together properly", text, "", "")
 	}
 }
 

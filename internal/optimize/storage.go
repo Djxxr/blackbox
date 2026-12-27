@@ -104,7 +104,7 @@ func (s *Storage) Start(volume string) error {
 		volume = systemRoot()
 	}
 	if !slices.Contains(Volumes(), volume) {
-		return errors.New("tego dysku już nie ma")
+		return errors.New("this disk is no longer here")
 	}
 	return s.start(volume)
 }
@@ -352,14 +352,14 @@ const wholeMark = "|"
 // Remove przenosi plik albo katalog ze skanu do kosza i poprawia sumy.
 func (s *Storage) Remove(path string, put func(string) error) error {
 	if !s.Has(path) {
-		return errors.New("tego nie było w skanie")
+		return errors.New("this wasn't in the scan")
 	}
 	folder := seek(s.State().Root, path)
 	switch {
 	case keeps(keptPlaces(), path) || folder == nil || folder.Kind == System || folder.Kind == Hub:
-		return errors.New("to część systemu albo wspólny folder wielu programów, więc Blackbox go nie usuwa")
+		return errors.New("this is part of the system or a folder shared by many programs, so Blackbox doesn't delete it")
 	case folder.Kind == Program:
-		return errors.New("to zainstalowany program. Usuń go w Apps albo tam, skąd pochodzi")
+		return errors.New("this is an installed program. Remove it in Apps or wherever it came from")
 	}
 	if err := put(path); err != nil {
 		return err

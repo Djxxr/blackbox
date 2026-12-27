@@ -197,9 +197,9 @@ func judge(list []Record) []Note {
 		notes = append(notes, Note{tone, fmt.Sprintf(format, values...)})
 	}
 	if now.Failing {
-		add(Bad, "dysk sam zgłasza, że się psuje. Zrób kopię danych, zanim zrobisz cokolwiek innego")
+		add(Bad, "the disk itself reports that it is failing. Back up your data before you do anything else")
 	}
-	for bit, text := range []string{"kończą się zapasowe bloki", "przekroczona bezpieczna temperatura", "spadła niezawodność z powodu błędów", "dysk przeszedł w tryb tylko do odczytu", "nie działa zabezpieczenie pamięci podręcznej przed zanikiem prądu"} {
+	for bit, text := range []string{"the spare blocks are running out", "the safe temperature was exceeded", "reliability has dropped because of errors", "the disk has switched to read-only mode", "the cache protection against power loss doesn't work"} {
 		if now.Critical&(1<<bit) != 0 {
 			tone := Bad
 			if bit == 1 {
@@ -209,10 +209,10 @@ func judge(list []Record) []Note {
 		}
 	}
 	if now.Spare != nil && now.SpareLeast != nil && *now.Spare <= *now.SpareLeast && now.Critical&1 == 0 {
-		add(Bad, "zapasowych bloków zostało %d%%", *now.Spare)
+		add(Bad, "%d%% of the spare blocks are left", *now.Spare)
 	}
 	if now.Wear != nil && *now.Wear >= 90 {
-		add(Watch, "zużycie doszło do %d%%. Dysk zwykle działa jeszcze dalej, ale gwarancja na zapis się kończy", *now.Wear)
+		add(Watch, "wear has reached %d%%. A disk usually keeps working beyond that, but the write warranty is running out", *now.Wear)
 	}
 	old := list[0]
 	for _, record := range list {
@@ -221,20 +221,20 @@ func judge(list []Record) []Note {
 		}
 	}
 	if more := grown(old.Errors, now.Errors); more > 0 {
-		add(Bad, "od %s przybyło %d błędów danych", old.At.Format("02.01"), more)
+		add(Bad, "since %s, %d new data errors", old.At.Format("2 January"), more)
 	} else if now.Errors != nil && *now.Errors > 0 {
-		add(Watch, "są %d stare błędy danych, ale ostatnio ich nie przybywa", *now.Errors)
+		add(Watch, "there are %d old data errors, but none have been added recently", *now.Errors)
 	}
 	if more := grown(old.Moved, now.Moved); more > 0 {
-		add(Bad, "od %s dysk odłożył %d nowych uszkodzonych sektorów", old.At.Format("02.01"), more)
+		add(Bad, "since %s, the disk has reallocated %d newly damaged sectors", old.At.Format("2 January"), more)
 	} else if now.Moved != nil && *now.Moved > 0 {
-		add(Watch, "%d uszkodzonych sektorów odłożonych wcześniej, ostatnio bez zmian", *now.Moved)
+		add(Watch, "%d damaged sectors reallocated earlier, no recent change", *now.Moved)
 	}
 	if more := grown(old.Cable, now.Cable); more > 0 {
-		add(Watch, "od %s przybyło %d błędów przesyłania. Zwykle winny jest kabel SATA, a nie dysk", old.At.Format("02.01"), more)
+		add(Watch, "since %s, %d new transfer errors. The SATA cable is usually to blame, not the disk", old.At.Format("2 January"), more)
 	}
 	if now.Pending != nil && *now.Pending > 0 {
-		add(Bad, "%d sektorów nie daje się odczytać", *now.Pending)
+		add(Bad, "%d sectors can't be read", *now.Pending)
 	}
 	return notes
 }
@@ -251,13 +251,13 @@ func outlook(list []Record) string {
 	years := last.At.Sub(first.At).Hours() / 24 / 365
 	pace := float64(*last.Wear-*first.Wear) / years
 	if pace <= 0 {
-		return "W tym czasie zużycie nie wzrosło ani o procent."
+		return "Wear hasn't gone up by even one percent in that time."
 	}
 	left := float64(100-*last.Wear) / pace
 	if left > 20 {
-		return "Przy tym tempie zapisu wystarczy na ponad 20 lat."
+		return "At this rate of writing it will last more than 20 years."
 	}
-	return fmt.Sprintf("Przy tym tempie zapisu zapas producenta skończy się za około %.0f lat.", max(1, left))
+	return fmt.Sprintf("At this rate of writing the rated endurance will run out in about %.0f years.", max(1, left))
 }
 
 // Views zwraca dyski z historią, ostatni odczyt i powód, jeśli czegoś nie udało się przeczytać.
@@ -275,4 +275,4 @@ func (b *Book) Views() ([]View, time.Time, string) {
 	return views, b.read, b.failure
 }
 
-var errNoAccess = errors.New("ten dysk pokazuje SMART tylko administratorowi. Przeczyta go przycisk w Hardware, Disks")
+var errNoAccess = errors.New("this disk shows SMART only to an administrator. The button in Hardware, Disks reads it")

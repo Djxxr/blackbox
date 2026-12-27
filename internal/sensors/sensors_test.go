@@ -174,7 +174,7 @@ func TestSharedMemoryIsReadOnlyWhenWhole(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	if _, ok := decodeShared(memory, now.Add(time.Hour)); ok {
-		t.Error("usługa stoi, więc liczby są nieaktualne")
+		t.Error("service stopped, więc liczby są nieaktualne")
 	}
 	for _, change := range []func([]byte){
 		func(m []byte) { m[8]++ }, func(m []byte) { m[4] = 9 }, func(m []byte) { m[0] = 'X' },
@@ -187,6 +187,6 @@ func TestSharedMemoryIsReadOnlyWhenWhole(t *testing.T) {
 		}
 	}
 	if err := want.Encode(make([]byte, 40), now); err == nil {
-		t.Error("treść musi się zmieścić")
+		t.Error("content musi się zmieścić")
 	}
 }

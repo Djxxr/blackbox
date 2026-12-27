@@ -98,7 +98,7 @@ func readChip(chip string) []Reading {
 			}
 		}
 		if label == "" {
-			label = map[string]string{"temp": "Temperatura", "fan": "Wentylator", "power": "Pobór mocy", "freq": "Zegar"}[match[1]]
+			label = map[string]string{"temp": "Temperature", "fan": "Fan", "power": "Power draw", "freq": "Clock"}[match[1]]
 			if match[2] != "1" || part == Board {
 				label += " " + match[2]
 			}
@@ -138,7 +138,7 @@ func readBattery(supply string) []Reading {
 	if watts == 0 {
 		watts = number("current_now") / 1e6 * volts
 	}
-	return append(readings, Reading{Voltage, Battery, device, "Napięcie", volts}, Reading{Power, Battery, device, "Pobór mocy", max(watts, -watts)})
+	return append(readings, Reading{Voltage, Battery, device, "Voltage", volts}, Reading{Power, Battery, device, "Power draw", max(watts, -watts)})
 }
 
 func text(path string) string {

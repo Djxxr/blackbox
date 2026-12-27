@@ -59,7 +59,7 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 	directory := t.TempDir()
 	book := Open(directory)
 	start := time.Now().Add(-40 * 24 * time.Hour)
-	disk := Health{Name: "Dysk", Size: 1, Moved: number(2), Errors: number(0), Wear: whole(10)}
+	disk := Health{Name: "Disk", Size: 1, Moved: number(2), Errors: number(0), Wear: whole(10)}
 	if notes := book.Add([]Health{disk}, start); len(notes) != 0 {
 		t.Error("stare sektory to nie nowa awaria", notes)
 	}
@@ -68,7 +68,7 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 	}
 	disk.Moved, disk.Wear = number(9), whole(12)
 	notes := book.Add([]Health{disk}, start.Add(39*24*time.Hour))
-	if len(notes) != 1 || notes[0].Tone != Bad || !strings.Contains(notes[0].Text, "7 nowych") {
+	if len(notes) != 1 || notes[0].Tone != Bad || !strings.Contains(notes[0].Text, "7 newly") {
 		t.Fatal(notes)
 	}
 	if again := book.Add([]Health{disk}, start.Add(39*24*time.Hour+time.Minute)); len(again) != 0 {
@@ -79,7 +79,7 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 		t.Error("po starcie nie ma jeszcze odczytu")
 	}
 	views, _, _ = book.Views()
-	if len(views) != 1 || len(views[0].Notes) != 1 || !strings.Contains(views[0].Outlook, "około 5 lat") {
+	if len(views) != 1 || len(views[0].Notes) != 1 || !strings.Contains(views[0].Outlook, "about 5 years") {
 		t.Errorf("%+v", views[0].Outlook)
 	}
 }

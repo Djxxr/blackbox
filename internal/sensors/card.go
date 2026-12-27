@@ -17,12 +17,12 @@ func readCard(card *graphics.Reader) []Reading {
 		}
 	}
 	add(Temperature, "GPU", state.Temperature)
-	add(Power, "Pobór mocy", state.Power)
-	add(Clock, "Zegar", state.Clock)
+	add(Power, "Power draw", state.Power)
+	add(Clock, "Clock", state.Clock)
 	if state.FanPercent && state.Temperature > 0 {
-		readings = append(readings, Reading{Speed, GPU, name, "Wentylator", state.Fan})
+		readings = append(readings, Reading{Speed, GPU, name, "Fan", state.Fan})
 	} else {
-		add(Fan, "Wentylator", state.Fan)
+		add(Fan, "Fan", state.Fan)
 	}
 	if state.Throttled {
 		add(Flag, Throttling, 1)

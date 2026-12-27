@@ -71,15 +71,15 @@ func Verify(content []byte) (Release, error) {
 	var signed Signed
 	var release Release
 	if err := json.Unmarshal(content, &signed); err != nil {
-		return release, errors.New("opis wydania jest uszkodzony")
+		return release, errors.New("the release description is damaged")
 	}
 	key, err := base64.StdEncoding.DecodeString(Key)
 	signature, failure := base64.StdEncoding.DecodeString(signed.Signature)
 	if err != nil || failure != nil || len(key) != ed25519.PublicKeySize || !ed25519.Verify(key, []byte(signed.Release), signature) {
-		return release, errors.New("podpis wydania się nie zgadza, więc Blackbox go nie użyje")
+		return release, errors.New("the release signature doesn't match, so Blackbox won't use it")
 	}
 	if err := json.Unmarshal([]byte(signed.Release), &release); err != nil {
-		return release, errors.New("opis wydania jest uszkodzony")
+		return release, errors.New("the release description is damaged")
 	}
 	return release, nil
 }
@@ -87,7 +87,7 @@ func Verify(content []byte) (Release, error) {
 func get(ctx context.Context, address string) (*http.Response, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.Scheme != "https" {
-		return nil, errors.New("adres aktualizacji musi być po https")
+		return nil, errors.New("the update address has to use https")
 	}
 	request, err := http.NewRequestWithContext(ctx, "GET", address, nil)
 	if err != nil {
@@ -100,14 +100,14 @@ func get(ctx context.Context, address string) (*http.Response, error) {
 	}
 	if response.StatusCode != http.StatusOK {
 		response.Body.Close()
-		return nil, fmt.Errorf("serwer odpowiedział: %s", response.Status)
+		return nil, fmt.Errorf("the server responded: %s", response.Status)
 	}
 	return response, nil
 }
 
 var client = &http.Client{CheckRedirect: func(request *http.Request, via []*http.Request) error {
 	if request.URL.Scheme != "https" || len(via) > 5 {
-		return errors.New("przekierowanie poza https")
+		return errors.New("redirect away from https")
 	}
 	return nil
 }}
@@ -115,7 +115,7 @@ var client = &http.Client{CheckRedirect: func(request *http.Request, via []*http
 // Check pyta o najnowsze wydanie. Zwraca też surowy opis, bo przy instalacji podpis sprawdza się jeszcze raz.
 func Check(ctx context.Context) (Release, []byte, error) {
 	if !Available() {
-		return Release{}, nil, errors.New("ta kompilacja nie ma adresu aktualizacji")
+		return Release{}, nil, errors.New("this build has no update address")
 	}
 	ctx, cancel := context.WithTimeout(ctx, readLimit)
 	defer cancel()
@@ -156,7 +156,7 @@ func part(version []string, i int) int {
 func Download(ctx context.Context, release Release, directory string, progress func(percent int)) (string, error) {
 	file, known := release.Files[runtime.GOOS]
 	if !known || file.Size <= 0 || file.Size > mostProgram {
-		return "", errors.New("to wydanie nie ma pliku dla tego systemu")
+		return "", errors.New("this release has no file for this system")
 	}
 	ctx, cancel := context.WithTimeout(ctx, loadLimit)
 	defer cancel()
@@ -165,7 +165,7 @@ func Download(ctx context.Context, release Release, directory string, progress f
 		return "", err
 	}
 	defer response.Body.Close()
-	path := filepath.Join(directory, "aktualizacja")
+	path := filepath.Join(directory, "update")
 	if runtime.GOOS == "windows" {
 		path += ".exe"
 	}
@@ -198,7 +198,7 @@ func Copy(target io.Writer, source io.Reader, file File) error {
 		return err
 	}
 	if size != file.Size || !strings.EqualFold(hex.EncodeToString(digest.Sum(nil)), file.SHA256) {
-		return errors.New("pobrany plik różni się od podpisanego, więc Blackbox go nie użyje")
+		return errors.New("the downloaded file differs from the signed one, so Blackbox won't use it")
 	}
 	return nil
 }

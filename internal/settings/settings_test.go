@@ -29,6 +29,6 @@ func TestSettingsSurviveRestartAndRefuseNonsense(t *testing.T) {
 	}
 	os.WriteFile(filepath.Join(directory, file), []byte("{zepsute"), 0o600)
 	if again, err := Open(directory); err == nil || again.Get() != Default() {
-		t.Fatal("uszkodzony plik ma dać ustawienia domyślne i błąd do dziennika")
+		t.Fatal("uszkodzony plik ma dać ustawienia domyślne and błąd do dziennika")
 	}
 }

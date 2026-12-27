@@ -26,13 +26,13 @@ func TestTheBottleneckIsNamed(t *testing.T) {
 		state  State
 		title  string
 	}{
-		"spokój":      {func(*Load) {}, Fine, "nic nie hamuje"},
-		"RAM":         {func(l *Load) { l.Mem = 950 }, Slow, "RAM"},
-		"dysk":        {func(l *Load) { l.Disk = 990 }, Slow, "dysk"},
-		"CPU":         {func(l *Load) { l.CPU = 960 }, Slow, "CPU"},
-		"GPU":         {func(l *Load) { l.GPU = 990 }, Busy, "GPU"},
-		"opóźnienie":  {func(l *Load) { l.Lag = 1400 }, Slow, "zacina"},
-		"za wcześnie": {func(l *Load) { l.Samples = 2 }, Unmeasured, "za mało"},
+		"quiet":     {func(*Load) {}, Fine, "Nothing is holding"},
+		"RAM":       {func(l *Load) { l.Mem = 950 }, Slow, "RAM"},
+		"disk":      {func(l *Load) { l.Disk = 990 }, Slow, "disk"},
+		"CPU":       {func(l *Load) { l.CPU = 960 }, Slow, "CPU"},
+		"GPU":       {func(l *Load) { l.GPU = 990 }, Busy, "GPU"},
+		"delay":     {func(l *Load) { l.Lag = 1400 }, Slow, "stutters"},
+		"too early": {func(l *Load) { l.Samples = 2 }, Unmeasured, "Not enough"},
 	} {
 		load := calm()
 		one.change(&load)
@@ -50,7 +50,7 @@ func TestUnusualUseIsAStrongHint(t *testing.T) {
 	load := calm()
 	load.Mem = 950
 	got := load.Explain(week, nil, 0.5, 16)
-	if len(got.Culprits) == 0 || got.Culprits[0].Name != "chrome.exe" || got.Causes[0].Strength != Strong || !strings.Contains(got.Causes[0].Why, "8,8 GB") {
+	if len(got.Culprits) == 0 || got.Culprits[0].Name != "chrome.exe" || got.Causes[0].Strength != Strong || !strings.Contains(got.Causes[0].Why, "8.8 GB") {
 		t.Errorf("%+v", got)
 	}
 	load.Procs = load.Procs[:1] // gra zajmuje tyle co zawsze
@@ -62,7 +62,7 @@ func TestUnusualUseIsAStrongHint(t *testing.T) {
 func TestOneBusyThreadIsVisible(t *testing.T) {
 	load := calm()
 	got := load.Explain(week, nil, 0.05, 16) // 6% z 16 wątków to jeden wątek
-	if got.State != Fine || len(got.Causes) != 2 || !strings.Contains(got.Causes[0].Text, "jednego wątku") || !strings.Contains(got.Causes[1].Text, "Mało miejsca") {
+	if got.State != Fine || len(got.Causes) != 2 || !strings.Contains(got.Causes[0].Text, "one CPU thread") || !strings.Contains(got.Causes[1].Text, "Low space") {
 		t.Errorf("%+v", got.Causes)
 	}
 }
@@ -71,7 +71,7 @@ func TestHeatIsABottleneck(t *testing.T) {
 	load := calm()
 	load.CPU = 700
 	got := load.Explain(week, []sensors.Reading{{Kind: sensors.Temperature, Part: sensors.CPU, Name: "Tctl", Value: 96}}, 0.5, 16)
-	if got.State != Slow || !strings.Contains(got.Title, "temperatura") {
+	if got.State != Slow || !strings.Contains(got.Title, "Temperature") {
 		t.Errorf("%+v", got)
 	}
 }
@@ -83,16 +83,16 @@ func TestSensorsBeforeAShutdown(t *testing.T) {
 	}}
 	issue := only(t, Evidence{Windows: true, Events: []events.Event{powerLossAt(evening)}, Before: measured(reading)})
 	facts := strings.Join(issue.Facts, " ")
-	if !strings.Contains(facts, "+12V 11,02 V") || !strings.Contains(facts, "97,0°C") {
+	if !strings.Contains(facts, "+12V rail 11.02 V") || !strings.Contains(facts, "97.0°C") {
 		t.Error(facts)
 	}
-	if strengthOf(issue, "Zasilacz") != Possible || strengthOf(issue, "Przegrzanie CPU") != Possible {
+	if strengthOf(issue, "Power supply") != Possible || strengthOf(issue, "CPU overheating") != Possible {
 		t.Errorf("%+v", issue.Causes)
 	}
 	reading.Sensors = []sensors.Reading{{Kind: sensors.Voltage, Part: sensors.Board, Name: "+12V", Value: 12.1}}
 	issue = only(t, Evidence{Windows: true, Events: []events.Event{powerLossAt(evening)}, Before: measured(reading)})
 	for _, cause := range issue.Causes {
-		if cause.Text == "Zasilacz" {
+		if cause.Text == "Power supply" {
 			t.Error("poprawne napięcie nie jest poszlaką")
 		}
 	}

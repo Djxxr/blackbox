@@ -81,7 +81,7 @@ func TestLeftoversMatchOnlyExactNames(t *testing.T) {
 		t.Errorf("%q", paths)
 	}
 	if left := Leftovers(App{Name: "Microsoft", ID: "Microsoft"}); len(left) != 0 {
-		t.Errorf("wspólny folder: %+v", left)
+		t.Errorf("shared folder: %+v", left)
 	}
 
 	queue := &Queue{tasks: []Task{{Left: found}}}

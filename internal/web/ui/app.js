@@ -78,15 +78,15 @@ async function status() {
   const late = now.time > 0 && Date.now() - now.time > STALE_MS;
   // Zaraz po starcie nie ma jeszcze żadnego pomiaru i to nie jest awaria.
   if (!now.time) setTimeout(() => guarded(status), STARTING_MS);
-  say(late ? "Pomiary stanęły" : now.time ? "Nagrywa" : "Zaczyna nagrywać", late);
-  element("recorder").title = `Pomiar co ${now.interval} s. Dane zostają na tym komputerze.`;
+  say(late ? "Measurements have stopped" : now.time ? "Recording" : "Starting to record", late);
+  element("recorder").title = `Measured every ${now.interval} s. The data stays on this computer.`;
 }
 
 /** Nowa wersja ma być widoczna w każdym miejscu okna, a nie dopiero w Settings. */
 async function news() {
   const { fresh } = await ask("setup");
   element("news").hidden = !fresh;
-  element("news").textContent = fresh ? `Zaktualizuj do ${fresh}` : "";
+  element("news").textContent = fresh ? `Update to ${fresh}` : "";
 }
 
 /** Zamknięty Blackbox to nie błąd do ukrycia: okno musi powiedzieć, że nic już nie nagrywa. */
@@ -155,7 +155,10 @@ guarded(async () => {
   if (!location.hash && settings.start !== "overview") history.replaceState({ depth: 0 }, "", `#${settings.start}`);
   if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues); // Overview liczy je sam
   await open();
-  if (!settings.setup) await openSetup();
+  if (sessionStorage.getItem("setup") || !settings.setup) {
+    sessionStorage.removeItem("setup");
+    await openSetup();
+  }
   else if (!settings.offered) await offerDriver();
   else if (!settings.asked && !settings.updates) await askAboutUpdates();
 });

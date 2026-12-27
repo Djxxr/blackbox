@@ -19,7 +19,7 @@ func TestEveryJobExplainsItselfAndUsesFullPath(t *testing.T) {
 		seen[job.ID] = true
 	}
 	if _, found := Find("format"); found {
-		t.Error("nieznane zadanie")
+		t.Error("unknown task")
 	}
 }
 
@@ -32,13 +32,13 @@ func TestTailSkipsProgress(t *testing.T) {
 		t.Error(got)
 	}
 	if lastPercent([]byte("nic")) != -1 {
-		t.Error("postęp z niczego")
+		t.Error("postęp of niczego")
 	}
 }
 
 func TestRunReportsFailure(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("powłoka z Linuksa")
+		t.Skip("powłoka of Linuksa")
 	}
 	job := Job{ID: "x", program: "/bin/sh", arguments: []string{"-c", "echo pierwsza; echo druga >&2; exit 3"},
 		verdict: func(code int, text string) string { return strings.Repeat("!", code) + text[:3] }}

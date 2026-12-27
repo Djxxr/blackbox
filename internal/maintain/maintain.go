@@ -98,12 +98,12 @@ func (j Job) Run(progress func(int)) Result {
 	var failed *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
-		result.OK, result.Verdict = false, "Trwało to za długo, więc zadanie zostało przerwane."
+		result.OK, result.Verdict = false, "It took too long, so the task was stopped."
 		return result
 	case errors.As(err, &failed):
 		code = failed.ExitCode()
 	case err != nil:
-		result.Verdict = "Nie udało się uruchomić narzędzia: " + err.Error()
+		result.Verdict = "The tool couldn't be started: " + err.Error()
 		return result
 	}
 	if j.verdict != nil {

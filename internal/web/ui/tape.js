@@ -8,9 +8,9 @@ import { clock, exactClock, share, shortDay, speed } from "./words.js";
 const LANES = [
   { key: "cpu", title: "CPU", read: share },
   { key: "mem", title: "RAM", read: share },
-  { key: "disk", title: "Dysk", read: share },
+  { key: "disk", title: "Disk", read: share },
   { key: "gpu", title: "GPU", read: share },
-  { key: "net", title: "Sieć", read: speed },
+  { key: "net", title: "Network", read: speed },
 ];
 const LEFT = 92;
 const EVENTS = 26;
@@ -178,7 +178,7 @@ export class Tape {
     const { context: c } = this;
     c.textAlign = "left";
     c.fillStyle = color("dim");
-    c.fillText(t("Eventy"), 0, EVENTS / 2);
+    c.fillText(t("Events"), 0, EVENTS / 2);
     lanes.forEach(({ title }, i) => {
       c.fillStyle = color("dim");
       c.fillText(t(title), 0, EVENTS + i * lane + GAP + (lane - GAP) / 2);

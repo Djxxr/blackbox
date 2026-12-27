@@ -75,18 +75,18 @@ func (q *Queue) Apps(again bool) ([]App, time.Time, error) {
 	return q.list, q.listed, err
 }
 
-var errBusy = errors.New("poprzednia praca jeszcze trwa")
+var errBusy = errors.New("the previous job is still running")
 
 // Start układa kolejkę i od razu zaczyna.
 // `once` prosi o administratora raz na całość, zamiast przy każdym instalatorze.
 func (q *Queue) Start(operation Operation, apps []App, once bool) error {
 	if len(apps) == 0 || len(apps) > mostAtOnce {
-		return errors.New("zła liczba programów")
+		return errors.New("wrong number of programs")
 	}
 	tasks := make([]Task, 0, len(apps))
 	for _, app := range apps {
 		if app.ID != "" && !Proper(app.ID) && !(operation == Remove && removable(app.ID)) {
-			return errors.New("to nie jest nazwa pakietu: " + app.ID)
+			return errors.New("that isn't a package name: " + app.ID)
 		}
 		tasks = append(tasks, Task{App: app, Operation: operation, Status: Waiting, Left: []Leftover{}})
 	}
@@ -170,7 +170,7 @@ func (q *Queue) work(ctx context.Context, once bool) {
 				begin(batch[k])
 			case Done, Failed:
 				if status == Failed && problem == "" {
-					problem = "nie udało się"
+					problem = "failed"
 				}
 				finish(batch[k], problem)
 			}
@@ -229,7 +229,7 @@ func (q *Queue) Clean(paths []string) error {
 	var failure error
 	for _, path := range paths {
 		if !offered[path] {
-			return errors.New("tego miejsca nie ma na liście")
+			return errors.New("this place isn't on the list")
 		}
 	}
 	for _, path := range paths {

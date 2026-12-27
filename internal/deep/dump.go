@@ -60,7 +60,7 @@ type module struct {
 
 func parseDump(name string, data []byte) (Dump, error) {
 	if len(data) < atTriage || string(data[:8]) != dumpSignature {
-		return Dump{}, errors.New("to nie jest 64-bitowy zrzut Windowsa")
+		return Dump{}, errors.New("this isn't a 64-bit Windows dump")
 	}
 	code := binary.LittleEndian.Uint32(data[atCode:])
 	dump := Dump{File: name, Code: fmt.Sprintf("0x%x", code), Params: []string{}, Stack: []string{}}

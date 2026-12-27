@@ -60,7 +60,7 @@ func TestRadeonIsReadFromTheKernel(t *testing.T) {
 		t.Fatalf("%+v %v", state, ok)
 	}
 	if !Own(root + "/0000:03:00.0/hwmon/hwmon2/nic") {
-		t.Log("brak dowiązania znaczy: nie wiem, więc pokaż")
+		t.Log("brak dowiązania znaczy: i don't know, więc pokaż")
 	}
 }
 

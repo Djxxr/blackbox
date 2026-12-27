@@ -26,7 +26,7 @@ func FileName() string {
 		return -1
 	}, host)
 	if host == "" {
-		host = "komputer"
+		host = "computer"
 	}
 	return host + "-" + time.Now().Format("2006-01-02") + Extension
 }
@@ -37,7 +37,7 @@ func Targets() []Target {
 	for _, drive := range otherDrives() {
 		targets = append(targets, Target{filepath.Join(drive, folderName), drive, true})
 	}
-	return append(targets, Target{filepath.Join(documents(), folderName), "Dokumenty", false})
+	return append(targets, Target{filepath.Join(documents(), folderName), "Documents", false})
 }
 
 type Found struct {

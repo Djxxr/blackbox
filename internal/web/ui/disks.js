@@ -1,6 +1,6 @@
 // Disks: stan dysków z historią i pomiar prędkości.
 
-import { ask, button, bytes, confirm, count, duration, group, make, segments, send, when } from "./words.js";
+import { asIs, ask, button, bytes, confirm, count, duration, group, make, segments, send, when } from "./words.js";
 
 const POLL_MS = 500;
 const SVG = "http://www.w3.org/2000/svg";
@@ -16,16 +16,16 @@ export async function disks(show, alive) {
   const again = () => alive() && disks(show, alive);
   const bad = state.disks.filter(({ notes }) => notes.some(({ tone }) => tone === "bad"));
   const known = state.disks.filter(readable);
-  const title = bad.length ? `${bad.length === 1 ? bad[0].name : `${bad.length} dyski`}: zrób kopię danych`
-    : !state.disks.length ? "Nie widać żadnego dysku" : !known.length ? "Stanu dysków jeszcze nie znam" : known.length < state.disks.length ? `${count(known.length)} z ${count(state.disks.length)} dysków jest w porządku, reszty nie znam` : "Dyski są w porządku";
+  const title = bad.length ? `${bad.length === 1 ? bad[0].name : `${bad.length} disks`}: back up your data`
+    : !state.disks.length ? "No disk is visible" : !known.length ? "Disk health isn't known yet" : known.length < state.disks.length ? `${count(known.length)} of ${count(state.disks.length)} disks are fine, the rest are unknown` : "The disks are fine";
   const parts = state.disks.map(card);
   if (known.length < state.disks.length) parts.unshift(access(state, again));
   parts.push(speed(state, again));
   if (Date.parse(state.at) > 0) {
-    const last = make("p", `Ostatni odczyt: ${when(Date.parse(state.at))}. Blackbox zagląda tu kilka razy na dobę i ostrzeże, gdy coś zacznie się psuć. `, "dim");
+    const last = make("p", `Last reading: ${when(Date.parse(state.at))}. Blackbox checks a few times a day and warns you when something starts to fail. `, "dim");
     // Dysk ze starszą datą niż reszta przeczytał administrator, więc odświeży go też tylko on.
     const old = state.disks.some(({ at }) => Date.parse(state.at) - Date.parse(at) > 60_000);
-    if (known.length === state.disks.length) parts.push(last, button("Odczytaj teraz", async () => { await send(old ? "disks/all" : "disks/refresh", true); again(); }));
+    if (known.length === state.disks.length) parts.push(last, button("Read now", async () => { await send(old ? "disks/all" : "disks/refresh", true); again(); }));
     else parts.push(last);
   }
   show(title, ...parts);
@@ -37,11 +37,11 @@ const readable = ({ wear, hours, errors, moved, failing }) => failing || [wear, 
 function card(disk) {
   const box = make("article", "", disk.notes.some(({ tone }) => tone === "bad") ? "drive bad" : "drive");
   const heading = make("div", "", "row");
-  heading.append(make("h2", disk.name), make("span", [disk.kind, bytes(disk.size)].join(", "), "dim"));
+  heading.append(make("h2", asIs(disk.name)), make("span", [disk.kind, bytes(disk.size)].join(", "), "dim"));
   box.append(heading);
   for (const { tone, text } of disk.notes) box.append(make("p", text[0].toUpperCase() + text.slice(1) + ".", tone === "bad" ? "alarm" : ""));
   if (!readable(disk)) {
-    box.append(make("p", disk.reason ? `Nawet administrator nie dostał odczytu: ${disk.reason}.` : disk.temperature === null ? "Czeka na odczyt administratora." : `${disk.temperature}°C, reszty stanu nie podaje.`, "dim"));
+    box.append(make("p", disk.reason ? `Even an administrator got no reading: ${disk.reason}.` : disk.temperature === null ? "Waiting for an administrator reading." : `${disk.temperature}°C, no other health data.`, "dim"));
     return box;
   }
   if (disk.wear !== null) {
@@ -49,15 +49,15 @@ function card(disk) {
     const used = make("i");
     used.style.transform = `scaleX(${Math.min(1, disk.wear / 100)})`;
     gauge.append(used);
-    box.append(make("p", `Zużycie ${disk.wear}% zapasu przewidzianego przez producenta. ${disk.outlook}`), gauge);
+    box.append(make("p", `${disk.wear}% of the endurance rated by the manufacturer is used. ${disk.outlook}`), gauge);
   }
   const facts = [
-    ["Działa łącznie", disk.hours, (value) => `${count(value)} godz.`], ["Temperatura", disk.temperature, (value) => `${value}°C`],
-    ["Zapisane", disk.written, (value) => `${count(value)} TB`], ["Zapasowe bloki", disk.spare, (value) => `${value}%`],
-    ["Błędy danych", disk.errors, count], ["Odłożone sektory", disk.moved, count], ["Nieczytelne sektory", disk.pending, count],
-    ["Błędy kabla", disk.cable, count], ["Nagłe wyłączenia", disk.unsafe, count],
+    ["Total running time", disk.hours, (value) => `${count(value)} h`], ["Temperature", disk.temperature, (value) => `${value}°C`],
+    ["Written", disk.written, (value) => `${count(value)} TB`], ["Spare blocks", disk.spare, (value) => `${value}%`],
+    ["Data errors", disk.errors, count], ["Reallocated sectors", disk.moved, count], ["Unreadable sectors", disk.pending, count],
+    ["Cable errors", disk.cable, count], ["Unexpected power-offs", disk.unsafe, count],
   ].filter(([, value]) => value !== null);
-  if (Date.now() - Date.parse(disk.at) > 12 * 3_600_000) box.append(make("p", `Odczyt: ${when(Date.parse(disk.at)).toLowerCase()}`, "dim"));
+  if (Date.now() - Date.parse(disk.at) > 12 * 3_600_000) box.append(make("p", `Read: ${when(Date.parse(disk.at), true)}`, "dim"));
   const grid = make("dl", "", "vitals");
   for (const [name, value, say] of facts) {
     const pair = make("div");
@@ -74,9 +74,9 @@ function card(disk) {
 function history({ history: records }) {
   const span = records.length > 1 ? Date.parse(records.at(-1).at) - Date.parse(records[0].at) : 0;
   if (span < 3 * 86_400_000) return null;
-  const [name, pick] = [["Odłożone sektory", (one) => one.moved], ["Błędy danych", (one) => one.errors], ["Zużycie, %", (one) => one.wear], ["Zapisane, TB", (one) => one.written]]
+  const [name, pick] = [["Reallocated sectors", (one) => one.moved], ["Data errors", (one) => one.errors], ["Wear, %", (one) => one.wear], ["Written, TB", (one) => one.written]]
     .find(([, value]) => value(records[0]) !== null && value(records.at(-1)) > value(records[0])) ?? [];
-  if (!name) return make("p", `Od ${when(Date.parse(records[0].at)).split(" o ")[0].toLowerCase()} nic się nie pogorszyło.`, "dim");
+  if (!name) return make("p", `Nothing has got worse since ${when(Date.parse(records[0].at), true).split(" at ")[0]}.`, "dim");
   const values = records.map(pick);
   const [low, high] = [Math.min(...values), Math.max(...values)];
   const svg = document.createElementNS(SVG, "svg");
@@ -92,22 +92,22 @@ function history({ history: records }) {
 }
 
 function access({ driver, reading, refused }, again) {
-  if (reading) return group("Czytam dyski", "System zapyta o zgodę. Odczyt trwa kilka sekund.", make("p", "Czekam na wynik", "working"));
+  if (reading) return group("Reading the disks", "The system will ask for approval. The reading takes a few seconds.", make("p", "Waiting for the result", "working"));
   const buttons = make("div", "", "actions");
-  buttons.append(button("Odczytaj wszystkie dyski", async () => { await send("disks/all", true); again(); }, "main"));
+  buttons.append(button("Read all disks", async () => { await send("disks/all", true); again(); }, "main"));
   if (driver.supported && (driver.service === "missing" || driver.outdated)) {
-    const link = make("a", driver.service === "missing" ? "Zainstaluj Blackbox Sensors" : "Zaktualizuj Blackbox Sensors", "button");
+    const link = make("a", driver.service === "missing" ? "Install Blackbox Sensors" : "Update Blackbox Sensors", "button");
     link.href = "#settings/sensors";
     buttons.append(link);
   }
-  const box = group("Dyski, które milczą", driver.supported ? "Dyski SATA pokazują swój stan tylko administratorowi. Wystarczy jedna zgoda, całego Blackboxa nie trzeba tak uruchamiać. Usługa Blackbox Sensors czyta je potem sama co kilka godzin." : "Na Linuksie stan dysków czyta smartctl z pakietu smartmontools, za zgodą administratora.", buttons);
+  const box = group("Disks that stay silent", driver.supported ? "SATA disks show their health only to an administrator. One approval is enough, there is no need to run all of Blackbox that way. The Blackbox Sensors service then reads them by itself every few hours." : "On Linux, smartctl from the smartmontools package reads disk health, with administrator approval.", buttons);
   if (refused) box.append(make("p", refused[0].toUpperCase() + refused.slice(1), "alarm"));
   return box;
 }
 
 function speed({ speed: test, volumes }, again) {
   volume ||= volumes[0];
-  const box = group("Prędkość", "Pomiar na pliku 1 GB, z pominięciem pamięci podręcznej. Zapisze na dysku kilka gigabajtów i posprząta po sobie.");
+  const box = group("Speed", "Measured on a 1 GB file, bypassing the cache. It writes a few gigabytes to the disk and cleans up after itself.");
   if (test.running) {
     const gauge = make("div", "", "gauge");
     const fill = make("i");
@@ -124,17 +124,17 @@ function speed({ speed: test, volumes }, again) {
       const fill = make("i");
       fill.style.transform = `scaleX(${mb / most})`;
       line.append(fill);
-      row.append(make("span", name), line, make("b", `${count(mb)} MB/s`), make("small", per ? `${count(per)} na sekundę, ${count(latency)} µs` : ""));
+      row.append(make("span", name), line, make("b", `${count(mb)} MB/s`), make("small", per ? `${count(per)} per second, ${count(latency)} µs` : ""));
       box.append(row);
     }
-    if (!test.running) box.append(make("p", `${test.volume}, ${when(Date.parse(test.at))}. Zapełniony albo rozgrzany dysk i programy w tle obniżają wynik.`, "dim"));
+    if (!test.running) box.append(make("p", `${test.volume}, ${when(Date.parse(test.at))}. A full or hot disk and background programs lower the result.`, "dim"));
   }
   const actions = make("div", "", "actions");
-  if (test.running) actions.append(button("Przerwij", async () => { await send("disks/speed", ""); again(); }));
+  if (test.running) actions.append(button("Stop", async () => { await send("disks/speed", ""); again(); }));
   else {
     if (volumes.length > 1) actions.append(segments("speed-volume", volumes.map((one) => [one, one.replace(/\\$/, "")]), volume, (value) => (volume = value)));
-    actions.append(button(test.results.length ? "Zmierz jeszcze raz" : "Zmierz", async () => {
-      if (!(await confirm(`Zmierzyć ${volume}?`, `Potrwa około ${duration(30_000)}. Zamknij gry i pobieranie, bo zaniżą wynik.`, "Zmierz"))) return;
+    actions.append(button(test.results.length ? "Measure again" : "Measure", async () => {
+      if (!(await confirm(`Measure ${volume}?`, `This takes about ${duration(30_000)}. Close games and downloads, because they lower the result.`, "Measure"))) return;
       await send("disks/speed", volume);
       again();
     }));

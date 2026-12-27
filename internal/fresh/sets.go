@@ -22,39 +22,39 @@ type Set struct {
 }
 
 var sets = []Set{
-	{"basics", "Podstawy", "Przeglądarka, archiwa, filmy i PDF.", []Pick{
-		{"Firefox", "przeglądarka", "Mozilla.Firefox", "org.mozilla.firefox", "firefox", "firefox-esr", "firefox"},
-		{"Brave", "przeglądarka z blokowaniem reklam", "Brave.Brave", "com.brave.Browser", "", "", ""},
-		{"7-Zip", "archiwa", "7zip.7zip", "", "7zip", "7zip", "7zip"},
-		{"VLC", "filmy i muzyka", "VideoLAN.VLC", "org.videolan.VLC", "vlc", "vlc", "vlc"},
-		{"SumatraPDF", "lekkie PDF", "SumatraPDF.SumatraPDF", "", "", "", ""},
-		{"Bitwarden", "menedżer haseł", "Bitwarden.Bitwarden", "com.bitwarden.desktop", "bitwarden", "", ""},
+	{"basics", "Basics", "Browser, archives, video and PDF.", []Pick{
+		{"Firefox", "browser", "Mozilla.Firefox", "org.mozilla.firefox", "firefox", "firefox-esr", "firefox"},
+		{"Brave", "browser with ad blocking", "Brave.Brave", "com.brave.Browser", "", "", ""},
+		{"7-Zip", "archives", "7zip.7zip", "", "7zip", "7zip", "7zip"},
+		{"VLC", "video and music", "VideoLAN.VLC", "org.videolan.VLC", "vlc", "vlc", "vlc"},
+		{"SumatraPDF", "lightweight PDF", "SumatraPDF.SumatraPDF", "", "", "", ""},
+		{"Bitwarden", "password manager", "Bitwarden.Bitwarden", "com.bitwarden.desktop", "bitwarden", "", ""},
 	}},
-	{"games", "Gry", "Sklepy z grami, rozmowy i nagrywanie.", []Pick{
+	{"games", "Games", "Game stores, voice chat and recording.", []Pick{
 		{"Steam", "", "Valve.Steam", "com.valvesoftware.Steam", "steam", "", "steam"},
 		{"Epic Games Launcher", "", "EpicGames.EpicGamesLauncher", "", "", "", ""},
-		{"Heroic", "Epic, GOG i Amazon w jednym", "HeroicGamesLauncher.HeroicGamesLauncher", "com.heroicgameslauncher.hgl", "", "", ""},
-		{"Discord", "rozmowy", "Discord.Discord", "com.discordapp.Discord", "discord", "", ""},
-		{"OBS Studio", "nagrywanie i stream", "OBSProject.OBSStudio", "com.obsproject.Studio", "obs-studio", "obs-studio", "obs-studio"},
-		{"Prism Launcher", "Minecraft Java z modami", "PrismLauncher.PrismLauncher", "org.prismlauncher.PrismLauncher", "prismlauncher", "", ""},
-		{"Visual C++ x64", "potrzebuje go większość gier", "Microsoft.VCRedist.2015+.x64", "", "", "", ""},
-		{"Visual C++ x86", "dla starszych gier", "Microsoft.VCRedist.2015+.x86", "", "", "", ""},
+		{"Heroic", "Epic, GOG and Amazon in one", "HeroicGamesLauncher.HeroicGamesLauncher", "com.heroicgameslauncher.hgl", "", "", ""},
+		{"Discord", "voice chat", "Discord.Discord", "com.discordapp.Discord", "discord", "", ""},
+		{"OBS Studio", "recording and streaming", "OBSProject.OBSStudio", "com.obsproject.Studio", "obs-studio", "obs-studio", "obs-studio"},
+		{"Prism Launcher", "Minecraft Java with mods", "PrismLauncher.PrismLauncher", "org.prismlauncher.PrismLauncher", "prismlauncher", "", ""},
+		{"Visual C++ x64", "most games need it", "Microsoft.VCRedist.2015+.x64", "", "", "", ""},
+		{"Visual C++ x86", "for older games", "Microsoft.VCRedist.2015+.x86", "", "", "", ""},
 	}},
-	{"work", "Praca", "Dokumenty, poczta i spotkania.", []Pick{
-		{"LibreOffice", "dokumenty i arkusze", "TheDocumentFoundation.LibreOffice", "org.libreoffice.LibreOffice", "libreoffice-fresh", "libreoffice", "libreoffice"},
-		{"Thunderbird", "poczta", "Mozilla.Thunderbird", "org.mozilla.Thunderbird", "thunderbird", "thunderbird", "thunderbird"},
-		{"Zoom", "spotkania", "Zoom.Zoom", "us.zoom.Zoom", "", "", ""},
-		{"Notepad++", "notatki i pliki tekstowe", "Notepad++.Notepad++", "", "", "", ""},
-		{"ShareX", "zrzuty ekranu", "ShareX.ShareX", "", "", "", ""},
+	{"work", "Work", "Documents, mail and meetings.", []Pick{
+		{"LibreOffice", "documents and spreadsheets", "TheDocumentFoundation.LibreOffice", "org.libreoffice.LibreOffice", "libreoffice-fresh", "libreoffice", "libreoffice"},
+		{"Thunderbird", "mail", "Mozilla.Thunderbird", "org.mozilla.Thunderbird", "thunderbird", "thunderbird", "thunderbird"},
+		{"Zoom", "meetings", "Zoom.Zoom", "us.zoom.Zoom", "", "", ""},
+		{"Notepad++", "notes and text files", "Notepad++.Notepad++", "", "", "", ""},
+		{"ShareX", "screenshots", "ShareX.ShareX", "", "", "", ""},
 	}},
-	{"code", "Programowanie", "Edytor, Git i popularne języki.", []Pick{
-		{"Visual Studio Code", "edytor", "Microsoft.VisualStudioCode", "com.visualstudio.code", "code", "", ""},
+	{"code", "Coding", "An editor, Git and popular languages.", []Pick{
+		{"Visual Studio Code", "editor", "Microsoft.VisualStudioCode", "com.visualstudio.code", "code", "", ""},
 		{"Git", "", "Git.Git", "", "git", "git", "git"},
 		{"Windows Terminal", "", "Microsoft.WindowsTerminal", "", "", "", ""},
 		{"Python 3", "", "Python.Python.3.13", "", "python", "python3", "python3"},
 		{"Node.js LTS", "", "OpenJS.NodeJS.LTS", "", "nodejs-lts-krypton", "nodejs", "nodejs"},
 		{"Go", "", "GoLang.Go", "", "go", "golang", "golang"},
-		{"Docker", "kontenery", "Docker.DockerDesktop", "", "docker", "docker.io", "moby-engine"},
+		{"Docker", "containers", "Docker.DockerDesktop", "", "docker", "docker.io", "moby-engine"},
 	}},
 }
 

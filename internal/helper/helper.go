@@ -66,7 +66,7 @@ func (m *Manager) State() State {
 	return state
 }
 
-var errBusy = errors.New("poprzednia czynność jeszcze trwa")
+var errBusy = errors.New("the previous action is still running")
 
 // start pilnuje, żeby naraz trwała jedna czynność.
 func (m *Manager) start(work func() error) error {
@@ -75,11 +75,11 @@ func (m *Manager) start(work func() error) error {
 	if m.step != "" {
 		return errBusy
 	}
-	m.step, m.failure = "Zaczynam", ""
+	m.step, m.failure = "Starting", ""
 	go func() {
 		err := work()
 		if err != nil && errors.Is(err, m.Declined) {
-			err = errors.New("bez Twojej zgody w oknie Windowsa nic się nie zmieniło")
+			err = errors.New("nothing changed without your approval in the Windows prompt")
 		}
 		m.mutex.Lock()
 		defer m.mutex.Unlock()
@@ -101,41 +101,41 @@ func (m *Manager) say(step string) {
 func (m *Manager) Install() error {
 	return m.start(func() error {
 		if driverVersion() == "" {
-			m.say("Pobieram i instaluję PawnIO. Windows zapyta o zgodę.")
+			m.say("Downloading and installing PawnIO. Windows will ask for approval.")
 			if err := InstallDriver(); err != nil {
 				return err
 			}
 		}
-		m.say("Instaluję usługę Blackbox Sensors. Windows zapyta o zgodę.")
+		m.say("Installing the Blackbox Sensors service. Windows will ask for approval.")
 		if err := m.Elevate(CommandInstall); err != nil {
 			return err
 		}
-		m.say("Czekam na pierwszy odczyt")
+		m.say("Waiting for the first reading")
 		return m.wait(func(state State) bool {
 			return state.Service == Running && !state.Outdated && (state.Readings > 0 || state.Problem != "")
-		}, "usługa nie wystartowała")
+		}, "the service didn't start")
 	})
 }
 
 // Remove usuwa usługę. Sterownik zostaje, bo mogą go używać inne programy.
 func (m *Manager) Remove() error {
 	return m.start(func() error {
-		m.say("Usuwam usługę. Windows zapyta o zgodę.")
+		m.say("Removing the service. Windows will ask for approval.")
 		if err := m.Elevate(CommandRemove); err != nil {
 			return err
 		}
-		return m.wait(func(state State) bool { return state.Service == Missing }, "usługi nie udało się usunąć")
+		return m.wait(func(state State) bool { return state.Service == Missing }, "the service couldn't be removed")
 	})
 }
 
 // Retry pozwala usłudze znów czytać po tym, jak sama się wstrzymała.
 func (m *Manager) Retry() error {
 	return m.start(func() error {
-		m.say("Uruchamiam odczyt od nowa. Windows zapyta o zgodę.")
+		m.say("Restarting the readings. Windows will ask for approval.")
 		if err := m.Elevate(CommandRetry); err != nil {
 			return err
 		}
-		return m.wait(func(state State) bool { return state.Service == Running && state.Readings > 0 }, "czujniki nadal nie odpowiadają")
+		return m.wait(func(state State) bool { return state.Service == Running && state.Readings > 0 }, "the sensors still aren't responding")
 	})
 }
 

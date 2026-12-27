@@ -162,7 +162,7 @@ func nvme(handle syscall.Handle, disk *Health) (err error) {
 			}
 		}
 	}
-	return fmt.Errorf("sterownik tego dysku nie podaje stanu zdrowia: %w", err)
+	return fmt.Errorf("this disk's driver doesn't report health: %w", err)
 }
 
 func askNVMe(handle syscall.Handle, property, space uint32, disk *Health) error {
@@ -183,7 +183,7 @@ func askNVMe(handle syscall.Handle, property, space uint32, disk *Health) error 
 		return err
 	}
 	if size < len(buffer) {
-		return errors.New("niepełna odpowiedź dysku")
+		return errors.New("incomplete response from the disk")
 	}
 	parseHealth(buffer[queryHeader+protocolLength:], disk)
 	return nil
@@ -207,7 +207,7 @@ func sata(handle syscall.Handle, disk *Health) error {
 	for _, way := range []func(syscall.Handle, byte) ([]byte, error){smartReceive, smartThrough} {
 		values, err := way(handle, smartValues)
 		if err == nil && empty(values) {
-			err = errors.New("pusta odpowiedź dysku")
+			err = errors.New("empty response from the disk")
 		}
 		if err != nil {
 			failures = errors.Join(failures, err)
@@ -217,7 +217,7 @@ func sata(handle syscall.Handle, disk *Health) error {
 		parseSmart(values, limits, disk)
 		return nil
 	}
-	return fmt.Errorf("dysk nie podał SMART: %s", strings.ReplaceAll(failures.Error(), "\n", "; "))
+	return fmt.Errorf("the disk didn't return SMART: %s", strings.ReplaceAll(failures.Error(), "\n", "; "))
 }
 
 func empty(content []byte) bool {
@@ -236,7 +236,7 @@ func smartReceive(handle syscall.Handle, feature byte) ([]byte, error) {
 	answer := make([]byte, smartAnswer+smartPage)
 	size, err := ask(handle, receiveSmart, question, answer)
 	if err == nil && size < smartAnswer+smartTable {
-		err = errors.New("niepełna odpowiedź dysku")
+		err = errors.New("incomplete response from the disk")
 	}
 	return answer[smartAnswer:], err
 }
@@ -253,7 +253,7 @@ func smartThrough(handle syscall.Handle, feature byte) ([]byte, error) {
 	copy(buffer[40:], []byte{feature, 1, 1, 0x4f, 0xc2, 0xa0, smartCommand})
 	size, err := ask(handle, passThrough, buffer, buffer)
 	if err == nil && (size < header+smartTable || buffer[46]&failed != 0) {
-		err = errors.New("dysk odrzucił polecenie")
+		err = errors.New("the disk rejected the command")
 	}
 	return buffer[header:], err
 }

@@ -14,7 +14,7 @@ import { hidePrograms, programs } from "./programs.js";
 import { hideSlowdown, showSlowdown } from "./slowdown.js";
 import { hideStorage, storage } from "./storage.js";
 import { tuning } from "./tuning.js";
-import { ask, duration, element, group, make, memory, plural, send, share, toggle } from "./words.js";
+import { asIs, ask, duration, element, group, make, memory, plural, send, share, toggle } from "./words.js";
 
 const PAGES = {
   installed: () => installed(show, alive("installed")), updates: () => updates(show, alive("updates")), install: () => install(show, alive("install")),
@@ -76,8 +76,8 @@ async function startup() {
   const describe = ({ program: file, command }) => {
     const row = used[file.toLowerCase()];
     if (!row || row.time < ENOUGH) return command;
-    const cost = `W tym tygodniu średnio ${memory(row.mem)} RAM-u i ${share(row.cpu)} CPU.`;
-    return row.used ? cost : `${cost} Ani razu nie był na pierwszym planie.`;
+    const cost = `This week ${memory(row.mem)} of RAM and ${share(row.cpu)} CPU on average.`;
+    return row.used ? cost : `${cost} Never in the foreground.`;
   };
   const parts = [];
   const boot = report?.boots?.[0];
@@ -88,22 +88,22 @@ async function startup() {
       row.append(make("span", `${name}, ${kind}`), make("b", duration(took)));
       return row;
     }));
-    parts.push(group(`Ostatni start trwał ${duration(boot.total)}`, boot.slow.length ? "Najwięcej czasu zabrały:" : "System nie wskazał niczego, co by go spowalniało.", list));
+    parts.push(group(`The last boot took ${duration(boot.total)}`, boot.slow.length ? "What took the most time:" : "The system didn't name anything that slowed it down.", list));
   }
-  parts.push(group("Twoje konto", "Wyłączenie niczego nie odinstalowuje i w każdej chwili można je cofnąć. Zadziała od następnego startu.",
-    ...(own.length ? own.map((item) => toggle(item.name, describe(item), item.enabled, (enabled) => send("startup", { id: item.id, on: enabled }))) : [make("p", "Nic tu nie startuje samo.")])));
+  parts.push(group("Your account", "Turning an item off uninstalls nothing and can be undone at any time. It takes effect at the next start.",
+    ...(own.length ? own.map((item) => toggle(item.name, describe(item), item.enabled, (enabled) => send("startup", { id: item.id, on: enabled }))) : [make("p", "Nothing starts by itself here.")])));
   if (shared.length) {
-    const open = make("button", "Otwórz ustawienia Windowsa");
+    const open = make("button", "Open Windows Settings");
     open.type = "button";
     open.addEventListener("click", () => send("startup/settings", true).catch((error) => (open.textContent = error.message)));
-    parts.push(group("Wszystkie konta", "Te wpisy może zmienić tylko administrator, więc Blackbox ich nie rusza.",
+    parts.push(group("All accounts", "Only an administrator can change these entries, so Blackbox leaves them alone.",
       ...shared.map((item) => {
         const row = make("div", "", "toggle");
         const text = make("span");
-        text.append(make("b", item.name), make("small", describe(item)));
-        row.append(text, make("span", item.enabled ? "włączony" : "wyłączony", "dim"));
+        text.append(make("b", asIs(item.name)), make("small", describe(item)));
+        row.append(text, make("span", item.enabled ? "on" : "off", "dim"));
         return row;
       }), open));
   }
-  show(on ? `${plural(on, "program startuje", "programy startują", "programów startuje")} razem z systemem` : "Z systemem nic nie startuje", ...parts);
+  show(on ? `${plural(on, "program starts", "programs start")} with the system` : "Nothing starts with the system", ...parts);
 }

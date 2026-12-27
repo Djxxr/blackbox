@@ -122,16 +122,16 @@ func (b *Boost) Active() *Active {
 func (b *Boost) Set(config Config) error {
 	for _, list := range [][]string{config.Games, config.Quiet} {
 		if len(list) > mostNames {
-			return errors.New("za dużo programów na liście")
+			return errors.New("too many programs on the list")
 		}
 		for _, name := range list {
 			if name == "" || len(name) > 200 || strings.ContainsAny(name, `\/`) {
-				return errors.New("to nie jest nazwa programu")
+				return errors.New("that isn't a program name")
 			}
 		}
 	}
 	if len(config.Except) > mostNames {
-		return errors.New("za dużo gier na liście")
+		return errors.New("too many games on the list")
 	}
 	for name := range config.Except {
 		if !slices.Contains(config.Games, name) {
@@ -140,10 +140,10 @@ func (b *Boost) Set(config Config) error {
 	}
 	for _, name := range config.Quiet {
 		if b.system.Protected(name) {
-			return errors.New(name + " jest potrzebny systemowi, więc nie może ustępować")
+			return errors.New(name + " is needed by the system, so it can't give way")
 		}
 		if slices.Contains(config.Games, name) {
-			return errors.New(name + " jest na liście gier")
+			return errors.New(name + " is on the list of games")
 		}
 	}
 	b.mutex.Lock()

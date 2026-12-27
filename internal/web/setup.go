@@ -71,22 +71,22 @@ func (s *Server) changeSetup(w http.ResponseWriter, r *http.Request) {
 	started := false
 	switch action {
 	case "install":
-		started = s.work("Instaluję. System zapyta o zgodę.", func() error {
+		started = s.work("Installing. The system will ask for approval.", func() error {
 			if err := s.desk.Elevate(setup.CommandInstall); err != nil {
 				return err
 			}
 			return s.desk.StartInstalled()
 		})
 	case "check":
-		started = s.work("Sprawdzam", s.checkUpdate)
+		started = s.work("Checking", s.checkUpdate)
 	case "update":
-		started = s.work("Pobieram", s.applyUpdate)
+		started = s.work("Downloading", s.applyUpdate)
 	default:
-		http.Error(w, "nieznana czynność", http.StatusBadRequest)
+		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
 	if !started {
-		http.Error(w, "Poprzednia czynność jeszcze trwa.", http.StatusConflict)
+		http.Error(w, "The previous action is still running.", http.StatusConflict)
 		return
 	}
 	reply(w, true, nil)
@@ -116,7 +116,7 @@ func (s *Server) applyUpdate() error {
 		return err
 	}
 	defer os.Remove(path)
-	description := filepath.Join(s.desk.Directory, "aktualizacja.json")
+	description := filepath.Join(s.desk.Directory, "update.json")
 	if err := os.WriteFile(description, signed, 0o600); err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func (s *Server) tellFresh() {
 	}
 	s.updates.mutex.Unlock()
 	if !quiet {
-		s.box.Tell(box.Alert{Title: "Jest nowa wersja Blackboxa", Text: "Kliknij, żeby zobaczyć, co się zmieniło, i ją zainstalować.", Place: "settings/about"})
+		s.box.Tell(box.Alert{Title: "A new version of Blackbox is available", Text: "Click to see what changed and install it.", Place: "settings/about"})
 	}
 }
 
@@ -157,7 +157,7 @@ func (s *Server) FollowUpdates(stop <-chan struct{}) {
 		s.updates.mutex.Unlock()
 		if s.desk.Settings.Get().Updates && due {
 			if err := s.checkUpdate(); err != nil {
-				log.Print("Aktualizacje: ", err)
+				log.Print("Updates: ", err)
 			}
 			s.tellFresh()
 		}

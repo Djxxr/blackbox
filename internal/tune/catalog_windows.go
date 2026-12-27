@@ -117,7 +117,7 @@ func registry(item Item, meaning map[string]uint32, always bool, numbers ...numb
 				wanted, known = uint32(parsed), true
 			}
 			if !known {
-				return errors.New("nieznana wartość")
+				return errors.New("unknown value")
 			}
 			var failure error
 			for _, number := range numbers {
@@ -132,31 +132,31 @@ var catalog = func() []tweak {
 	switched := map[string]uint32{"on": 1, "off": 0}
 	user, machine := winreg.User, winreg.Machine
 	tweaks := []tweak{
-		registry(Item{ID: "game-mode", Group: "Gry", Title: "Game Mode", Effect: Small, Suggested: "on", Options: onOff("Włączony", "Wyłączony"),
-			Note: "Windows nie instaluje aktualizacji i ogranicza pracę w tle, gdy grasz. Pomaga głównie na słabszych CPU."},
+		registry(Item{ID: "game-mode", Group: "Games", Title: "Game Mode", Effect: Small, Suggested: "on", Options: onOff("On", "Off"),
+			Note: "Windows doesn't install updates and limits background work while you play. It mainly helps on weaker CPUs."},
 			switched, false, number{user, gameBar, "AutoGameModeEnabled", 1}),
-		registry(Item{ID: "game-capture", Group: "Gry", Title: "Nagrywanie w Game Bar", Effect: Small, Options: onOff("Włączone", "Wyłączone"),
-			Note: "Pozwala nagrywać gry skrótem Win+Alt+R. Naprawdę obciąża GPU dopiero wtedy, gdy masz włączone nagrywanie w tle.",
-			Cost: "Po wyłączeniu nie nagrasz klipu w Game Bar. Programy takie jak OBS albo NVIDIA App działają dalej."},
+		registry(Item{ID: "game-capture", Group: "Games", Title: "Recording in Game Bar", Effect: Small, Options: onOff("On", "Off"),
+			Note: "Lets you record games with Win+Alt+R. It really loads the GPU only when background recording is on.",
+			Cost: "With it off you can't record a clip in Game Bar. Programs such as OBS or NVIDIA App still work."},
 			switched, false, number{user, gameDVR, "AppCaptureEnabled", 1}, number{user, gameStore, "GameDVR_Enabled", 1}),
 		mouse(),
 		plans(),
-		registry(Item{ID: "fast-startup", Group: "Zasilanie", Title: "Fast Startup", Effect: Steady, Admin: true, Options: onOff("Włączony", "Wyłączony"),
-			Note: "„Zamknij” nie zamyka wtedy Windowsa do końca, tylko usypia jego rdzeń. Start jest o kilka sekund szybszy, ale błędy sterowników potrafią przetrwać wyłączenie. Przy dual boot z Linuksem lepiej go wyłączyć.",
-			Cost: "Po wyłączeniu start potrwa trochę dłużej."},
+		registry(Item{ID: "fast-startup", Group: "Power", Title: "Fast Startup", Effect: Steady, Admin: true, Options: onOff("On", "Off"),
+			Note: "“Shut down” then doesn't fully close Windows but puts its core to sleep. Startup is a few seconds faster, but driver errors can survive a shutdown. With a Linux dual boot it's better to turn it off.",
+			Cost: "With it off, startup takes a little longer."},
 			switched, true, number{machine, fastStart, "HiberbootEnabled", 1}),
 		hibernation(),
-		registry(Item{ID: "transparency", Group: "Pulpit", Title: "Przezroczystość", Effect: Taste, Options: onOff("Włączona", "Wyłączona"),
-			Note: "Rozmyte tło paska zadań i menu. Różnicę w szybkości widać tylko na bardzo słabym GPU."},
+		registry(Item{ID: "transparency", Group: "Desktop", Title: "Transparency", Effect: Taste, Options: onOff("On", "Off"),
+			Note: "The blurred background of the taskbar and menus. You see a speed difference only on a very weak GPU."},
 			switched, false, number{user, personalize, "EnableTransparency", 1}),
 		animations(),
-		registry(Item{ID: "suggestions", Group: "Pulpit", Title: "Reklamy i podpowiedzi Windowsa", Effect: Taste, Suggested: "off", Options: onOff("Włączone", "Wyłączone"),
-			Note: "Propozycje programów w menu Start, porady i samo instalowanie sugerowanych aplikacji."},
+		registry(Item{ID: "suggestions", Group: "Desktop", Title: "Windows ads and suggestions", Effect: Taste, Suggested: "off", Options: onOff("On", "Off"),
+			Note: "Program suggestions in the Start menu, tips and suggested apps that install themselves."},
 			switched, false, number{user, suggestions, "SilentInstalledAppsEnabled", 1}, number{user, suggestions, "SystemPaneSuggestionsEnabled", 1},
 			number{user, suggestions, "SoftLandingEnabled", 1}, number{user, suggestions, "SubscribedContent-338388Enabled", 1}, number{user, suggestions, "SubscribedContent-338389Enabled", 1}),
-		registry(Item{ID: "delivery", Group: "Tło", Title: "Wysyłanie aktualizacji innym komputerom", Effect: Small, Admin: true, Options: onOff("Jak w Windowsie", "Wyłączone"),
-			Note: "Windows Update potrafi wymieniać się pobranymi aktualizacjami z innymi komputerami. Wyłączenie ma sens przy słabym albo płatnym łączu.",
-			Cost: "W Ustawieniach pojawi się napis, że tą opcją zarządza organizacja. To normalne."},
+		registry(Item{ID: "delivery", Group: "Background", Title: "Sending updates to other computers", Effect: Small, Admin: true, Options: onOff("As in Windows", "Off"),
+			Note: "Windows Update can exchange downloaded updates with other computers. Turning it off makes sense on a slow or metered connection.",
+			Cost: "Settings will say that your organization manages this option. That's normal."},
 			map[string]uint32{"on": 1, "off": 0}, false, number{machine, delivery, "DODownloadMode", 1}),
 	}
 	if build() >= windows11 {
@@ -164,8 +164,8 @@ var catalog = func() []tweak {
 	}
 	hags := number{machine, graphicsKey, "HwSchMode", 0}
 	if hags.exists() { // wpis tworzy sterownik karty, która to umie
-		tweaks = append(tweaks, registry(Item{ID: "hags", Group: "Gry", Title: "Hardware-accelerated GPU scheduling", Effect: Small, Admin: true, Needs: "restart", Options: onOff("Włączone", "Wyłączone"),
-			Note: "GPU sam układa kolejkę swojej pracy. Potrzebuje tego DLSS Frame Generation. Na starszych kartach zwykle nie daje nic, a czasem powoduje przycięcia."},
+		tweaks = append(tweaks, registry(Item{ID: "hags", Group: "Games", Title: "Hardware-accelerated GPU scheduling", Effect: Small, Admin: true, Needs: "restart", Options: onOff("On", "Off"),
+			Note: "The GPU arranges its own work queue. DLSS Frame Generation needs it. On older cards it usually gives nothing and sometimes causes stutters."},
 			map[string]uint32{"on": 2, "off": 1}, true, hags))
 	}
 	for _, known := range knownServices {
@@ -197,8 +197,8 @@ func windowedGames() tweak {
 		return key.Text(name)
 	}
 	return tweak{
-		Item: Item{ID: "windowed", Group: "Gry", Title: "Optymalizacja gier w oknie", Effect: Real, Suggested: "on", Options: onOff("Włączona", "Wyłączona"),
-			Note: "Starsze gry na DirectX 10 i 11 w trybie okna albo borderless dostają nowszy sposób wyświetlania. Mniejszy input lag i działający VRR."},
+		Item: Item{ID: "windowed", Group: "Games", Title: "Optimizations for windowed games", Effect: Real, Suggested: "on", Options: onOff("On", "Off"),
+			Note: "Older DirectX 10 and 11 games in windowed or borderless mode get a newer way of displaying frames. Lower input lag and working VRR."},
 		read: func() (string, error) {
 			if strings.Contains(read(), flag+"=1") {
 				return "on", nil
@@ -233,8 +233,8 @@ func parameters(action uintptr, number uintptr, data unsafe.Pointer, save uintpt
 
 func mouse() tweak {
 	return tweak{
-		Item: Item{ID: "mouse", Group: "Gry", Title: "Akceleracja myszy", Effect: Taste, Options: onOff("Włączona", "Wyłączona"),
-			Note: "Windows nazywa to „Zwiększ precyzję wskaźnika”. Kursor przesuwa się wtedy tym dalej, im szybszy jest ruch. Gracze FPS zwykle to wyłączają."},
+		Item: Item{ID: "mouse", Group: "Games", Title: "Mouse acceleration", Effect: Taste, Options: onOff("On", "Off"),
+			Note: "Windows calls it “Enhance pointer precision”. The faster you move, the farther the pointer goes. FPS players usually turn it off."},
 		read: func() (string, error) {
 			var values [3]int32
 			err := parameters(getMouse, 0, unsafe.Pointer(&values), 0)
@@ -252,9 +252,9 @@ func mouse() tweak {
 
 func animations() tweak {
 	return tweak{
-		Item: Item{ID: "animations", Group: "Pulpit", Title: "Animacje Windowsa", Effect: Taste, Options: onOff("Włączone", "Wyłączone"),
-			Note: "Bez nich okna i menu pojawiają się od razu. Komputer nie jest szybszy, ale tak się wydaje.",
-			Cost: "Wyłączy to też animacje w Blackboxie i na wielu stronach, bo pytają o to samo ustawienie."},
+		Item: Item{ID: "animations", Group: "Desktop", Title: "Windows animations", Effect: Taste, Options: onOff("On", "Off"),
+			Note: "Without them windows and menus appear at once. The computer isn't faster, but it feels that way.",
+			Cost: "It also turns off animations in Blackbox and on many websites, because they ask for the same setting."},
 		read: func() (string, error) {
 			var on int32
 			err := parameters(getAnimation, 0, unsafe.Pointer(&on), 0)
@@ -297,9 +297,9 @@ func listPlans() map[string]syscall.GUID {
 
 func plans() tweak {
 	const saver, balanced, high = "a1841308-3541-4fab-bc81-f71556f20b4a", "381b4222-f694-41f0-9685-ff5bb260df2e", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
-	item := Item{ID: "power", Group: "Zasilanie", Title: "Plan zasilania", Effect: Real,
-		Note: "Zrównoważony na nowych CPU i tak podbija zegary, gdy trzeba. Wysoka wydajność daje najwyżej kilka procent, za to grzeje też na pulpicie.",
-		Cost: "Szybszy plan to więcej prądu i hałasu."}
+	item := Item{ID: "power", Group: "Power", Title: "Power plan", Effect: Real,
+		Note: "On new CPUs Balanced raises the clocks when needed anyway. High performance gives a few percent at most, but also heats up on the desktop.",
+		Cost: "A faster plan means more power and noise."}
 	known := listPlans()
 	for _, id := range []string{saver, balanced, high} {
 		if guid, ok := known[id]; ok {
@@ -319,7 +319,7 @@ func plans() tweak {
 			if plan := ActivePlan(); plan != "" {
 				return plan, nil
 			}
-			return "", errors.New("Windows nie podał planu")
+			return "", errors.New("Windows didn't report the plan")
 		},
 		write: SetPlan,
 	}
@@ -342,7 +342,7 @@ func ActivePlan() string {
 func SetPlan(plan string) error {
 	id, ok := listPlans()[plan]
 	if !ok {
-		return errors.New("nie ma takiego planu zasilania")
+		return errors.New("there is no such power plan")
 	}
 	if code, _, _ := choosePlan.Call(0, uintptr(unsafe.Pointer(&id))); code != 0 {
 		return syscall.Errno(code)
@@ -373,12 +373,12 @@ func portable() bool {
 
 func hibernation() tweak {
 	state := number{winreg.Machine, powerKey, "HibernateEnabled", 0}
-	note := "Zapisuje RAM na dysk i całkiem wyłącza komputer. Potrzebuje do tego dużego pliku hiberfil.sys."
+	note := "Saves RAM to the disk and turns the computer off completely. It needs the large hiberfil.sys file for that."
 	if info, err := os.Stat(filepath.Join(windowsDrive(), "hiberfil.sys")); err == nil && info.Size() > 0 {
-		note += fmt.Sprintf(" Teraz zajmuje on około %.0f GB i tyle odzyskasz na dysku systemowym.", float64(info.Size())/(1<<30))
+		note += fmt.Sprintf(" It takes about %.0f GB now, and that's how much you get back on the system disk.", float64(info.Size())/(1<<30))
 	}
-	item := Item{ID: "hibernation", Group: "Zasilanie", Title: "Hibernacja", Effect: Real, Admin: true, Options: onOff("Włączona", "Wyłączona"),
-		Note: note, Cost: "Bez niej nie działa hibernacja i Fast Startup. Zwykłe uśpienie działa dalej. W laptopie lepiej ją zostawić."}
+	item := Item{ID: "hibernation", Group: "Power", Title: "Hibernation", Effect: Real, Admin: true, Options: onOff("On", "Off"),
+		Note: note, Cost: "Without it hibernation and Fast Startup don't work. Normal sleep still does. On a laptop it's better to keep it."}
 	return tweak{Item: item,
 		read: func() (string, error) {
 			return map[bool]string{true: "on", false: "off"}[state.get() != 0], nil
@@ -410,24 +410,24 @@ type knownService struct {
 }
 
 var knownServices = []knownService{
-	{"DiagTrack", "Telemetria Windowsa", "Zbiera dane o działaniu komputera i wysyła je do Microsoftu.", "", Small, "disabled"},
-	{"WSearch", "Windows Search", "Indeksuje pliki, żeby szukanie w menu Start i Eksploratorze było szybkie. Na HDD potrafi mocno zajmować dysk.", "Szukanie plików będzie wolniejsze, a w Outlooku może nie działać.", Small, ""},
-	{"SysMain", "SysMain (dawniej Superfetch)", "Wczytuje z góry programy, których często używasz. Na SSD różnica jest prawie żadna w obie strony. Na HDD czasem zajmuje dysk po starcie.", "", Small, ""},
-	{"Spooler", "Drukowanie", "Potrzebna tylko do drukowania, także do pliku PDF.", "Drukarki i „Microsoft Print to PDF” przestaną działać.", Small, ""},
-	{"MapsBroker", "Mapy offline", "Aktualizuje mapy pobrane w aplikacji Mapy.", "", Small, "disabled"},
-	{"lfsvc", "Geolokalizacja", "Podaje programom położenie komputera.", "Pogoda i mapy nie będą znały Twojego miejsca.", Small, ""},
-	{"WMPNetworkSvc", "Udostępnianie multimediów", "Udostępnia bibliotekę Windows Media Player w sieci domowej.", "", Small, ""},
-	{"RemoteRegistry", "Rejestr zdalny", "Pozwala innym komputerom w sieci zmieniać rejestr. W domu niepotrzebna.", "", Steady, "disabled"},
-	{"RetailDemo", "Tryb pokazowy", "Służy komputerom na wystawach w sklepach.", "", Small, ""},
-	{"Fax", "Faks", "Wysyła i odbiera faksy.", "", Small, ""},
+	{"DiagTrack", "Windows telemetry", "Collects data about how the computer works and sends it to Microsoft.", "", Small, "disabled"},
+	{"WSearch", "Windows Search", "Indexes files so that search in the Start menu and File Explorer is fast. On an HDD it can keep the disk very busy.", "Searching for files will be slower, and in Outlook it may not work.", Small, ""},
+	{"SysMain", "SysMain (formerly Superfetch)", "Loads programs you use often ahead of time. On an SSD the difference is almost none either way. On an HDD it sometimes keeps the disk busy after startup.", "", Small, ""},
+	{"Spooler", "Printing", "Needed only for printing, including to a PDF file.", "Printers and “Microsoft Print to PDF” will stop working.", Small, ""},
+	{"MapsBroker", "Offline maps", "Updates maps downloaded in the Maps app.", "", Small, "disabled"},
+	{"lfsvc", "Location", "Tells programs where the computer is.", "Weather and maps won't know your location.", Small, ""},
+	{"WMPNetworkSvc", "Media sharing", "Shares the Windows Media Player library on the home network.", "", Small, ""},
+	{"RemoteRegistry", "Remote registry", "Lets other computers on the network change the registry. Not needed at home.", "", Steady, "disabled"},
+	{"RetailDemo", "Demo mode", "Meant for computers on display in shops.", "", Small, ""},
+	{"Fax", "Fax", "Sends and receives faxes.", "", Small, ""},
 }
 
 var startKinds = map[uint32]string{2: "auto", 3: "manual", 4: "disabled"}
 
 func (k knownService) tweak() tweak {
 	return tweak{
-		Item: Item{ID: "service-" + k.name, Group: "Usługi", Title: k.title, Note: k.note, Cost: k.cost, Effect: k.effect, Suggested: k.suggested, Admin: true,
-			Options: []Option{{"auto", "Automatycznie"}, {"manual", "Gdy potrzebna"}, {"disabled", "Wyłączona"}}},
+		Item: Item{ID: "service-" + k.name, Group: "Services", Title: k.title, Note: k.note, Cost: k.cost, Effect: k.effect, Suggested: k.suggested, Admin: true,
+			Options: []Option{{"auto", "Automatic"}, {"manual", "When needed"}, {"disabled", "Off"}}},
 		read: func() (string, error) {
 			key, err := winreg.Open(winreg.Machine, services+k.name, winreg.View64)
 			if err != nil {
@@ -438,7 +438,7 @@ func (k knownService) tweak() tweak {
 			if kind := startKinds[start]; kind != "" {
 				return kind, nil
 			}
-			return "", errors.New("to nie jest zwykła usługa")
+			return "", errors.New("this isn't an ordinary service")
 		},
 		write: func(value string) error {
 			for number, kind := range startKinds {
@@ -446,7 +446,7 @@ func (k knownService) tweak() tweak {
 					return configure(k.name, number)
 				}
 			}
-			return errors.New("nieznany sposób uruchamiania")
+			return errors.New("unknown startup type")
 		},
 	}
 }

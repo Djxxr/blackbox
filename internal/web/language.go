@@ -8,7 +8,7 @@ import (
 	"blackbox/internal/language"
 )
 
-// page oddaje okno od razu w wybranym języku, żeby skrypty znały go przed pierwszym zdaniem.
+// page serves the window in the chosen language right away, so the scripts know it before the first sentence.
 func page(ui fs.FS) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		content, err := fs.ReadFile(ui, "index.html")
@@ -16,9 +16,7 @@ func page(ui fs.FS) http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		if language.English() {
-			content = bytes.Replace(content, []byte(`<html lang="pl">`), []byte(`<html lang="en">`), 1)
-		}
+		content = bytes.Replace(content, []byte(`<html lang="en">`), []byte(`<html lang="`+language.Code()+`">`), 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(content)
 	}
@@ -26,5 +24,5 @@ func page(ui fs.FS) http.HandlerFunc {
 
 func dictionary(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Write(language.Dictionary)
+	w.Write(language.Dictionary())
 }

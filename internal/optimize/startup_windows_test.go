@@ -24,7 +24,7 @@ func TestStartupCanBeSwitchedOffAndBack(t *testing.T) {
 		return false
 	}
 	if !enabled() || SetStartup(userRun+name, false) != nil || enabled() || SetStartup(userRun+name, true) != nil || !enabled() {
-		t.Fatal("przełącznik nie działa")
+		t.Fatal("przełącznik nie is running")
 	}
 	if state := approvedState(false, time.Now()); len(state) != 12 || state[0] != 3 || state[11] == 0 {
 		t.Fatalf("%v", state)

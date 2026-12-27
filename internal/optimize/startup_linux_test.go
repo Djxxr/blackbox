@@ -23,7 +23,7 @@ func TestStartupCanBeSwitchedOffAndBack(t *testing.T) {
 		return false
 	}
 	if !enabled() || SetStartup("discord.desktop", false) != nil || enabled() || SetStartup("discord.desktop", true) != nil || !enabled() {
-		t.Fatal("przełącznik nie działa")
+		t.Fatal("przełącznik nie is running")
 	}
 	if content, _ := os.ReadFile(path); string(content) != original {
 		t.Fatalf("po powrocie plik ma być taki jak na początku:\n%s", content)

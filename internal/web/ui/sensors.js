@@ -2,14 +2,14 @@
 
 import { driverCard } from "./driver.js";
 import { technical } from "./look.js";
-import { LOCALE, ask, make, when } from "./words.js";
+import { LOCALE, asIs, ask, make, when } from "./words.js";
 
 const HOUR = 3_600_000;
 const POLL_MS = 5000;
-const PERIODS = [[1, "Godzina"], [24, "Doba"], [168, "Tydzień"]];
+const PERIODS = [[1, "Hour"], [24, "Day"], [168, "Week"]];
 const [WIDE, HIGH] = [220, 34];
-const NAMES = { Charge: "Naładowanie", Health: "Kondycja", "Thermal throttling": "Zwalnia przez temperaturę" };
-const PARTS = { cpu: "CPU", gpu: "GPU", ram: "RAM", disk: "Dysk", board: "Płyta główna", power: "Bateria" };
+const NAMES = { Charge: "Charge", Health: "Health", "Thermal throttling": "Slowing down because of temperature" };
+const PARTS = { cpu: "CPU", gpu: "GPU", ram: "RAM", disk: "Disk", board: "Motherboard", power: "Battery" };
 const format = (digits) => new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const [none, one, two] = [format(0), format(1), format(2)];
 const UNITS = {
@@ -20,7 +20,7 @@ const UNITS = {
   power: (value) => `${one.format(value)} W`,
   clock: (value) => `${two.format(value / 1000)} GHz`,
   level: (value) => `${none.format(value)}%`,
-  flag: () => "tak",
+  flag: () => "yes",
 };
 
 let hours = 24;
@@ -47,7 +47,7 @@ export async function showSensors(say, place, tools) {
   hideSensors();
   const list = make("div", "", "choices");
   list.setAttribute("role", "radiogroup");
-  list.setAttribute("aria-label", "Okres");
+  list.setAttribute("aria-label", "Period");
   for (const [value, title] of PERIODS) {
     const option = make("label");
     const input = make("input");
@@ -76,7 +76,7 @@ export async function showSensors(say, place, tools) {
 function render({ tracks, live, source, native, on }, say, place, again) {
   const now = tracks.filter(({ id }) => id in live).map((track) => ({ ...track, value: live[track.id] }));
   const temperatures = ["cpu", "gpu"].map((part) => [PARTS[part], warmest(now, part)]).filter(([, value]) => value);
-  say(!on ? "Czujniki są wyłączone" : temperatures.length ? temperatures.map(([name, value]) => `${name} ${none.format(value)}°C`).join(", ") : now.length ? "Czujniki działają" : tracks.length ? "Czujniki teraz nic nie podają" : "Ten komputer nie podaje jeszcze żadnych czujników");
+  say(!on ? "Sensors are turned off" : temperatures.length ? temperatures.map(([name, value]) => `${name} ${none.format(value)}°C`).join(", ") : now.length ? "The sensors are working" : tracks.length ? "The sensors report nothing right now" : "This computer doesn't report any sensors yet");
 
   const parts = [];
   if (!on) parts.push(offNote());
@@ -93,8 +93,8 @@ function render({ tracks, live, source, native, on }, say, place, again) {
     parts.push(article);
   }
   if (source && !native) {
-    const note = make("p", source === "PawnIO" ? "Czujniki CPU i płyty podaje usługa Blackbox Sensors. " : `Czujniki CPU i płyty podaje ${source}. Znikną stąd, gdy ten program się zamknie. `, "dim");
-    const link = make("a", "Ustawienia czujników");
+    const note = make("p", source === "PawnIO" ? "CPU and board sensors come from the Blackbox Sensors service. " : `CPU and board sensors come from ${source}. They disappear when that program closes. `, "dim");
+    const link = make("a", "Sensor settings");
     link.href = "#settings/sensors";
     note.append(link);
     parts.push(note);
@@ -112,13 +112,13 @@ function row(track, value) {
   const current = value ?? track.value;
   const hot = limit && current >= limit;
   const off = rail && (current < rail[0] || current > rail[1]);
-  if (hot) name.append(make("small", "Na granicy temperatury", "alarm"));
-  if (off) name.append(make("small", `Poza normą ${two.format(rail[0])}–${two.format(rail[1])} V. Czujniki płyt bywają niedokładne, sprawdź w BIOS-ie.`, "alarm"));
-  if (value === undefined) name.append(make("small", `Ostatnio ${when(last).toLowerCase()}`));
+  if (hot) name.append(make("small", "At the temperature limit", "alarm"));
+  if (off) name.append(make("small", `Outside the ${two.format(rail[0])}–${two.format(rail[1])} V range. Board sensors can be inaccurate, check in the BIOS.`, "alarm"));
+  if (value === undefined) name.append(make("small", `Last ${when(last, true)}`));
   if (technical()) name.append(make("small", track.id.replaceAll("|", " / ")));
   const reading = make("b", UNITS[kind](current), "value");
   const range = make("span", kind === "flag" || min === max ? "" : `${UNITS[kind](min)} – ${UNITS[kind](max)}`, "range");
-  range.title = "Najmniej i najwięcej w tym okresie";
+  range.title = "Lowest and highest in this period";
   line.append(name, spark(track), range, reading);
   return line;
 }
@@ -152,8 +152,8 @@ function spark({ line, min, max, kind }) {
 }
 
 function offNote() {
-  const note = make("p", "Włączysz je w ");
-  const link = make("a", "Settings, Access");
+  const note = make("p", "You can turn it on in ");
+  const link = make("a", asIs("Settings, Access"));
   link.href = "#settings/access";
   note.append(link, ".");
   return note;
@@ -162,6 +162,6 @@ function offNote() {
 /** Windows nie daje tych liczb zwykłym programom, więc trzeba uczciwie powiedzieć dlaczego i co z tym zrobić. */
 function guide(again) {
   const box = make("article", "", "guide");
-  box.append(make("h2", "Brakuje CPU, napięć i wentylatorów"), driverCard(() => setTimeout(() => again().catch(() => {}), 1500)));
+  box.append(make("h2", "CPU, voltages and fans are missing"), driverCard(() => setTimeout(() => again().catch(() => {}), 1500)));
   return box;
 }

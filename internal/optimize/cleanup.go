@@ -39,7 +39,7 @@ type Cleaned struct {
 func Cleanups() []Cleanup {
 	found := []Cleanup{}
 	if size, count, known := trash(); known {
-		found = append(found, Cleanup{trashID, "Kosz", "Po opróżnieniu plików nie da się przywrócić.", "", size, count})
+		found = append(found, Cleanup{trashID, "Bin", "Once emptied, the files can't be restored.", "", size, count})
 	}
 	for _, place := range places() {
 		size, count := measure(place)
@@ -56,7 +56,7 @@ func Clean(id string) (Cleaned, error) {
 	}
 	index := slices.IndexFunc(places(), func(place place) bool { return place.id == id })
 	if index < 0 {
-		return Cleaned{}, errors.New("nieznane miejsce")
+		return Cleaned{}, errors.New("unknown place")
 	}
 	return clean(places()[index]), nil
 }

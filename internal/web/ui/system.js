@@ -8,7 +8,7 @@ import { hideNetwork, showNetwork } from "./network.js";
 import { allPlaces, isSimple, sideMenu, tabOf } from "./places.js";
 import { hideSensors, showSensors } from "./sensors.js";
 import { hideStability, showStability } from "./stability.js";
-import { ask, count, day, element, make, plural } from "./words.js";
+import { LOCALE, asIs, ask, count, day, element, make, plural } from "./words.js";
 
 const DAY = 86_400_000;
 const MOST = 400; // dłuższej listy i tak nikt nie przewinie, od tego jest filtr
@@ -19,9 +19,11 @@ const NETWORK = "network";
 const STABILITY = "stability";
 const VIEWS = [CHANGES, SENSORS, NETWORK, STABILITY, LOG];
 const PAGES = [SENSORS, NETWORK, STABILITY]; // te mają własny układ, bez filtra
+const OURS = ["system", "hardware", "settings"]; // here Blackbox gives the names, elsewhere they come from the system
+const named = (category, name) => (OURS.includes(category) ? name : asIs(name));
 const SIGN = { added: "+", removed: "−", changed: "~" };
-const SPOKEN = { added: "nowe", removed: "usunięte", changed: "zmienione" };
-const PERIODS = { 1: "Od wczoraj", 7: "Od tygodnia", 30: "Od miesiąca" };
+const SPOKEN = { added: "new", removed: "deleted", changed: "changed" };
+const PERIODS = { 1: "Since yesterday", 7: "Since last week", 30: "Since last month" };
 
 let categories = [];
 let items = [];
@@ -79,10 +81,10 @@ function renderCategories() {
     return node;
   };
   // W trybie prostym zostaje to, co odpowiada na pytania. Spisy całego systemu są dla dociekliwych.
-  const list = isSimple() ? [] : [make("p", "Teraz w systemie", "dim"), ...categories.map(({ id, title }) => link(id, title, failed.includes(id) ? "?" : count(items.filter(({ category }) => category === id).length)))];
+  const list = isSimple() ? [] : [make("p", "In the system now", "dim"), ...categories.map(({ id, title }) => link(id, title, failed.includes(id) ? "?" : count(items.filter(({ category }) => category === id).length)))];
   element("categories").replaceChildren(
-    link(CHANGES, "Changes"),
-    link(NETWORK, "Network"),
+    link(CHANGES, asIs("Changes")),
+    link(NETWORK, asIs("Network")),
     ...(isSimple() && chosen !== LOG ? [] : [link(LOG, "Event Log")]), ...list, ...(isSimple() ? [allPlaces()] : []),
   );
 }
@@ -91,7 +93,7 @@ async function compare() {
   const to = period ? Date.now() : new Date(`${element("to").value}T23:59:59`).getTime();
   const from = period ? Date.now() - period * DAY : new Date(`${element("from").value}T00:00:00`).getTime();
   if (!(from < to)) {
-    element("difference").textContent = "Data początkowa musi być wcześniejsza niż końcowa.";
+    element("difference").textContent = "The start date must be earlier than the end date.";
     element("rows").replaceChildren();
     return;
   }
@@ -105,13 +107,13 @@ const typed = () => element("filter").value.toLowerCase().split(/\s+/).filter(Bo
 function renderChanges() {
   const { changes, marks, first, from } = comparison;
   const words = typed();
-  const start = PERIODS[period] ?? `Od ${day(from)}`;
+  const start = PERIODS[period] ?? `Since ${day(from)}`;
   element("difference").textContent = changes.length
-    ? changes.length === 1 ? `${start} zmieniła się ${plural(1, "rzecz", "rzeczy", "rzeczy")}` : `${start} zmieniło się ${plural(changes.length, "rzecz", "rzeczy", "rzeczy")}`
-    : marks.length ? `${start} nie zmieniły się pliki ani ustawienia, ale Event Log ma wpisy` : `${start} nic się nie zmieniło`;
+    ? `${start}, ${plural(changes.length, "thing", "things")} changed`
+    : marks.length ? `${start}, no files or settings changed, but the Event Log has entries` : `${start}, nothing changed`;
   const parts = [];
   const beginning = Date.parse(first);
-  if (beginning > from) parts.push(make("p", `Pierwszy snapshot systemu jest z ${day(beginning)}. Wcześniejsze zmiany pochodzą tylko z Event Logu.`, "dim"));
+  if (beginning > from) parts.push(make("p", `The first system snapshot is from ${day(beginning)}. Earlier changes come only from the Event Log.`, "dim"));
   const groups = Object.groupBy(changes.filter((change) => matches(words, change.name, change.before, change.after)), ({ category }) => category);
   for (const { id, title } of categories) if (groups[id]) parts.push(article(title, groups[id].map(changeRow)));
   const events = gather(marks.filter((mark) => matches(words, mark.title, mark.detail)));
@@ -120,7 +122,7 @@ function renderChanges() {
     list.append(...events.reverse().map((mark) => logEntry(mark, true)));
     parts.push(article("Event Log", [list], events.length));
   }
-  if (!parts.length && words.length) parts.push(make("p", "Nic takiego tu nie ma.", "dim"));
+  if (!parts.length && words.length) parts.push(make("p", "Nothing like that here.", "dim"));
   element("rows").replaceChildren(...parts);
 }
 
@@ -132,15 +134,15 @@ function article(title, rows, size = rows.length) {
   return result;
 }
 
-function changeRow({ kind, name, before, after, note }) {
+function changeRow({ category, kind, name, before, after, note }) {
   const row = make("div", "", `entry ${kind}`);
   const sign = make("span", SIGN[kind], "sign");
   sign.title = SPOKEN[kind];
   const title = make("div");
-  title.append(make("b", name));
+  title.append(make("b", named(category, name)));
   if (note) title.append(make("small", note));
   const value = make("p");
-  if (kind === "changed") value.append(make("s", before || "puste"), " → ", after || "puste");
+  if (kind === "changed") value.append(make("s", before || "empty"), " → ", after || "empty");
   else value.textContent = after || before || "";
   row.append(sign, title, value);
   return row;
@@ -150,18 +152,18 @@ function renderItems() {
   const { title } = categories.find(({ id }) => id === chosen);
   const words = typed();
   const inside = items.filter(({ category }) => category === chosen);
-  const found = inside.filter((item) => matches(words, item.name, item.value, item.note)).sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  const found = inside.filter((item) => matches(words, item.name, item.value, item.note)).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   element("difference").textContent = `${title}: ${count(inside.length)}`;
   const rows = found.slice(0, MOST).map(({ name, value, note }) => {
     const row = make("div", "", "entry");
     const heading = make("div");
-    heading.append(make("b", name));
+    heading.append(make("b", named(chosen, name)));
     if (note) heading.append(make("small", note));
     row.append(heading, make("p", value));
     return row;
   });
-  if (!found.length) rows.push(make("p", words.length ? "Nic takiego tu nie ma." : failed.includes(chosen) ? "System nie pozwolił tego odczytać." : items.length ? "Pusto." : "Pierwszy snapshot właśnie powstaje.", "dim"));
-  if (found.length > MOST) rows.push(make("p", `I jeszcze ${count(found.length - MOST)}. Zawęź filtrem.`, "dim"));
+  if (!found.length) rows.push(make("p", words.length ? "Nothing like that here." : failed.includes(chosen) ? "The system didn't allow this to be read." : items.length ? "Empty." : "The first snapshot is being made.", "dim"));
+  if (found.length > MOST) rows.push(make("p", `And ${count(found.length - MOST)} more. Narrow it down with the filter.`, "dim"));
   element("rows").replaceChildren(...rows);
 }
 

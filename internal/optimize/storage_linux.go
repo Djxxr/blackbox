@@ -35,7 +35,7 @@ func elsewhere(info fs.FileInfo, device uint64) bool {
 func places() []place {
 	cache, _ := os.UserCacheDir()
 	return []place{
-		{id: "thumbnails", title: "Thumbnail cache", note: "System zrobi je ponownie, gdy będą potrzebne.", path: filepath.Join(cache, "thumbnails")},
+		{id: "thumbnails", title: "Thumbnail cache", note: "The system will make them again when they are needed.", path: filepath.Join(cache, "thumbnails")},
 	}
 }
 
@@ -91,7 +91,7 @@ func keptPlaces() []string {
 	for _, name := range []string{"usr", "etc", "boot", "efi", "var", "bin", "sbin", "lib", "lib64", "proc", "sys", "dev", "run", "nix", "snap"} {
 		places = append(places, "/"+name+wholeMark)
 	}
-	for _, name := range []string{".config", ".local", ".local/share", ".cache", "Documents", "Dokumenty", "Desktop", "Pulpit", "Downloads", "Pobrane", "Pictures", "Obrazy", "Videos", "Wideo", "Music", "Muzyka"} {
+	for _, name := range []string{".config", ".local", ".local/share", ".cache", "Documents", "Documents", "Desktop", "Desktop", "Downloads", "Downloads", "Pictures", "Pictures", "Videos", "Videos", "Music", "Music"} {
 		places = append(places, filepath.Join(home, name))
 	}
 	return places

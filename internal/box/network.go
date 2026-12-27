@@ -35,7 +35,7 @@ func (b *Box) connect(stop <-chan struct{}) {
 			err := b.samples.AppendNet(net)
 			if message := text(err); message != failed {
 				failed = message
-				log.Printf("Sieć: %v", err)
+				log.Printf("Network: %v", err)
 			}
 			b.mutex.Lock()
 			b.nets, b.route = append(network.Recent(b.nets, time.Now()), net), route

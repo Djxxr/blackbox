@@ -99,7 +99,7 @@ func setupAsAdmin(command string, arguments []string) error {
 		return setup.Install(source, version)
 	case setup.CommandUpdate:
 		if len(arguments) != 2 {
-			return errors.New("tę komendę uruchamia sam Blackbox")
+			return errors.New("Blackbox runs this command by itself")
 		}
 		return updateAsAdmin(arguments[0], arguments[1])
 	case setup.CommandRemove:
@@ -109,7 +109,7 @@ func setupAsAdmin(command string, arguments []string) error {
 		}
 		return setup.Remove(user)
 	}
-	return errors.New("nieznana komenda")
+	return errors.New("unknown command")
 }
 
 // updateAsAdmin sprawdza podpis i sumę jeszcze raz, na treści, którą naprawdę zainstaluje. Plik leży w katalogu użytkownika,
@@ -132,7 +132,7 @@ func updateAsAdmin(path, description string) error {
 		return err
 	}
 	if !update.Newer(release.Version, version) {
-		return fmt.Errorf("wersja %s nie jest nowsza", release.Version)
+		return fmt.Errorf("version %s isn't newer", release.Version)
 	}
 	program, err := read(path, mostUpdate)
 	if err != nil {

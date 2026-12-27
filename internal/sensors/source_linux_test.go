@@ -38,11 +38,11 @@ func TestKernelSensors(t *testing.T) {
 		{Temperature, CPU, "k10temp", "Tctl", 61.25},
 		{Voltage, Board, "nct6798", "Vcore", 1.288},
 		{Voltage, Board, "nct6798", "+3.3V", 3.328},
-		{Fan, Board, "nct6798", "Wentylator 2", 980},
+		{Fan, Board, "nct6798", "Fan 2", 980},
 		{Temperature, Disk, "Samsung SSD 980", "Composite", 39.85},
 		{Level, Battery, "SMP DELL 0RJ40", Charge, 83},
 		{Level, Battery, "SMP DELL 0RJ40", Health, 85},
-		{Power, Battery, "SMP DELL 0RJ40", "Pobór mocy", 7.9},
+		{Power, Battery, "SMP DELL 0RJ40", "Power draw", 7.9},
 	} {
 		reading, ok := find(got, want.Name)
 		if !ok || reading.Kind != want.Kind || reading.Part != want.Part || reading.Device != want.Device || math.Abs(reading.Value-want.Value) > 0.001 {
@@ -50,6 +50,6 @@ func TestKernelSensors(t *testing.T) {
 		}
 	}
 	if len(got) != 9 { // powyższe i napięcie baterii
-		t.Errorf("%d odczytów: %+v", len(got), got)
+		t.Errorf("%d readings: %+v", len(got), got)
 	}
 }

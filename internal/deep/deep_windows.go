@@ -46,7 +46,7 @@ func readDisks(report *Report) error {
 	output, err := run.Output(windowsPath("System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
 		"-NoProfile", "-NonInteractive", "-Command", diskScript)
 	if err != nil {
-		return fmt.Errorf("Windows nie oddał danych SMART: %w", err)
+		return fmt.Errorf("Windows didn't return SMART data: %w", err)
 	}
 	disks, err := parseDisks(output)
 	report.Disks = append(report.Disks, disks...)
@@ -56,7 +56,7 @@ func readDisks(report *Report) error {
 func parseDisks(output []byte) ([]Disk, error) {
 	output = bytes.TrimSpace(bytes.TrimPrefix(output, []byte("\xef\xbb\xbf")))
 	if len(output) == 0 {
-		return nil, errors.New("żaden dysk nie podał danych SMART")
+		return nil, errors.New("no disk returned SMART data")
 	}
 	if output[0] == '{' { // jeden dysk PowerShell oddaje bez listy
 		output = append(append([]byte{'['}, output...), ']')
@@ -123,7 +123,7 @@ func readBoots(report *Report) error {
 	output, err := run.Output(windowsPath("System32", "wevtutil.exe"), "qe", "Microsoft-Windows-Diagnostics-Performance/Operational",
 		"/q:*[System[(EventID >= 100 and EventID <= 110)]]", "/f:xml", "/rd:true", "/c:300", "/uni:true")
 	if err != nil && len(output) == 0 {
-		return fmt.Errorf("Windows nie oddał dziennika startu: %w", err)
+		return fmt.Errorf("Windows didn't return the boot log: %w", err)
 	}
 	report.Boots = append(report.Boots, parseBoots(output)...)
 	return nil

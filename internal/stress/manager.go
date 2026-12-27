@@ -189,7 +189,7 @@ func (m *Manager) Start(parts []Part, minutes int) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	if m.current != nil {
-		return errors.New("test już trwa")
+		return errors.New("a test is already running")
 	}
 	now := time.Now()
 	m.current = &Result{Started: now, Pulse: now, PhaseAt: now, Parts: parts, Minutes: minutes, Phases: phases, Faults: []Fault{}, Notes: []string{}}
@@ -229,10 +229,10 @@ func (m *Manager) Report(screen Screen) {
 		screen.Card = screen.Card[:200]
 	}
 	if screen.Wrong > m.screen.Wrong {
-		m.fault(-1, "GPU policzył tę samą klatkę inaczej", screen.Wrong-m.screen.Wrong)
+		m.fault(-1, "The GPU computed the same frame differently", screen.Wrong-m.screen.Wrong)
 	}
 	if screen.Lost && !m.screen.Lost {
-		m.fault(-1, "Karta przestała odpowiadać i sterownik GPU musiał ją zresetować", 1)
+		m.fault(-1, "The card stopped responding and the GPU driver had to reset it", 1)
 	}
 	m.current.Card = screen.Card
 	m.current.Frames = max(m.current.Frames, screen.Frames)
@@ -265,7 +265,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 	m.mutex.Lock()
 	result.Idle12 = rail12(readings)
 	if _, known := sensors.Hottest(readings, sensors.CPU); !known && slices.Contains(result.Parts, CPU) {
-		m.note("Temperatura CPU jest nieznana, więc test nie mógł jej pilnować. CPU w razie czego sam zwalnia albo się wyłącza.")
+		m.note("The CPU temperature is unknown, so the test couldn't watch it. The CPU slows down or turns off by itself if needed.")
 	}
 	m.mutex.Unlock()
 	for i := range result.Phases {
@@ -312,7 +312,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 	m.mutex.Lock()
 	result.Hardware = hardware
 	if corrected > 0 {
-		m.note(fmt.Sprintf("System zapisał też skorygowane błędy sprzętu, razy: %d. Pojedyncze są niegroźne, ale wiele naraz przy podkręconym CPU to znak ostrzegawczy.", corrected))
+		m.note(fmt.Sprintf("The system also recorded corrected hardware errors: %d. Single ones are harmless, but many at once with an overclocked CPU are a warning sign.", corrected))
 	}
 	if hardware > 0 && outcome != Hot {
 		outcome = Failed
@@ -322,7 +322,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 	m.keep(finished)
 	m.current, m.cancel = nil, nil
 	if err := m.save(); err != nil {
-		log.Printf("Test stabilności: %v", err)
+		log.Printf("Stability test: %v", err)
 	}
 	m.mutex.Unlock()
 	if m.system.Finished != nil && outcome != Stopped && outcome != Empty {
@@ -342,7 +342,7 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 		m.mutex.Lock()
 		result.Total = total
 		if megabytes < leastMemory {
-			m.note(fmt.Sprintf("RAM: wolne było tylko %d MB, za mało na test. Zamknij programy i spróbuj jeszcze raz.", free))
+			m.note(fmt.Sprintf("RAM: only %d MB was free, too little for the test. Close programs and try again.", free))
 			phase.Outcome = "skipped"
 			m.mutex.Unlock()
 			return ""
@@ -363,7 +363,7 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 	}
 	if err != nil {
 		m.mutex.Lock()
-		m.note("Nie udało się uruchomić obciążenia: " + err.Error())
+		m.note("The load couldn't be started: " + err.Error())
 		phase.Outcome = "skipped"
 		m.mutex.Unlock()
 		return ""
@@ -396,10 +396,10 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 			m.mutex.Lock()
 			defer m.mutex.Unlock()
 			if text := complaints.String(); strings.Contains(text, "out of memory") || strings.Contains(text, "cannot allocate") {
-				m.note("System nie dał na test tyle RAM-u, ile sam pokazywał jako wolne, więc ten etap został pominięty.")
+				m.note("The system didn't give the test as much RAM as it showed as free, so this stage was skipped.")
 				phase.Outcome = "skipped"
 			} else {
-				m.fault(-1, "Proces z obciążeniem nagle się zakończył", 1)
+				m.fault(-1, "The load process ended suddenly", 1)
 			}
 			return ""
 		case <-ticker.C:
@@ -418,7 +418,7 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 			saved = time.Now()
 			result.Pulse = saved
 			if err := m.save(); err != nil {
-				log.Printf("Test stabilności: %v", err)
+				log.Printf("Stability test: %v", err)
 			}
 		}
 		over := phase.Window && m.windowGone(phase, started)
@@ -440,13 +440,13 @@ func (m *Manager) windowGone(phase *Phase, started time.Time) bool {
 	case m.screen.Lost:
 		return alone
 	case m.screen.Software:
-		m.note("Przeglądarka nie używa karty graficznej, więc GPU nie był sprawdzany.")
+		m.note("The browser isn't using the graphics card, so the GPU wasn't checked.")
 	case m.screen.Problem != "":
-		m.note("GPU nie był sprawdzany: " + m.screen.Problem)
+		m.note("The GPU wasn't checked: " + m.screen.Problem)
 	case m.screen.Frames == 0 && time.Since(started) > windowFirst:
-		m.note("GPU nie był sprawdzany, bo okno Blackboxa było zamknięte albo karta nie ruszyła.")
+		m.note("The GPU wasn't checked, because the Blackbox window was closed or the card didn't start.")
 	case !m.seen.IsZero() && time.Since(m.seen) > windowGap:
-		m.note("Test GPU skończył się wcześniej, bo okno Blackboxa zostało zamknięte.")
+		m.note("The GPU test ended early because the Blackbox window was closed.")
 		if alone {
 			phase.Outcome = "done"
 		}

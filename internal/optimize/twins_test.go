@@ -62,7 +62,7 @@ func TestTwins(t *testing.T) {
 
 func TestStorageRemovesOnlyWhatItMay(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"gry/duza", "gry/mala", "filmy/film"} {
+	for _, name := range []string{"games/duza", "games/mala", "filmy/film"} {
 		path := filepath.Join(root, name)
 		os.MkdirAll(filepath.Dir(path), 0o755)
 		file, _ := os.Create(path)
@@ -88,10 +88,10 @@ func TestStorageRemovesOnlyWhatItMay(t *testing.T) {
 		}
 		return nil
 	}
-	if storage.Remove("/etc", put) == nil || storage.Remove(filepath.Join(root, "gry", "mala"), put) == nil {
+	if storage.Remove("/etc", put) == nil || storage.Remove(filepath.Join(root, "games", "mala"), put) == nil {
 		t.Error("przyjęto złe miejsce")
 	}
-	if err := storage.Remove(filepath.Join(root, "gry", "duza"), put); err != nil {
+	if err := storage.Remove(filepath.Join(root, "games", "duza"), put); err != nil {
 		t.Fatal(err)
 	}
 	after := storage.State()

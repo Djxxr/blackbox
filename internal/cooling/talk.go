@@ -38,7 +38,7 @@ func (c *Controller) answer(ask request) answer {
 		return answer{State: c.State(), Trail: c.Trail()}
 	case "config":
 		if ask.Config == nil {
-			err = errors.New("brak ustawień")
+			err = errors.New("no settings")
 		} else {
 			err = c.Configure(*ask.Config)
 		}
@@ -50,12 +50,12 @@ func (c *Controller) answer(ask request) answer {
 		c.Cancel()
 	case "game":
 		if ask.Game != "" && !gameName.MatchString(ask.Game) {
-			err = errors.New("zła nazwa gry")
+			err = errors.New("invalid game name")
 		} else {
 			c.Game(ask.Game)
 		}
 	default:
-		err = errors.New("nieznane polecenie")
+		err = errors.New("unknown command")
 	}
 	reply := answer{State: c.State()}
 	if err != nil {
@@ -71,7 +71,7 @@ func (c *Controller) serveOne(connection io.ReadWriter) {
 		return
 	}
 	var ask request
-	reply := answer{Failure: "niezrozumiałe polecenie"}
+	reply := answer{Failure: "unintelligible command"}
 	if json.Unmarshal(line, &ask) == nil {
 		reply = c.answer(ask)
 	}
@@ -83,7 +83,7 @@ func (c *Controller) serveOne(connection io.ReadWriter) {
 }
 
 // ErrMissing znaczy, że usługi sterowania nie ma albo nie działa.
-var ErrMissing = errors.New("sterowanie nie jest zainstalowane")
+var ErrMissing = errors.New("fan control isn't installed")
 
 func talk(ask request) (State, error) {
 	reply, err := converse(ask)
@@ -108,7 +108,7 @@ func converse(ask request) (answer, error) {
 		return reply, err
 	}
 	if err := json.NewDecoder(io.LimitReader(connection, mostAnswer)).Decode(&reply); err != nil {
-		return reply, errors.New("usługa sterowania nie odpowiedziała")
+		return reply, errors.New("the fan control service didn't respond")
 	}
 	if reply.Failure != "" {
 		return reply, errors.New(reply.Failure)

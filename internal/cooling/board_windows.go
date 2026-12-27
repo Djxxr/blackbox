@@ -74,7 +74,7 @@ func (m *machine) Read() (Now, error) {
 	now := Now{RPM: map[string]int{}, Duty: map[string]float64{}}
 	if m.drive != nil {
 		if m.probe.Chip() == "" {
-			return now, errors.New("układ czujników nie odpowiada")
+			return now, errors.New("the sensor chip isn't responding")
 		}
 		duty, err := m.drive.Duty()
 		if err != nil {
@@ -133,7 +133,7 @@ func (m *machine) Set(id string, percent float64) error {
 	}
 	index, err := strconv.Atoi(strings.TrimPrefix(id, boardPrefix))
 	if err != nil || m.drive == nil {
-		return errors.New("nieznane złącze")
+		return errors.New("unknown header")
 	}
 	return m.drive.Set(index, percent)
 }
@@ -179,7 +179,7 @@ func prepareRestore(content []byte) (func() error, error) {
 		reader = probe.New(driver, identity)
 		reader.Read(time.Now())
 		if reader.Chip() == "" {
-			return nil, errors.New("układ czujników nie odpowiada")
+			return nil, errors.New("the sensor chip isn't responding")
 		}
 	}
 	var card *graphics.Reader

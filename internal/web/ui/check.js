@@ -3,24 +3,24 @@
 import { ask, button, group, make, plural, send } from "./words.js";
 
 export async function check(show, alive) {
-  show("Sprawdzam komputer");
+  show("Checking the computer");
   const [findings, { history }] = await Promise.all([ask("check"), ask("tune")]);
   if (!alive()) return;
   const by = (...tones) => findings.filter(({ tone }) => tones.includes(tone));
   const todo = by("first", "advice");
   const parts = [];
-  if (todo.length) parts.push(group("Co warto zrobić", "Od najważniejszego. Każdy punkt wynika z tego, co jest na tym komputerze, a nie z ogólnej listy porad.", ...todo.map(finding)));
+  if (todo.length) parts.push(group("What's worth doing", "Most important first. Every item comes from what is on this computer, not from a generic list of tips.", ...todo.map(finding)));
   const info = by("info");
-  if (info.length) parts.push(group("Dobrze wiedzieć", "", ...info.map(finding)));
+  if (info.length) parts.push(group("Good to know", "", ...info.map(finding)));
   const good = by("good");
-  if (good.length) parts.push(group("W porządku", "", ...good.map(finding)));
+  if (good.length) parts.push(group("All fine", "", ...good.map(finding)));
   const active = new Set(history.filter(({ undone }) => undone.startsWith("0001")).map(({ item }) => item));
   if (active.size) {
-    const link = make("a", "Zobacz i cofnij w Tuning");
+    const link = make("a", "View and undo in Tuning");
     link.href = "#optimize/tuning";
-    parts.push(group("Twoje zmiany", `Przez Blackboxa zmienione: ${plural(active.size, "ustawienie", "ustawienia", "ustawień")}.`, link));
+    parts.push(group("Your changes", `Changed by Blackbox: ${plural(active.size, "setting", "settings")}.`, link));
   }
-  show(todo.length ? `${plural(todo.length, "rzecz", "rzeczy", "rzeczy")} do poprawy` : "Nie ma nic pilnego do poprawy", ...parts);
+  show(todo.length ? `${plural(todo.length, "thing", "things")} to improve` : "Nothing urgent to improve", ...parts);
 }
 
 function finding({ tone, title, text, link, label }) {

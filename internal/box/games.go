@@ -157,15 +157,15 @@ func stutterCause(game string, around []record.Sample) (string, bool) {
 	case !known:
 		return "", false
 	case int64(worst.Lag) >= 500:
-		return "zaciął się cały komputer, nie tylko gra", true
+		return "the whole computer froze, not just the game", true
 	case worst.Mem >= 960:
-		return "RAM był prawie pełny", true
+		return "RAM was almost full", true
 	case worst.Disk >= 900:
-		return "dysk pracował na 100%", true
+		return "the disk was working at 100%", true
 	case loudest >= loudProgram:
-		return "w tle pracował " + strings.TrimSuffix(loud, ".exe"), true
+		return strings.TrimSuffix(loud, ".exe") + " was working in the background", true
 	case worst.CPU >= 950:
-		return "CPU był na 100%", true
+		return "the CPU was at 100%", true
 	}
 	return "", true
 }
@@ -257,7 +257,7 @@ func newRunning() func(map[string]bool) bool {
 	}
 }
 
-var errNoGame = errors.New("tej gry nie ma na liście")
+var errNoGame = errors.New("this game isn't on the list")
 
 // ForgetGame usuwa jeden pomiar.
 func (b *Box) ForgetGame(game string, from int64) error {

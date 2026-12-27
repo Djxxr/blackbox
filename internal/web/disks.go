@@ -128,7 +128,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 		s.speed.Stop()
 		reply(w, s.speed.State(), nil)
 	case at < 0:
-		http.Error(w, "Tego dysku już nie ma.", http.StatusBadRequest)
+		http.Error(w, "This disk is no longer here.", http.StatusBadRequest)
 	default:
 		directory := volume
 		if at == 0 { // na dysku systemowym zwykłe konto pisze tylko u siebie
