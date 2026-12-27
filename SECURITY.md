@@ -16,9 +16,12 @@ This is not an antivirus. It doesn't look for malware and doesn't replace the pr
 | `frames` | administrator | counts frames, or adds the account to “Performance Log Users” | after a click, until the game ends |
 | `apps` | administrator | installs, updates and removes packages by name | after a click, only with “one approval for everything” and on Linux |
 | `setup` | administrator | copies its own file to Program Files (Linux: `/usr/local`), adds the menu and program list entry, or removes them | after a click, a moment |
+| `driver-back` | administrator | asks Windows to go back to the previous driver of one graphics, network, sound or Bluetooth device | after a click and a confirmation |
 | Blackbox Cooling | service | reads sensors, changes fan speed on known boards | if you install it |
 | `cooling-guard` | like the service | restores BIOS settings and ends the Cooling service if it goes silent | together with fan control |
 | Blackbox Sensors | service | reads CPU and sensor chip registers | if you install it |
+| Blackbox Watch | service, Windows | listens to kernel events about drivers and disks, writes one file next to itself | if you turn on “Catch freezes by itself” |
+| `adb` | standard account | reads an Android phone with questions from a closed list | while the Phone page is in use |
 
 ## Who could try what
 
@@ -34,6 +37,14 @@ This is not an antivirus. It doesn't look for malware and doesn't replace the pr
 
 **The Cooling service** takes commands, so it is separate from Sensors, which takes none. It listens on a local pipe available only to the system, the administrator and the account that turned it on. It checks every setting
 itself: the pump minimum, the temperature threshold and the range are in the service.
+
+**The Watch service** takes no commands and has no port. It keeps two extra privileges: one to hear the kernel, and one that shows where drivers lie in memory. Everyone can read its file and only the
+administrator can change it.
+
+**Going back to the previous driver** accepts only a device that is connected and belongs to one of the four allowed kinds. The driver is the one Windows itself kept, never a file or an address from Blackbox. Disks and the
+board are left out, because without them the system won't start.
+
+**A connected phone.** Its answers are treated as text from a stranger: cut to 8 MB, shown only as text and never run. A serial number that doesn't look like one is refused.
 
 **A planted `.blackbox` file.** It can't leave the account's folder or reach `.ssh`, autostart and similar places, and settings are accepted only from the program's list. Loading it changes nothing and shows a plan. It can still
 hold a configuration you don't want, so open only your own files.

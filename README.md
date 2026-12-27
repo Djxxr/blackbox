@@ -26,7 +26,7 @@ One file. No account, no ads, and it goes online only for things you turn on or 
 
 ## What it does
 
-**Explains crashes.** Blue Screens, sudden power-offs, crashed programs and freezes, with facts and possible causes kept apart. It never pretends to be certain.
+**Explains crashes.** Blue Screens, sudden power-offs, crashed programs and freezes, with facts and possible causes kept apart. It never pretends to be certain. When an issue started after a driver update, you can go back to the previous driver right there.
 
 <img src="docs/screenshots/issue.png" alt="A crash explained: what is certain and what may have caused it">
 
@@ -62,7 +62,8 @@ Also inside:
 - **Sensors:** temperatures, voltages, power draw and battery, live and from past days
 - **Apps:** install, update and remove programs, and find what they left behind
 - **Fresh install:** save your programs and settings to one file before a format and put them back afterwards
-- **Why is it slow:** what keeps the computer busy right now, and which driver or disk stands behind a freeze
+- **Why is it slow:** what keeps the computer busy right now, and which driver or disk stands behind a freeze. It can also listen in the background and catch the next freeze by itself
+- **Android over a cable:** app crashes, battery wear and free space of a phone. It only reads and installs nothing there
 - **Network or computer:** which part of your connection is failing
 - **Stability test:** CPU, RAM and GPU under load, with temperature limits
 

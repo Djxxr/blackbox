@@ -14,6 +14,8 @@ Everything is in one folder on your computer: `%LOCALAPPDATA%\Blackbox` on Windo
 | `boost.json` | chosen games and programs, and what to restore after a game | until changed |
 | `games.json` | game file name, hours played, FPS and moments of stutters | 60 days |
 | `freeze.json` | names of drivers, disks and programs that waited for them, and times. No file names | until the next recording |
+| `caught.json` | freezes caught by themselves: the time, how long, and the names of drivers, disks or programs working then | 90 days |
+| `rollback.json` | drivers taken back to the previous version and when, needed to say whether it helped | until you clear the note or the history |
 | `scans.json` | paths and sizes of folders of 100 MB or more, to show what has grown | until later scans |
 | `disks.json` | disk model, size and SMART numbers, without the serial number | history |
 | `maintenance.json` | the last result of each Maintenance task | until the next one |
@@ -43,6 +45,10 @@ the identifier of the account that turned it on. Removing the service removes th
 If you install it, the Blackbox Sensors service runs as administrator and reads only processor and sensor chip registers and disk SMART. Apart from its own file in Program Files and the key
 `HKLM\SOFTWARE\Blackbox` it writes nothing. Remove it in Settings, Sensors.
 
+If you turn on “Catch freezes by itself” on Windows, the Blackbox Watch service keeps the last freezes, up to 200 from 60 days, in `Program Files\Blackbox\freezes.json`. Turning it off removes the file.
+
+What Blackbox reads from an Android phone is never saved. It stays in memory until you close Blackbox or click “Forget it now”.
+
 ## Network
 
 Recordings are never sent anywhere. Only four things reach the internet, all of them only when you turn them on or click:
@@ -52,7 +58,7 @@ Recordings are never sent anywhere. Only four things reach the internet, all of 
 - **Apps**: the system's package manager (`winget`, `pacman`, `apt`, `dnf`, Flatpak) talks to its own servers. It gets package names and what you type in the search.
 - **New versions of Blackbox**, off until you agree. Once a day or on a click it downloads one file with the latest version number from GitHub. It doesn't send its own version or anything about the
   computer, but GitHub sees the IP address. The program itself is downloaded only after a click. A build without a release address connects nowhere.
-- **“Install driver”**: winget downloads PawnIO.
+- **“Install driver”** and **“Install adb”**: the package manager downloads PawnIO or Google's adb.
 
 The window uses the address `127.0.0.1`, unreachable from other computers, and needs a one-time ticket. Chrome, Edge or Brave draws it, and the browser may contact its maker independently of Blackbox.
 On Windows, Blackbox also asks `127.0.0.1:8085`, which is LibreHardwareMonitor on the same computer. You can turn it off in Settings, Sensors.

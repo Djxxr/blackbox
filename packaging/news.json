@@ -1,20 +1,23 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "news": {
     "en": [
-      "Blackbox now speaks English, Polish and German. Setup starts with the choice.",
-      "Updates: Blackbox finds new versions and installs them when you click.",
-      "With two graphics cards, it reads the dedicated one. On Linux, it reads NVIDIA cards."
+      "Blackbox can catch the next freeze by itself and name the driver or disk behind it. Turn it on in Optimize, Slowdown.",
+      "If an issue started after a driver update, you can go back to the previous driver with one click.",
+      "Hardware, Phone: why apps crash on an Android phone and how worn its battery is, over a cable.",
+      "Fan control on boards with Nuvoton chips. A tray icon and sudden power-offs on Linux."
     ],
     "pl": [
-      "Blackbox mówi po angielsku, polsku i niemiecku. Konfigurator zaczyna od wyboru.",
-      "Aktualizacje: Blackbox znajduje nowe wersje i instaluje je po kliknięciu.",
-      "Przy dwóch kartach graficznych czyta osobną. Na Linuksie czyta karty NVIDIA."
+      "Blackbox sam złapie następnego freeze'a i poda sterownik albo dysk, który za nim stoi. Włączysz to w Optimize, Slowdown.",
+      "Jeśli kłopot zaczął się po aktualizacji sterownika, wrócisz do poprzedniego jednym kliknięciem.",
+      "Hardware, Phone: czemu wywalają się aplikacje na telefonie z Androidem i jak zużyta jest jego bateria, po kablu.",
+      "Sterowanie wentylatorami na płytach z układami Nuvoton. Ikona w zasobniku i nagłe wyłączenia na Linuksie."
     ],
     "de": [
-      "Blackbox spricht Englisch, Polnisch und Deutsch. Die Einrichtung beginnt mit der Auswahl.",
-      "Updates: Blackbox findet neue Versionen und installiert sie nach einem Klick.",
-      "Bei zwei Grafikkarten liest es die eigenständige. Unter Linux liest es NVIDIA-Karten."
+      "Blackbox erfasst den nächsten Hänger selbst und nennt den Treiber oder das Laufwerk dahinter. Einschalten unter Optimize, Slowdown.",
+      "Begann ein Problem nach einem Treiber-Update, kommst du mit einem Klick zum vorherigen Treiber zurück.",
+      "Hardware, Phone: warum Apps auf einem Android-Handy abstürzen und wie abgenutzt der Akku ist, über Kabel.",
+      "Lüftersteuerung auf Mainboards mit Nuvoton-Chips. Symbol im Infobereich und plötzliches Ausschalten unter Linux."
     ]
   }
 }

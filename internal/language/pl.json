@@ -2874,6 +2874,7 @@
 "{}: unknown file format": "{}: nieznany format pliku",
 "{}: unknown format": "{}: nieznany format",
 "{}: {} FPS, and {} at its worst": "{}: {} FPS, a w najgorszych chwilach {}",
+"{}: {} → {}, {}.": "{}: {} → {}, {}.",
 "{}You can close the window or restart the computer, Blackbox will finish the rest.": "{}Możesz zamknąć okno albo zrestartować komputer, Blackbox dokończy resztę.",
 "{}{} occupied the processor for up to {} ms at a time.": "{}{} zajmował procesor do {} ms naraz.",
 "{}{} since {}": "{}{} od {}",

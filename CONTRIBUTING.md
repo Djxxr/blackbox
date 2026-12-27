@@ -22,7 +22,10 @@ Tests in `_windows_test.go` run only on Windows or Wine.
 | `internal/optimize`, `internal/tune`, `internal/boost`, `internal/maintain`, `internal/process` | storage and startup, settings with undo, Game boost, system tools, processes |
 | `internal/apps`, `internal/fresh` | programs through package managers, profile and restoring after a format |
 | `internal/cooling`, `internal/disks`, `internal/stress` | fans and pump, SMART and speed, stability test |
-| `internal/trace`, `internal/frames`, `internal/etw` | recording a freeze and counting frames |
+| `internal/trace`, `internal/watch`, `internal/frames`, `internal/etw` | recording a freeze, catching freezes in the background, counting frames |
+| `internal/drivers` | going back to the previous driver |
+| `internal/phone` | an Android phone over a cable, read-only |
+| `internal/dbus` | a small D-Bus client for the Linux tray icon |
 | `internal/setup`, `internal/update` | installing, removing and signed updates |
 | `internal/language` | Polish and German dictionaries |
 | `internal/box`, `internal/web`, `internal/shell`, `internal/settings` | background recording, the local server and window (`ui`), desktop integration, settings |

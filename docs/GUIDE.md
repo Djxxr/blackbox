@@ -11,6 +11,7 @@ How each part works, what it can't do and what it leaves alone. The short versio
 - [Disks](#disks)
 - [Network or computer?](#network-or-computer)
 - [Stability test](#stability-test)
+- [Phone](#phone)
 - [Deep scan](#deep-scan)
 - [Optimize](#optimize)
 - [Apps](#apps)
@@ -28,7 +29,8 @@ Uninstall it in Windows Settings or with `blackbox uninstall`. That also removes
 **Windows:** open `blackbox.exe`. It sits next to the clock: the left button opens the window, the right one a menu.
 Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate.
 
-**Linux:** `chmod +x blackbox && ./blackbox`. `./blackbox menu` adds it to the program menu. There is no tray icon on Linux yet.
+**Linux:** `chmod +x blackbox && ./blackbox`. `./blackbox menu` adds it to the program menu. The icon shows up in the tray of KDE, and
+of GNOME with the AppIndicator extension.
 Once installed, the command is called `blackbox-pc`, because `blackbox` is also a window manager.
 
 Crashes from the last 30 days show up right away, because they come from the Event Log. Measurements exist only for the time Blackbox was running,
@@ -40,7 +42,8 @@ At first it runs in **simple mode**: the menu has only the most important places
 
 - **Overview:** a live diagram of the computer. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day.
 - **History:** **Issues** (crashes, Blue Screens, sudden power-offs, disk and hardware errors, repeats grouped) and **Timeline** (CPU, RAM, disk, GPU and network on one axis with events).
-- **Hardware:** **Sensors** (temperatures, voltages, fans, battery), **Cooling** (fan and pump control), **Disks** (health with history, and speed) and **Stability** (a test under load).
+- **Hardware:** **Sensors** (temperatures, voltages, fans, battery), **Cooling** (fan and pump control), **Disks** (health with history, and speed), **Stability** (a test under load)
+  and **Phone** (Android over a cable).
 - **System:** what changed between two days, **Network** (network or computer?) and the whole **Event Log** with descriptions of known entries.
 - **Apps:** installing, updating and removing programs, **Fresh install** (before and after a format), startup and running programs.
 - **Optimize:** what is worth improving, why the computer is slow right now, settings and services with undo, Game boost, disk space and system repair tools.
@@ -93,13 +96,21 @@ Safety comes before silence, and the service enforces it, not the window:
 - If another program changes the speed too, Blackbox steps back instead of fighting it.
 
 It writes only to hardware it positively recognizes: ITE IT8686E, IT8688E and IT8689E chips on Gigabyte boards with a known header layout, NVIDIA cards through their driver (Windows),
-and what the kernel exposes on Linux. Everything else is read-only, including Nuvoton chips on Windows. [FanControl](https://getfancontrol.com) supports more boards today.
+and what the kernel exposes on Linux.
+
+Nuvoton chips from the NCT6779D and NCT679x family (many ASUS, MSI and ASRock boards) work on Windows too, but nobody has confirmed them on a real board yet. Blackbox says so and asks for a
+separate approval before the first write. All the protection above works the same there. NCT668x chips and boards missing from the table are read-only. [FanControl](https://getfancontrol.com) supports more boards today.
 If the whole computer hangs, the fans stay at their last speed until a restart, as in any program of this kind.
 
 ## Why it breaks
 
 - **Catch a freeze** (Optimize, Slowdown) measures drivers and disks for 1, 5 or 15 minutes and names what was running during a hitch. On Windows it listens to kernel events (ETW), the
   same ones LatencyMon uses, so it needs an administrator. On Linux, PSI and a standard account are enough.
+- **Catch freezes by itself** (the same place, off by default) listens all the time and writes something down only when the computer stands still for a quarter of a second or a disk doesn't
+  answer for one and a half. The last seconds stay in memory and disappear when nothing happens. On Windows a small service, Blackbox Watch, does it, and Windows asks for approval once. It takes no
+  commands and turns itself off if it uses more than 2% of one core. On Linux Blackbox does it itself. The result shows up in Issues.
+- **Previous driver.** When an issue started after a driver of the graphics card, network, sound or Bluetooth changed, its page has a button that goes back to the version Windows keeps. It is the same
+  thing as “Roll Back Driver” in Device Manager. For the next days Blackbox checks whether the issue comes back and says so. Windows only.
 - **Since when** shows, for each issue, the first time after a quiet period and what changed in the week before, with arguments for and against. It stays silent when the trouble has
   always been there or there is too little data.
 - **Minidumps** are compared after a Deep scan: the code, the file where the error occurred and the drivers on the stack. That is less than WinDbg with symbols, but about as much as
@@ -126,6 +137,18 @@ Loads the CPU, RAM and GPU, one by one and then together, and checks whether the
 - Every 5 seconds it records the current stage. If the computer goes down, you can see afterwards what was running.
 - It overclocks nothing and changes no settings.
 - It doesn't replace MemTest86, because RAM used by the system can't be checked this way. No errors doesn't prove that the computer is fully stable.
+
+## Phone
+
+Reads an Android phone over a USB cable: which apps crashed or hung and why, how much of its capacity the battery still holds, temperature and free space. It needs `adb`, a small tool from Google, which
+Blackbox can install through the package manager, and “USB debugging” turned on in the phone.
+
+- The list of questions is closed and every one of them only reads. Nothing is installed on the phone and nothing is changed there.
+- What the phone says stays in memory until you close Blackbox.
+- `adb` runs only while the page is in use. Blackbox doesn't end one that was already running.
+- Phones differ in what they tell. What is missing is listed as missing. iPhones don't share this data over a cable.
+
+Turn USB debugging off afterwards. Some banking apps don't start while it is on.
 
 ## Deep scan
 
@@ -170,9 +193,10 @@ Only what you click:
 - files, folders and duplicates chosen in Storage (they go to the bin),
 - programs in Apps and folders restored by Fresh install (existing ones go to the bin),
 - fan and pump speed after you click Enable in Cooling (goes back to the BIOS),
+- the previous version of a graphics, network, sound or Bluetooth driver (with approval, and you can install the newer one again),
 - Maintenance tasks and the sensor driver (with approval in the system prompt).
 
-It doesn't touch other drivers, Windows protection or the BIOS. For issues it suggests steps but repairs nothing by itself.
+It doesn't install or update other drivers and doesn't touch Windows protection or the BIOS. For issues it suggests steps but repairs nothing by itself.
 
 ## Usage
 
@@ -183,7 +207,8 @@ much as one tab.
 
 - After a sudden power-off the system doesn't record the reason. Blackbox shows the last measurements but can't establish the cause.
 - A minidump shows where the error occurred, not always who is to blame.
-- On Linux it needs systemd (`journalctl`), and sees program crashes when `systemd-coredump` is running. It doesn't recognize sudden power-offs and hung windows on Linux yet.
+- On Linux it needs systemd (`journalctl`), and sees program crashes when `systemd-coredump` is running. A sudden power-off is recognized by a journal
+  that ends without a shutdown. Hung windows aren't recorded there, only programs the kernel itself reports as stuck.
 - On Linux a standard account may not see the whole journal. Adding it to the `systemd-journal` group helps.
 - Board sensors can be badly scaled. A voltage outside the range is a reason to check it in the BIOS, not proof.
 - What was and wasn't checked on real hardware is listed in [PROGRESS.md](../PROGRESS.md).

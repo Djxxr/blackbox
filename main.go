@@ -41,7 +41,7 @@ import (
 )
 
 const (
-	version      = "1.4.0"
+	version      = "1.5.0"
 	instanceFile = "instance.json"
 	logFile      = "log.txt"
 	maxLog       = 1 << 20
