@@ -44,7 +44,7 @@ At first it runs in **simple mode**: the menu has only the most important places
 
 ## What's inside
 
-- **Overview:** a live diagram of the computer. Data flows faster under load, fans turn in proportion to their real speed, and the CPU, GPU and disk glow from below the closer they get to their temperature limit. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day.
+- **Overview:** a live diagram of the computer. Data flows faster under load, fans turn in proportion to their real speed, and the CPU, GPU and disk glow from below the closer they get to their temperature limit. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day. **Replay** plays the minute or 10 minutes before an issue: play it, or drag along the line. After a sudden power-off the last few seconds may be missing. Click a part to open its page with charts from the last minute to the last week; `Esc` folds it back.
 - **History:** **Issues** (crashes, Blue Screens, sudden power-offs, disk and hardware errors, repeats grouped) and **Timeline** (CPU, RAM, disk, GPU and network on one axis with events).
 - **Hardware:** **Sensors** (temperatures, voltages, fans, battery), **Cooling** (fan and pump control), **Disks** (health with history, and speed), **Stability** (a test under load)
   and **Phone** (Android over a cable).

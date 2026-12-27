@@ -5,7 +5,7 @@ import { asIs, ask, element, make } from "./words.js";
 
 const MOST = 9;
 const PLACES = [
-  ["Overview", "", "#overview"], [asIs("Issues"), "", "#issues"], ["Timeline", "", "#timeline"],
+  ["Overview", "", "#overview"], [asIs("CPU"), "processor usage temperature chart", "#overview/cpu"], [asIs("RAM"), "memory usage chart", "#overview/ram"], [asIs("GPU"), "graphics card usage temperature chart", "#overview/gpu"], [asIs("Issues"), "", "#issues"], ["Timeline", "", "#timeline"],
   [asIs("Changes"), "system changes", "#system/changes"],
   [asIs("Sensors"), "sensors temperature voltage fans battery", "#hardware/sensors"], ["Event Log", "event log errors warnings", "#system/log"],
   ["Cooling", "fans pump curve fancontrol rpm quiet noise", "#hardware/cooling"],

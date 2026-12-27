@@ -83,6 +83,7 @@
       <div class="scene">
         <div class="top">
           <h1 id="health">Looking through the last month</h1>
+          <nav id="switch" aria-label="Part"></nav>
           <a class="button" id="why" href="#optimize/slowdown">Why is it slow?</a>
           <button type="button" id="present" hidden>Back to now</button>
         </div>
@@ -99,15 +100,32 @@
             <path class="flow" data-by="disk" d="M422 204V230H644V262"/>
           </svg>
           <div id="case-fans" translate="no"></div>
-          <a class="part" data-part="power"><span>Power</span><em></em></a>
-          <a class="part" data-part="cpu"><span>CPU</span><b></b><em></em></a>
-          <a class="part" data-part="ram"><span>RAM</span><b></b><em></em><i class="fill"><i></i></i></a>
-          <a class="part" data-part="gpu"><span>GPU</span><b></b><em></em>
+          <a class="part" data-part="power"><span data-piece="title">Power</span><em></em></a>
+          <a class="part" data-part="cpu"><span data-piece="title">CPU</span><b data-piece="number"></b><em></em></a>
+          <a class="part" data-part="ram"><span data-piece="title">RAM</span><b data-piece="number"></b><em></em><i class="fill"><i></i></i></a>
+          <a class="part" data-part="gpu"><span data-piece="title">GPU</span><b data-piece="number"></b><em></em>
             <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="50"/><circle cx="52" cy="52" r="10"/><g class="fan"><path d="M52 42C46 28 54 12 68 8"/><path d="M62 52C76 46 92 54 96 68"/><path d="M52 62C58 76 50 92 36 96"/><path d="M42 52C28 58 12 50 8 36"/></g></svg></a>
-          <a class="part" data-part="disk"><span>Disk</span><b></b><em></em></a>
-          <a class="part" data-part="board"><span>Motherboard</span><em></em></a>
-          <a class="part" data-part="system"><span>System and programs</span><em></em></a>
-        </div></div>
+          <a class="part" data-part="disk"><span data-piece="title">Disk</span><b data-piece="number"></b><em></em></a>
+          <a class="part" data-part="board"><span data-piece="title">Motherboard</span><em></em></a>
+          <a class="part" data-part="system"><span data-piece="title">System and programs</span><em></em></a>
+        </div>
+        <article id="part-page" data-hero hidden>
+          <header><h2 data-piece="title"></h2><p class="dim"></p><div id="part-period"></div>
+            <button type="button" id="part-close" aria-label="Back to the diagram" title="Back to the diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L14 10M14 5V10H19M4 20L10 14M10 19V14H5"/></svg></button></header>
+          <div class="inside">
+            <div class="large"><b data-piece="number"></b><em></em></div>
+            <div id="part-main"></div>
+            <div id="part-tracks"></div>
+          </div>
+        </article></div>
+        <div id="film" hidden>
+          <button type="button" id="film-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4.5V19.5L19.5 12Z"/><path class="stop" d="M7 5H10.5V19H7ZM13.5 5H17V19H13.5Z"/></svg></button>
+          <canvas tabindex="0" role="slider" aria-label="Moment of the recording" aria-valuemin="0"></canvas>
+          <div class="choices" role="radiogroup" aria-label="Length">
+            <label><input type="radio" name="film-length" value="60" checked><span>Minute</span></label>
+            <label><input type="radio" name="film-length" value="600"><span>10 minutes</span></label>
+          </div>
+        </div>
       </div>
       <aside class="scroll" id="panel"></aside>
       <footer>
@@ -127,7 +145,7 @@
       </div>
       <div class="desk">
         <div class="scroll" id="list"></div>
-        <article class="scroll" id="issue"></article>
+        <article class="scroll" id="issue" data-hero></article>
       </div>
     </section>
 

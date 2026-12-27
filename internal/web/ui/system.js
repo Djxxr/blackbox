@@ -58,7 +58,7 @@ export async function showSystem(target) {
   renderCategories();
   if (moved) element("rows").replaceChildren();
   if (chosen === CHANGES) await compare();
-  else if (chosen === SENSORS) await showSensors(say, element("rows"), element("tools"));
+  else if (chosen === SENSORS) await showSensors(say, element("rows"), element("tools"), (target ?? "").split("/").slice(1).join("/"));
   else if (chosen === NETWORK) await showNetwork(say, element("rows"), element("tools"));
   else if (chosen === STABILITY) await showStability(say, element("rows"));
   else if (chosen === LOG) await showLog(say, element("rows"), element("tools"));

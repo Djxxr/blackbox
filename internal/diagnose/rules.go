@@ -68,22 +68,24 @@ func (i incident) counted(issue *Issue) {
 	}
 }
 
-// window says which samples can describe the event. The system records a sudden power-off only
+func (i incident) window() (earliest, at time.Time) { return Window(i.Events, i.last) }
+
+// Window says which samples can describe the event. The system records a sudden power-off only
 // after being turned on again, so the time between the last two boots counts.
-func (i incident) window() (earliest, at time.Time) {
-	at = i.last.Time
-	if i.last.Type != events.PowerLoss && i.last.Type != events.BlueScreen {
+func Window(known []events.Event, event events.Event) (earliest, at time.Time) {
+	at = event.Time
+	if event.Type != events.PowerLoss && event.Type != events.BlueScreen {
 		return at.Add(-freshReading), at
 	}
-	for _, event := range slices.Backward(i.Events) {
-		if event.Type != events.Started || event.Time.After(i.last.Time) {
+	for _, other := range slices.Backward(known) {
+		if other.Type != events.Started || other.Time.After(event.Time) {
 			continue
 		}
-		if at.Equal(i.last.Time) && i.last.Time.Sub(event.Time) < sameCrash {
-			at = event.Time // the boot after the power-off, everything later is new work
+		if at.Equal(event.Time) && event.Time.Sub(other.Time) < sameCrash {
+			at = other.Time // the boot after the power-off, everything later is new work
 			continue
 		}
-		return event.Time, at
+		return other.Time, at
 	}
 	return at.Add(-24 * time.Hour), at
 }

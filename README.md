@@ -34,6 +34,10 @@ One file. No account, no ads, and it goes online only for things you turn on or 
 
 <img src="docs/screenshots/timeline.png" alt="Timeline: usage around the moment of a crash">
 
+**Replays the last minute.** Click Replay on a crash and the diagram plays what was recorded before it: load, temperatures, fans and programs, until the recording breaks off.
+
+<img src="docs/screenshots/replay.png" alt="Replay: the diagram 15 seconds before a Blue Screen, with the line of the last minute below">
+
 **Controls fans and the pump.** Draw a curve or move one slider. Off until you click Enable. If anything goes wrong, the BIOS takes over again.
 
 <img src="docs/screenshots/cooling.png" alt="Cooling: airflow diagram and a fan curve">

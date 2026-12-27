@@ -59,6 +59,21 @@ func (s *Server) moment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// replay gives the samples around an event one by one, for playing them on the diagram.
+func (s *Server) replay(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := span(w, r) // the event itself, which can last a while
+	if !ok {
+		return
+	}
+	seconds, err := strconv.Atoi(r.URL.Query().Get("seconds"))
+	if err != nil || seconds < 1 || seconds > maxReplay {
+		http.Error(w, "invalid range", http.StatusBadRequest)
+		return
+	}
+	replay, err := s.box.Replay(from, to, time.Duration(seconds)*time.Second)
+	reply(w, replay, err)
+}
+
 func (s *Server) load(w http.ResponseWriter, r *http.Request) {
 	if from, to, ok := span(w, r); ok {
 		usage, err := s.box.Load(from, to)

@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.8.0.** Replay: the minute (or 10) before an issue plays on the Overview diagram and ends where the recording does. Parts, issues and sensor charts grow into their own view and fold back.
 - **1.7.1.** Icons in the menus. Settings, Look: icons and names, only icons with the name on hover, or only names. In a narrow window the names give way by themselves.
 - **1.7.0.** A livelier Overview: case fans at their real pace, heat on parts, the power the CPU and GPU draw. An opening animation. Settings, Look with a color of your own.
 - **1.6.0.** Apps, Startup shows how long each start took. When starts get longer, Issues says since when and what may be behind it.
@@ -34,6 +35,7 @@
 - Going back to a driver is limited to graphics, network, sound and Bluetooth. A bad disk or chipset driver could leave a system that doesn't start.
 - Orange always means an issue, so it can't be chosen as the color of the window. A color too dark for black text gets lighter by itself.
 - A slower start needs four starts on each side and a difference larger than the usual spread. Late is better than a false alarm.
+- Replay shows only recorded samples. Between them the line is smoothed, but the numbers never are. After a sudden power-off it ends at the last sample, because the system learns about it only from the next start, and up to 10 s before the cut may be missing.
 - A freeze is written down only after it happens. Blackbox doesn't keep a constant recording of the kernel.
 - The main graphics card is always the dedicated one, and memory decides only after that, because an integrated card can reserve more than a dedicated one has. If the main card can't be read, the window says “no reading”
   instead of showing the other one.

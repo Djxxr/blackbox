@@ -42,6 +42,7 @@ const (
 	secretHeader = "X-Blackbox"
 	ticketLife   = time.Minute
 	maxBuckets   = 2000
+	maxReplay    = 600
 	maxRequest   = 4096
 	policy       = "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
@@ -164,6 +165,7 @@ func (s *Server) handler() http.Handler {
 		"GET /api/report":             s.report,
 		"GET /api/tape":               s.tape,
 		"GET /api/moment":             s.moment,
+		"GET /api/replay":             s.replay,
 		"GET /api/changes":            s.changes,
 		"GET /api/state":              s.state,
 		"GET /api/load":               s.load,

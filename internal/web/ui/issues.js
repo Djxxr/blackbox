@@ -1,5 +1,6 @@
 // Issues: the list on the left, the explanation on the right. Facts and assumptions always stand apart.
 
+import { playable } from "./film.js";
 import { technical as raw } from "./look.js";
 import { animate, enter, glide } from "./motion.js";
 import { asIs, ask, button, confirm, count, day, element, exactClock, make, plural, send, when } from "./words.js";
@@ -113,6 +114,13 @@ function renderIssue(issue) {
   report.type = "button";
   report.addEventListener("click", () => openReport(issue.id));
   actions.append(onTape, report);
+  playable(issue).then((ready) => {
+    if (!ready || !actions.isConnected) return;
+    const replay = make("a", "Replay", "button");
+    replay.href = `#overview/replay/${encodeURIComponent(issue.id)}`;
+    replay.title = "Plays the minute before it happened on the diagram";
+    onTape.after(replay);
+  });
 
   const list = (tag, items) => {
     const result = make(tag);

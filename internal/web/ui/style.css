@@ -142,7 +142,7 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 
 /* Overview */
 #overview { grid-template: minmax(0, 1fr) auto / minmax(0, 1.95fr) minmax(330px, 1fr); gap: 0 clamp(28px, 3.4vw, 60px); }
-.scene { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.scene { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
 #stage { position: relative; min-height: 0; overflow: hidden; }
 #machine { position: relative; width: 760px; height: 556px; transform-origin: 0 0; }
 #wires { position: absolute; inset: 0; width: 760px; height: 556px; fill: none; }
@@ -168,8 +168,8 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 #case-fans.tight { gap: 7px; }
 #case-fans.tight small { display: none; }
 #case-fans .off { opacity: 0.4; }
-.part > span { font-size: 18px; }
-.part b { margin-top: auto; font-size: 46px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; }
+.part > span { align-self: start; font-size: 18px; } /* as wide as the text, so it keeps its shape while it grows */
+.part b { align-self: start; margin-top: auto; font-size: 46px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; }
 .part em { font-size: 15px; font-style: normal; }
 .part.serious, .part.notable { border-color: var(--alarm); }
 .part.serious::after, .part.notable::after { position: absolute; top: 17px; right: 15px; width: 13px; height: 13px; border: 3px solid var(--alarm); border-radius: 50%; content: ""; }
@@ -184,6 +184,7 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 [data-part="disk"] { left: 556px; top: 262px; width: 160px; height: 134px; }
 [data-part="disk"] b { font-size: 34px; }
 [data-part="board"], [data-part="system"] { left: 44px; width: 672px; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+:is([data-part="board"], [data-part="system"]) > span { align-self: center; }
 [data-part="board"] { top: 418px; height: 46px; }
 [data-part="system"] { top: 476px; height: 56px; }
 [data-part="board"] em, [data-part="system"] em { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
@@ -197,6 +198,87 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 .fill i { position: absolute; inset: 0; background: currentColor; transform-origin: bottom; transition: transform 1s var(--ease); }
 .part.serious[data-part="ram"]::after, .part.notable[data-part="ram"]::after { right: 60px; }
 
+/* A recording that broke off: the power went out, and only the last numbers are left. */
+#machine > *, #wires > * { transition: opacity 0.12s; }
+.dead > *, .dead #wires > * { opacity: 0.32; }
+.dead > #wires { opacity: 1; }
+.dead > :is(.serious, .notable) { opacity: 1; }
+
+/* The film bar */
+.rewound #health { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a second line would push the diagram while it plays */
+#film { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding-top: 12px; }
+#film canvas { display: block; width: 100%; height: 76px; border-radius: 4px; cursor: ew-resize; touch-action: none; }
+#film-play { padding: 11px; border-radius: 50%; border-color: var(--accent); line-height: 0; }
+#film-play svg { width: 24px; height: 24px; fill: var(--accent); }
+#film-play:not(.playing) .stop, #film-play.playing .play { display: none; }
+#film .choices { flex-direction: column; gap: 2px; }
+
+/* One part on the whole field */
+#switch { display: none; flex-wrap: wrap; gap: 4px 22px; }
+#switch a { padding-bottom: 3px; border-bottom: 2px solid transparent; color: var(--dim); text-decoration: none; transition: color 0.15s, border-color 0.15s; }
+#switch a:is(:hover, [aria-current]) { color: var(--ink); }
+#switch a[aria-current] { border-color: var(--accent); }
+.close-up #switch { display: flex; }
+.close-up :is(#health, #why) { display: none; }
+#part-page { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; padding: 16px 20px 18px; border: 2px solid var(--edge); border-radius: 9px; background: var(--black); }
+#part-page > header { display: flex; align-items: center; gap: 16px; height: auto; color: inherit; }
+#part-page h2 { flex: none; font-size: 24px; font-weight: 500; }
+#part-page header .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#part-period { margin-left: auto; }
+#part-close { margin: -4px -8px -4px 0; padding: 7px; border-color: transparent; line-height: 0; }
+#part-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#part-period[hidden] + #part-close { margin-left: auto; }
+.inside { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.large { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; }
+.large b { font-size: clamp(64px, 11vh, 112px); font-weight: 300; line-height: 1; letter-spacing: -0.03em; }
+.large em { color: var(--dim); font-size: 18px; font-style: normal; }
+#part-main { flex: 1; display: grid; min-height: 130px; }
+#part-main canvas { width: 100%; height: 100%; min-height: 0; }
+#part-tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 26px; }
+#part-tracks.alone { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 18px 30px; padding-top: 8px; }
+#part-tracks.alone > p { grid-column: 1 / -1; }
+.track { display: grid; padding-top: 9px; border-top: 1px solid var(--rule); text-decoration: none; transition: border-color 0.15s; }
+.track:hover { border-color: var(--accent); }
+.track small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track b { justify-self: start; font-size: 21px; font-weight: 500; }
+.track svg { width: 100%; height: 38px; fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; }
+.track svg path { vector-effect: non-scaling-stroke; }
+.alone .track b { font-size: 30px; font-weight: 300; }
+.alone .track svg { height: 64px; }
+.few#part-tracks { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-content: stretch; }
+.few .track { grid-template-rows: auto auto minmax(64px, 1fr); }
+.few .track svg { height: 100%; max-height: 220px; align-self: end; }
+.busiest { width: 100%; height: min-content; border-collapse: collapse; }
+.busiest :is(td, th) { padding: 8px 0 8px 20px; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: right; }
+.busiest th { color: var(--dim); }
+.busiest :is(td, th):first-child { padding-left: 0; text-align: left; }
+
+/* A large chart */
+.chart { display: grid; grid-template-rows: minmax(0, 1fr) 24px; min-height: 0; }
+.field { position: relative; border-bottom: 1px solid var(--rule); cursor: crosshair; }
+.field svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.field svg path { vector-effect: non-scaling-stroke; }
+.field small { position: absolute; font-size: 14px; pointer-events: none; }
+.most { top: 0; left: 0; }
+.least { bottom: 2px; left: 0; }
+.hair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--edge); pointer-events: none; }
+.spotted { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.field .note { top: 0; padding: 3px 10px; margin-left: 10px; border-radius: 5px; background: var(--raised); color: var(--ink); font-size: 15px; white-space: pre; }
+.field .note.left { margin-left: -10px; transform: translateX(-100%); }
+.axis { position: relative; }
+.axis small { position: absolute; top: 5px; font-size: 14px; transform: translateX(-50%); }
+
+/* What is clicked grows into what it opens. The clicks go through, so a fast hand never waits for the motion. */
+.part.moving { border-color: var(--edge); background: var(--black); color: var(--ink); transition: none; } /* the filled one would flash across the whole window */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
+::view-transition-group(grown) { overflow: clip; border-radius: 8px; background: var(--black); }
+.framed::view-transition-group(grown) { box-shadow: 0 0 0 2px var(--edge); }
+::view-transition-old(grown), ::view-transition-new(grown) { height: 100%; }
+::view-transition-old(grown) { object-fit: fill; animation-duration: 0.18s; }
+::view-transition-new(grown) { object-fit: cover; object-position: 0 0; }
+
 #panel { padding: 2px 10px 12px 0; }
 #panel > h2 { padding-bottom: 2px; font-size: 28px; }
 #panel > * + * { margin-top: 16px; }
@@ -204,6 +286,7 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 .card { padding-top: 14px; border-top: 2px solid var(--alarm); }
 .card h3 { padding-block: 2px 6px; font-size: 21px; }
 .card dl { display: block; padding-block: 12px 14px; }
+.card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .card dt { color: var(--dim); font-size: 15px; }
 .card dd { margin: 0 0 8px; }
 .others a { display: block; padding-block: 5px; }
@@ -394,7 +477,10 @@ input[role="switch"]:disabled { opacity: 0.5; }
 .starts figcaption b { color: var(--ink); font-weight: 500; }
 
 /* Sensors */
-.sensor { display: grid; grid-template-columns: minmax(0, 1fr) 220px 11.5em 6em; align-items: center; gap: 0 22px; padding-block: 9px; border-top: 1px solid var(--rule); }
+.sensor-box { border-top: 1px solid var(--rule); }
+.sensor-box .chart { height: 250px; padding: 4px 0 12px; }
+.sensor { display: grid; grid-template-columns: minmax(0, 1fr) 220px 11.5em 6em; align-items: center; gap: 0 22px; padding-block: 9px; text-decoration: none; }
+.sensor:hover svg { stroke: var(--accent); }
 .sensor b { font-weight: 500; }
 .sensor small { display: block; }
 .sensor svg { width: 100%; height: 34px; fill: none; stroke: var(--dim); stroke-width: 1.75; stroke-linejoin: round; }

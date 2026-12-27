@@ -1,6 +1,7 @@
 // Sensors: temperatures, voltages, fans and power draw, live and from the last hours.
 
 import { driverCard } from "./driver.js";
+import { chart, path } from "./chart.js";
 import { technical } from "./look.js";
 import { LOCALE, asIs, ask, make, when } from "./words.js";
 
@@ -27,6 +28,8 @@ let hours = 24;
 let polling = 0;
 let shown = null;
 let card = null;
+let opened = ""; // the sensor whose chart is large
+let drawn = "";  // the same, once it is on the screen
 
 export const amount = ({ kind, value }) => UNITS[kind](value);
 export const label = ({ name }) => NAMES[name] ?? name;
@@ -41,10 +44,12 @@ export function hideSensors() {
   clearTimeout(polling);
   shown = null;
   card = null;
+  drawn = "";
 }
 
-export async function showSensors(say, place, tools) {
+export async function showSensors(say, place, tools, name) {
   hideSensors();
+  opened = name;
   const list = make("div", "", "choices");
   list.setAttribute("role", "radiogroup");
   list.setAttribute("aria-label", "Period");
@@ -67,13 +72,14 @@ export async function showSensors(say, place, tools) {
     const to = Date.now();
     const answer = await ask("sensors", { from: to - hours * HOUR, to });
     if (shown !== token) return;
-    render(answer, say, place, load);
+    // Someone is reading a value from the chart, so it isn't replaced under the pointer.
+    if (!place.querySelector(".field:hover") || drawn !== `${opened} ${hours}`) render({ ...answer, from: to - hours * HOUR, to }, say, place, load);
     polling = setTimeout(() => (document.hidden ? (polling = setTimeout(load, POLL_MS)) : load().catch(() => {})), POLL_MS);
   }
   await load();
 }
 
-function render({ tracks, live, source, native, on }, say, place, again) {
+function render({ tracks, live, source, native, on, from, to }, say, place, again) {
   const now = tracks.filter(({ id }) => id in live).map((track) => ({ ...track, value: live[track.id] }));
   const temperatures = ["cpu", "gpu"].map((part) => [PARTS[part], warmest(now, part)]).filter(([, value]) => value);
   say(!on ? "Sensors are turned off" : temperatures.length ? temperatures.map(([name, value]) => `${name} ${none.format(value)}°C`).join(", ") : now.length ? "The sensors are working" : tracks.length ? "The sensors report nothing right now" : "This computer doesn't report any sensors yet");
@@ -89,7 +95,7 @@ function render({ tracks, live, source, native, on }, say, place, again) {
     const article = make("article");
     const heading = make("h2", own[0].device);
     if (PARTS[own[0].part] !== own[0].device) heading.append(make("i", PARTS[own[0].part]));
-    article.append(heading, ...own.map((track) => row(track, live[track.id])));
+    article.append(heading, ...own.map((track) => row(track, live[track.id], from, to)));
     parts.push(article);
   }
   if (source && !native) {
@@ -102,13 +108,17 @@ function render({ tracks, live, source, native, on }, say, place, again) {
   const top = place.scrollTop;
   place.replaceChildren(...parts);
   place.scrollTop = top;
+  if (drawn !== `${opened} ${hours}`) place.querySelector("[data-hero]")?.scrollIntoView({ block: "nearest" });
+  drawn = `${opened} ${hours}`;
 }
 
-function row(track, value) {
+function row(track, value, from, to) {
   const { min, max, limit, rail, last, kind } = track;
-  const line = make("div", "", "sensor");
+  const line = make("a", "", "sensor");
   const name = make("div");
-  name.append(make("b", label(track)));
+  const title = make("b", label(track));
+  title.dataset.piece = "title";
+  name.append(title);
   const current = value ?? track.value;
   const hot = limit && current >= limit;
   const off = rail && (current < rail[0] || current > rail[1]);
@@ -119,34 +129,41 @@ function row(track, value) {
   const reading = make("b", UNITS[kind](current), "value");
   const range = make("span", kind === "flag" || min === max ? "" : `${UNITS[kind](min)} – ${UNITS[kind](max)}`, "range");
   range.title = "Lowest and highest in this period";
-  line.append(name, spark(track), range, reading);
-  return line;
+  reading.dataset.piece = "number";
+  const box = make("div", "", "sensor-box");
+  const address = `#hardware/sensors/${encodeURIComponent(track.id)}`;
+  const large = track.id === opened;
+  box.dataset.grow = address;
+  line.href = large ? "#hardware/sensors" : address;
+  line.title = large ? "Fold the chart" : "Large chart";
+  line.append(name, large ? make("span") : spark(track), range, reading);
+  box.append(line);
+  if (large) {
+    box.dataset.hero = "";
+    const [bottom, top] = scaleOf(track);
+    box.append(chart({ line: track.line, from, to, bottom, top, say: UNITS[kind], still: drawn === `${opened} ${hours}` }));
+  }
+  return box;
 }
 
-/** A small trace. The scale covers the whole range, but tiny tremors don't pretend to be mountains. */
-function spark({ line, min, max, kind }) {
+/** The scale covers the whole range, but tiny tremors don't pretend to be mountains. */
+export function scaleOf({ min, max, kind }) {
+  const least = { temperature: 20, voltage: 0.4, fan: 400, speed: 20, power: 20, clock: 800, level: 10 }[kind] ?? 1;
+  const span = Math.max(max - min, least) * 1.08;
+  const middle = (min + max) / 2 - span / 2;
+  const bottom = min < 0 ? middle : Math.max(0, middle); // only voltages go below zero
+  return [bottom, bottom + span];
+}
+
+/** A small trace. */
+export function spark(track) {
   const space = "http://www.w3.org/2000/svg";
   const picture = document.createElementNS(space, "svg");
   picture.setAttribute("viewBox", `0 0 ${WIDE} ${HIGH}`);
   picture.setAttribute("preserveAspectRatio", "none");
   picture.setAttribute("aria-hidden", "true");
-  const least = { temperature: 20, voltage: 0.4, fan: 400, speed: 20, power: 20, clock: 800, level: 10 }[kind] ?? 1;
-  const span = Math.max(max - min, least);
-  const bottom = (min + max) / 2 - span / 2;
-  let path = "";
-  let open = false;
-  for (const [i, value] of line.entries()) {
-    if (value === null) {
-      open = false;
-      continue;
-    }
-    const [x, y] = [(i / (line.length - 1)) * WIDE, HIGH - 3 - ((value - bottom) / span) * (HIGH - 6)];
-    path += `${open ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    if (!open && line[i + 1] == null) path += "h2"; // a lone point has to be visible too
-    open = true;
-  }
   const trace = document.createElementNS(space, "path");
-  trace.setAttribute("d", path);
+  trace.setAttribute("d", path(track.line, ...scaleOf(track), WIDE, HIGH));
   picture.append(trace);
   return picture;
 }

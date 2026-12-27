@@ -1,5 +1,6 @@
 import { t } from "./language.js"; // first, because the rest waits for the dictionary
 import { countIssues, showIssues } from "./issues.js";
+import { grow, grows } from "./grow.js";
 import { introduce } from "./intro.js";
 import { applyLook } from "./look.js";
 import { calm, enter } from "./motion.js";
@@ -28,6 +29,7 @@ const VIEWS = {
 
 let shown = "";
 let shownTab = "";
+let address = ""; // what is on the screen, so that the next view knows where it grows from
 const last = {}; // the last place in each tab
 const scrolled = new Map(); // scroll position of every place one can come back from
 let back = false;
@@ -54,6 +56,13 @@ function moveTab() {
 }
 
 async function open() {
+  const [from, to] = [address, location.hash];
+  address = to;
+  if (shown && grows(from, to, element(resolve(to).view))) await grow(from, to, () => change(true));
+  else await change(false);
+}
+
+async function change(growing) {
   const { tab, view, target } = resolve(location.hash);
   const names = [...document.querySelectorAll("header nav a")].map(({ dataset }) => dataset.tab);
   for (const id of Object.keys(VIEWS)) element(id).hidden = id !== view;
@@ -67,7 +76,7 @@ async function open() {
     link.href = here ? `#${tab}` : last[link.dataset.tab] || `#${link.dataset.tab}`;
   }
   moveTab();
-  if (shown && shownTab !== tab) enter(element(view), { x: Math.sign(names.indexOf(tab) - names.indexOf(shownTab)) * 28 });
+  if (shown && shownTab !== tab && !growing) enter(element(view), { x: Math.sign(names.indexOf(tab) - names.indexOf(shownTab)) * 28 });
   if (view !== "overview") hideOverview();
   if (view !== "system") hideSystem();
   if (view !== "optimize") hideOptimize();
