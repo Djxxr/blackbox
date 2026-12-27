@@ -450,3 +450,27 @@ func TestReplayCountsWhatIsHeard(t *testing.T) {
 		t.Error("no recordings isn't zero changes")
 	}
 }
+
+// strange is a board with a known chip on which nobody has confirmed control yet.
+type strange struct{ *bench }
+
+func (strange) Untested() bool { return true }
+
+func TestUntestedBoardNeedsASeparateApproval(t *testing.T) {
+	b := newBench()
+	c := NewController(strange{b}, Config{Profile: Normal})
+	c.Guard = func([]byte) (Guarding, error) { return &watchman{}, nil }
+	c.Work(time.Now())
+	if !c.State().Untested {
+		t.Fatal("the window doesn't know")
+	}
+	config := c.State().Config
+	config.On = true
+	if c.Configure(config) == nil || !b.bios {
+		t.Error("control started without the approval")
+	}
+	config.Trial = true
+	if err := c.Configure(config); err != nil {
+		t.Error(err)
+	}
+}

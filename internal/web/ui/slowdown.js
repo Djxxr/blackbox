@@ -1,7 +1,7 @@
 // Slowdown: why the computer is slow now and when it was slow recently.
 
 import { STRENGTHS } from "./issues.js";
-import { LOCALE, asIs, ask, button, count, duration, make, plural, program, segments, send, when } from "./words.js";
+import { LOCALE, asIs, ask, button, count, duration, make, plural, program, segments, send, toggle, when } from "./words.js";
 
 const WEEK = 7 * 86_400_000;
 const POLL_MS = 10_000;
@@ -140,7 +140,7 @@ const small = (value) => value.toLocaleString(LOCALE, { maximumFractionDigits: v
 
 async function freeze(box, alive) {
   clearTimeout(following);
-  const { running, percent, failure, minutes: lengths, admin, report } = await ask("freeze");
+  const { running, percent, failure, minutes: lengths, admin, report, watch } = await ask("freeze");
   if (!alive()) return;
   const again = () => alive() && freeze(box, alive);
   const parts = [make("h2", "Catch a freeze in the act")];
@@ -154,6 +154,8 @@ async function freeze(box, alive) {
     following = setTimeout(() => again()?.catch?.(() => {}), FOLLOW_MS);
     return;
   }
+  if (watch) parts.push(...always(watch, again));
+  parts.push(make("h3", "Record by hand"));
   parts.push(make("p", `For a few minutes it measures drivers and disks far more closely than usual and names what was blocking the computer.${admin ? " Windows will ask for administrator approval." : ""}`, "dim"));
   if (failure) parts.push(make("p", failure, "alarm"));
   const row = make("div", "", "actions");
@@ -161,6 +163,32 @@ async function freeze(box, alive) {
   parts.push(row);
   if (report) parts.push(caught(report));
   box.replaceChildren(...parts);
+  if (watch?.state.step) following = setTimeout(() => again()?.catch?.(() => {}), FOLLOW_MS);
+}
+
+/** Catching freezes by itself, like a flight recorder: the last seconds stay in memory and only a real freeze is written down. */
+function always({ state, caught: size }, again) {
+  const { on, running, admin, outdated, problem, step, failure } = state;
+  const parts = [];
+  const note = admin ? "A small service listens all the time and writes something down only when the computer really stops. It names the driver or disk that was working then. Windows asks for approval once."
+    : "Blackbox listens all the time and writes something down only when the computer really stops. It names the program or disk that was working then.";
+  const line = toggle("Catch freezes by itself", note, on, async (value) => { await send("freeze/watch", value); again(); });
+  if (step) for (const input of line.querySelectorAll("input")) input.disabled = true;
+  parts.push(line);
+  if (step) parts.push(make("p", step, "working"));
+  if (failure) parts.push(make("p", failure, "alarm"));
+  if (on && !step) {
+    if (problem) parts.push(make("p", problem, "alarm"));
+    if (outdated) parts.push(make("p", "The service comes from a different Blackbox version."), button("Update it", async () => { await send("freeze/watch", true); again(); }));
+    if (size) {
+      const found = make("p", `Caught so far: ${count(size)}. `);
+      const link = make("a", "See them in Issues");
+      link.href = "#issues";
+      found.append(link);
+      parts.push(found);
+    } else if (running) parts.push(make("p", "It is listening. Nothing has frozen so far.", "dim"));
+  }
+  return parts;
 }
 
 function caught({ at, seconds, drivers, disks, programs, stalls, problem, lost, verdict }) {

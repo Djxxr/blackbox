@@ -28,6 +28,7 @@ import (
 	"blackbox/internal/sensors"
 	"blackbox/internal/settings"
 	"blackbox/internal/stress"
+	"blackbox/internal/watch"
 )
 
 const (
@@ -88,6 +89,12 @@ type Box struct {
 	coolMutex   sync.Mutex
 	coolSamples []cooling.Sample
 	coolRead    time.Time
+
+	Watch       *watch.Manager // catches freezes, may be empty
+	caughtMutex sync.Mutex
+	caught      *kept
+	backMutex   sync.Mutex
+	backChecked time.Time
 
 	usualMutex sync.Mutex
 	usually    diagnose.Usual
@@ -163,7 +170,11 @@ func (b *Box) KeepDeep(report deep.Report) error {
 // Record records until `stop` is closed.
 func (b *Box) Record(stop <-chan struct{}) {
 	var workers sync.WaitGroup
-	workers.Add(6)
+	workers.Add(7)
+	go func() {
+		defer workers.Done()
+		repeat(stop, caughtEvery, func() { b.followCaught(); b.followRollbacks() })
+	}()
 	go func() { defer workers.Done(); repeat(stop, disksEvery, b.watchDisks) }()
 	go func() { defer workers.Done(); b.connect(stop) }()
 	go func() { defer workers.Done(); b.measure(stop) }()
@@ -357,13 +368,13 @@ func (b *Box) Erase() error {
 	defer b.inventing.Unlock()
 	b.reading.Lock()
 	defer b.reading.Unlock()
-	err := b.samples.Erase()
+	err := errors.Join(b.samples.Erase(), b.eraseCaught())
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	for _, at := range b.times {
 		err = errors.Join(err, os.Remove(b.path(at)))
 	}
-	for _, name := range []string{eventsFile, deepFile, maintenanceFile, traceFile, gamesFile, "scans.json"} {
+	for _, name := range []string{eventsFile, deepFile, maintenanceFile, traceFile, gamesFile, rollbackFile, "scans.json"} {
 		if failure := os.Remove(filepath.Join(b.directory, name)); !errors.Is(failure, fs.ErrNotExist) {
 			err = errors.Join(err, failure)
 		}

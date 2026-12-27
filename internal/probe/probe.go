@@ -34,7 +34,7 @@ type Hardware interface {
 
 // Identity is the names from the BIOS and the processor. They decide what each input of the chip means.
 type Identity struct {
-	Vendor string // AuthenticAMD albo GenuineIntel
+	Vendor string // AuthenticAMD or GenuineIntel
 	CPU    string
 	Maker  string // manufacturer of the board
 	Board  string

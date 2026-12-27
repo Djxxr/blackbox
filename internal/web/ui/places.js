@@ -17,6 +17,7 @@ export const TABS = {
       ["cooling", "optimize", "Cooling", "Fans and pump"],
       ["disks", "optimize", asIs("Disks"), "Health and speed"],
       ["stability", "system", asIs("Stability"), "CPU, RAM and GPU test", DEEP],
+      ["phone", "optimize", asIs("Phone"), "Android over a cable", DEEP],
     ],
   },
   apps: {

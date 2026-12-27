@@ -19,10 +19,11 @@ import (
 // Definition describes one service.
 type Definition struct {
 	Name, Title, Note string
-	Program           string // file name in Program Files\\Blackbox
-	Command           string // what the service starts the program with
-	Key               string // a place in HKLM for the state of the service, disappears together with it
-	Delayed           bool   // starts a moment after Windows, so as not to make booting longer
+	Program           string   // file name in Program Files\\Blackbox
+	Command           string   // what the service starts the program with
+	Key               string   // a place in HKLM for the state of the service, disappears together with it
+	Privileges        []string // needed beyond walking through folders and shared memory
+	Delayed           bool     // starts a moment after Windows, so as not to make booting longer
 }
 
 type Status string
@@ -98,7 +99,7 @@ func wide(text string) *uint16 {
 	return pointer
 }
 
-// serviceState to SERVICE_STATUS.
+// serviceState is SERVICE_STATUS.
 type serviceState struct {
 	kind, state, accepts, exitCode, ownCode, checkpoint, hint uint32
 }
@@ -176,8 +177,12 @@ func (d Definition) Install() error {
 		delayed = 1
 	}
 	configService.Call(service, infoDelayed, uintptr(unsafe.Pointer(&delayed)))
-	// Of all the privileges of the system account two are left: walking through folders and shared memory.
-	privileges := append(append(syscall.StringToUTF16("SeChangeNotifyPrivilege"), syscall.StringToUTF16("SeCreateGlobalPrivilege")...), 0)
+	// Of all the privileges of the system account two are left, walking through folders and shared memory, and those the service names itself.
+	var privileges []uint16
+	for _, name := range append([]string{"SeChangeNotifyPrivilege", "SeCreateGlobalPrivilege"}, d.Privileges...) {
+		privileges = append(privileges, syscall.StringToUTF16(name)...)
+	}
+	privileges = append(privileges, 0)
 	list := &privileges[0]
 	if ok, _, err := configService.Call(service, infoPrivileges, uintptr(unsafe.Pointer(&list))); ok == 0 && !errors.Is(err, syscall.Errno(invalidLevel)) {
 		deleteService.Call(service) // it has no right to work with full privileges

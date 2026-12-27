@@ -10,6 +10,7 @@ import { fresh, hideFresh } from "./fresh.js";
 import { hideMaintenance, maintenance } from "./maintenance.js";
 import { enter } from "./motion.js";
 import { sideMenu, tabOf } from "./places.js";
+import { hidePhone, phone } from "./phone.js";
 import { hidePrograms, programs } from "./programs.js";
 import { hideSlowdown, showSlowdown } from "./slowdown.js";
 import { hideStorage, storage } from "./storage.js";
@@ -22,7 +23,7 @@ const PAGES = {
   fresh: () => fresh(show, alive("fresh")),
   check: () => check(show, alive("check")), slowdown: () => showSlowdown(show, alive("slowdown")),
   tuning: () => tuning(show, alive("tuning")), boost: () => boost(show, alive("boost")), startup,
-  processes: () => programs(show, alive("processes")), storage: (rest, moved) => storage(show, alive("storage"), rest, moved), disks: () => disks(show, alive("disks")), maintenance: () => maintenance(show, alive("maintenance")),
+  processes: () => programs(show, alive("processes")), storage: (rest, moved) => storage(show, alive("storage"), rest, moved), disks: () => disks(show, alive("disks")), phone: () => phone(show, alive("phone")), maintenance: () => maintenance(show, alive("maintenance")),
 };
 const ENOUGH = 20; // percent of samples from which a program really works in the background instead of just flashing by
 
@@ -34,6 +35,7 @@ export function hideOptimize() {
   hideStorage();
   hideBoost();
   hideDisks();
+  hidePhone();
   hideSlowdown();
   hidePrograms();
   hideMaintenance();

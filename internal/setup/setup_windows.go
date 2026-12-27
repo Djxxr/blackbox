@@ -17,6 +17,7 @@ import (
 	"blackbox/internal/helper"
 	"blackbox/internal/language"
 	"blackbox/internal/service"
+	"blackbox/internal/watch"
 	"blackbox/internal/winreg"
 )
 
@@ -148,7 +149,7 @@ func register(program, version string, size int64) error {
 
 // Remove removes the services, the shortcut, the entry and the folder. `user` is the account that may have been allowed to measure FPS.
 func Remove(user string) error {
-	errs := []error{cooling.Command(cooling.CommandRemove, nil), helper.Command(helper.CommandRemove)}
+	errs := []error{cooling.Command(cooling.CommandRemove, nil), helper.Command(helper.CommandRemove), watch.Command(watch.CommandRemove)}
 	if user != "" {
 		frames.Allow(user, false)
 	}

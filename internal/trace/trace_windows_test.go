@@ -2,6 +2,8 @@ package trace
 
 import (
 	"encoding/binary"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,4 +44,42 @@ func TestStallWatcher(t *testing.T) {
 	go func() { time.Sleep(100 * time.Millisecond); close(stop) }()
 	watchStalls(time.Minute, stop, func(int) {})
 	t.Log(len(drivers()), "drivers")
+}
+
+// A real recording of the kernel. It needs administrator rights, so it runs only on clear request, e.g. on a test machine.
+func TestRealRecording(t *testing.T) {
+	if os.Getenv("BLACKBOX_TEST_ETW") == "" {
+		t.Skip("set BLACKBOX_TEST_ETW=1 and run as administrator")
+	}
+	done := make(chan struct{})
+	go func() { // something has to use the disk
+		for name := t.TempDir() + `\file`; ; {
+			select {
+			case <-done:
+				return
+			default:
+				if file, err := os.Create(name); err == nil {
+					file.Write(make([]byte, 4<<20))
+					file.Sync()
+					file.Close()
+				}
+			}
+		}
+	}()
+	report, err := Run(8*time.Second, nil, func(int) {})
+	close(done)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := 0
+	for _, driver := range report.Drivers {
+		t.Logf("%+v", driver)
+		if strings.Contains(driver.Name, ".") {
+			named++
+		}
+	}
+	t.Logf("disks %+v, stalls %+v, lost %d", report.Disks, report.Stalls, report.Lost)
+	if named < 3 || len(report.Disks) == 0 {
+		t.Error("the recording doesn't name drivers or disks")
+	}
 }

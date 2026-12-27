@@ -21,6 +21,7 @@ import (
 	"blackbox/internal/boost"
 	"blackbox/internal/box"
 	"blackbox/internal/cooling"
+	"blackbox/internal/diagnose"
 	"blackbox/internal/disks"
 	"blackbox/internal/eventlog"
 	"blackbox/internal/fresh"
@@ -88,6 +89,9 @@ type Server struct {
 	play      job // a one-time FPS measurement
 	playStop  atomic.Bool
 	hunt      job // recording a freeze
+	back      job // going back to the previous driver
+	backIssue diagnose.Issue
+	phones    phones
 	huntStop  chan struct{}
 	huntMutex sync.Mutex
 	batch     job // programs installed by the administrator process
@@ -223,6 +227,11 @@ func (s *Server) handler() http.Handler {
 		"POST /api/setup":             s.changeSetup,
 		"GET /api/freeze":             s.freeze,
 		"POST /api/freeze":            s.startFreeze,
+		"POST /api/freeze/watch":      s.watchFreezes,
+		"GET /api/rollback":           s.rollback,
+		"GET /api/phone":              s.phone,
+		"POST /api/phone":             s.readPhone,
+		"POST /api/rollback":          s.startRollback,
 		"GET /api/twins":              s.twins,
 		"POST /api/twins":             s.findTwins,
 		"POST /api/twins/remove":      s.removeTwins,
@@ -250,6 +259,7 @@ func (s *Server) handler() http.Handler {
 	outside.HandleFunc("POST /cli/apps", s.receiveApp)
 	outside.HandleFunc("POST /cli/trace", s.receiveTrace)
 	outside.HandleFunc("POST /cli/games", s.receiveGame)
+	outside.HandleFunc("POST /cli/driver", s.receiveRollback)
 	outside.HandleFunc("POST /cli/games/pulse", s.receiveGamePulse)
 	outside.HandleFunc("POST /cli/trace/pulse", s.receiveTracePulse)
 	outside.HandleFunc("POST /cli/pulse", s.receivePulse)

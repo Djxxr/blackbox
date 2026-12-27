@@ -12,7 +12,7 @@ import (
 
 var fileOperation = syscall.NewLazyDLL("shell32.dll").NewProc("SHFileOperationW")
 
-// operation to SHFILEOPSTRUCTW.
+// operation is SHFILEOPSTRUCTW.
 type operation struct {
 	window   uintptr
 	what     uint32

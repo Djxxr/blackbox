@@ -83,9 +83,16 @@ func (f *fake) Out(port uint16, value byte) error {
 		if f.family == "nuvoton" && f.runtime == 0x4e {
 			f.bank = value
 		} else {
-			f.written = append(f.written, uint16(f.runtime))
+			address := uint16(f.runtime)
+			if f.family == "nuvoton" {
+				address |= uint16(f.bank) << 8
+				if address&0xff == 0x09 && f.registers[address-7]&nuvotonByItself != 0 {
+					return nil // in control by itself, the chip ignores speeds from a program
+				}
+			}
+			f.written = append(f.written, address)
 			if f.driven {
-				f.registers[uint16(f.runtime)] = value
+				f.registers[address] = value
 			}
 		}
 	default:

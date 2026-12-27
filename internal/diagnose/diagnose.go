@@ -14,6 +14,7 @@ import (
 	"blackbox/internal/events"
 	"blackbox/internal/sensors"
 	"blackbox/internal/slow"
+	"blackbox/internal/trace"
 )
 
 type Weight string
@@ -134,6 +135,7 @@ type Evidence struct {
 	Changes  []Change
 	Deep     *deep.Report // nil when nobody ran a Deep scan
 	Tests    []Test
+	Caught   []trace.Caught // freezes noticed by the watcher
 	// Known is the start of the log, and Recorded the start of recordings. Before them, no issue proves nothing.
 	Known, Recorded time.Time
 	Now             time.Time
@@ -169,7 +171,7 @@ func Issues(evidence Evidence) []Issue {
 		}
 	}
 	for _, episode := range evidence.Episodes {
-		if key, worth := episodeKey(episode); worth {
+		if key, worth := episodeKey(episode); worth && !(episode.Reason == slow.Lag && covers(evidence.Caught, episode.From, episode.To)) {
 			found := at(key)
 			found.episodes = append(found.episodes, episode)
 		}
@@ -195,6 +197,7 @@ func Issues(evidence Evidence) []Issue {
 		issue.ID = key
 		issues = append(issues, issue)
 	}
+	issues = append(issues, frozen(evidence.Caught, evidence)...)
 	issues = append(issues, heat(evidence.Heat)...)
 	issues = append(issues, diskHealth(evidence.Deep)...)
 	order := map[Weight]int{Serious: 0, Notable: 1, Minor: 2}

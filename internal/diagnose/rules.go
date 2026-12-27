@@ -437,8 +437,15 @@ func appCrash(issue *Issue, i incident) {
 func appHang(issue *Issue, i incident) {
 	issue.Title = plain(i.last.Program) + " stopped responding"
 	issue.Meaning = "The program's window stopped responding for a while and was closed. It doesn't have to be a crash, because the program may have been waiting for something."
+	stuck := i.last.Source == "system kernel" // on Linux the kernel notices it, not the desktop
+	if stuck {
+		issue.Meaning = "The Linux kernel noticed that this program had been stuck for about two minutes and couldn't even be closed. It was most likely waiting for a disk or a network drive."
+	}
 	i.counted(issue)
 	reading, known := i.measured(issue)
+	if stuck {
+		issue.Causes = append(issue.Causes, Cause{"A disk or network drive that doesn't answer", Possible, "The kernel reports a program like this only when it waits for something outside the processor."})
+	}
 	if known && reading.Disk >= busy {
 		issue.Causes = append(issue.Causes, Cause{"Busy disk", Possible, "Right before that the disk was working at " + share(reading.Disk) + "."})
 	}
@@ -456,6 +463,13 @@ func appHang(issue *Issue, i incident) {
 		"Next time wait a minute before closing it. With large files a program often recovers.",
 		"Update the program and try turning off its plugins.",
 		"Look at that moment on the Timeline: you can see what else was running.",
+	}
+	if stuck {
+		issue.Steps = []string{
+			"Check the health of the disks in Hardware, Disks.",
+			"If you use a network drive or a USB disk, check that it is connected and answers.",
+			"Look at that moment on the Timeline: you can see what else was running.",
+		}
 	}
 	issue.Unknown = "The system records that a program wasn't responding, but not what it was waiting for."
 }

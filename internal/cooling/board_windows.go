@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	boardPrefix = "ite:"
-	cardID      = "nvidia:0"
+	itePrefix     = "ite:"
+	nuvotonPrefix = "nct:"
+	cardID        = "nvidia:0"
 )
 
 // machine is the board through PawnIO and an NVIDIA card through its own driver. One of them is enough.
@@ -25,6 +26,7 @@ type machine struct {
 	driver   *pawn.Driver
 	probe    *probe.Probe
 	drive    *probe.Drive
+	prefix   string
 	card     *graphics.Reader
 	least    int
 	fixed    bool // the card refused, so we don't ask it again
@@ -47,9 +49,12 @@ func openBoard() (Board, error) {
 	_, hasCard := card.Read(true)
 	drive, failure := m.probe.Drive()
 	if failure == nil {
-		m.drive = drive
+		m.drive, m.prefix = drive, itePrefix
+		if drive.Untested() {
+			m.prefix = nuvotonPrefix
+		}
 		for _, output := range drive.Outputs() {
-			id := boardPrefix + strconv.Itoa(output.Index)
+			id := m.prefix + strconv.Itoa(output.Index)
 			m.channels = append(m.channels, Channel{ID: id, Name: output.Name, Role: guess(output.Name), Graphics: hasCard})
 			m.names[output.Name] = id
 		}
@@ -66,6 +71,9 @@ func openBoard() (Board, error) {
 	return m, nil
 }
 
+// Untested says that nobody has confirmed control on a board like this yet.
+func (m *machine) Untested() bool { return m.drive != nil && m.drive.Untested() }
+
 func (m *machine) Name() string        { return m.name }
 func (m *machine) Channels() []Channel { return m.channels }
 
@@ -81,7 +89,7 @@ func (m *machine) Read() (Now, error) {
 			return now, err
 		}
 		for _, output := range m.drive.Outputs() {
-			id := boardPrefix + strconv.Itoa(output.Index)
+			id := m.prefix + strconv.Itoa(output.Index)
 			now.RPM[id] = 0 // an empty header and a stopped fan look the same
 			if value, known := duty[output.Index]; known {
 				now.Duty[id] = value
@@ -131,7 +139,7 @@ func (m *machine) Set(id string, percent float64) error {
 		}
 		return err
 	}
-	index, err := strconv.Atoi(strings.TrimPrefix(id, boardPrefix))
+	index, err := strconv.Atoi(strings.TrimPrefix(id, m.prefix))
 	if err != nil || m.drive == nil {
 		return errors.New("unknown header")
 	}

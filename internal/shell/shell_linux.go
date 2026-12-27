@@ -107,8 +107,11 @@ func OpenStartupSettings() error {
 	return errors.New("on Linux all entries can be changed in Blackbox")
 }
 
-// Run waits for the end. On Linux the window opens from the program menu, without an icon next to the clock.
+// Run shows the icon next to the clock, if the desktop has a place for it, and waits for the end.
 func Run(tray Tray) {
+	stop := make(chan struct{})
+	defer close(stop)
+	go showIcon(tray, stop)
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	<-signals

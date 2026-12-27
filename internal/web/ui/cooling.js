@@ -274,12 +274,16 @@ function header() {
 async function consent() {
   const { rivals, guards } = await ask("cooling/neighbours").catch(() => ({ rivals: [], guards: [] }));
   const pumps = page.draft.fans.filter(({ role }) => role === "pump").map(({ name }) => name);
-  return confirm("Turn on fan control?", [
+  const { untested } = page.state;
+  const sure = await confirm(untested ? "Try fan control on this board?" : "Turn on fan control?", [
+    untested ? "Blackbox knows this sensor chip, but nobody has confirmed control on a board like yours yet. The protection works as usual: a separate process watches, and heat means full speed. Stay at the computer for the first few minutes." : "",
     pumps.length ? `Marked as a pump: ${pumps.join(", ")}. If the pump is somewhere else, fix that first.` : "No header is marked as a pump. If you have liquid cooling, point out the pump first.",
     rivals.length ? `Close first: ${rivals.join(", ")}.` : "",
     guards.length ? `${guards.join(" and ")} may object to this.` : "",
     "If anything goes wrong, control goes back to the BIOS, and after a restart everything is as it was.",
-  ].filter(Boolean).join(" "), "Enable");
+  ].filter(Boolean).join(" "), untested ? "Try it" : "Enable");
+  if (sure && untested) page.draft.trial = true;
+  return sure;
 }
 
 function problem(error) {

@@ -16,7 +16,7 @@ var (
 	tickCount    = kernel32.NewProc("GetTickCount64")
 )
 
-// displayDevice to DISPLAY_DEVICEW.
+// displayDevice is DISPLAY_DEVICEW.
 type displayDevice struct {
 	size  uint32
 	name  [32]uint16

@@ -21,6 +21,7 @@ import (
 	"blackbox/internal/boost"
 	"blackbox/internal/box"
 	"blackbox/internal/cooling"
+	"blackbox/internal/drivers"
 	"blackbox/internal/frames"
 	"blackbox/internal/helper"
 	"blackbox/internal/language"
@@ -35,6 +36,7 @@ import (
 	"blackbox/internal/trace"
 	"blackbox/internal/tune"
 	"blackbox/internal/update"
+	"blackbox/internal/watch"
 	"blackbox/internal/web"
 )
 
@@ -101,7 +103,7 @@ func main() {
 
 // elevated runs the commands of helper processes, mainly those with administrator rights. They don't touch the user's folder.
 func elevated(command string, arguments []string) (bool, error) {
-	if command == "deep" || setup.Known(command) || command == trace.Command || command == frames.Command || command == maintain.Command || command == tune.Command || helper.Known(command) || cooling.Known(command) {
+	if command == "deep" || setup.Known(command) || command == trace.Command || command == frames.Command || command == maintain.Command || command == tune.Command || helper.Known(command) || cooling.Known(command) || watch.Known(command) || command == drivers.Command {
 		shell.CleanEnvironment()
 	}
 	switch {
@@ -127,6 +129,12 @@ func elevated(command string, arguments []string) (bool, error) {
 		return true, tuneAsAdmin(arguments)
 	case command == stress.Command: // a standard account, only in a separate process
 		return true, stress.Work(arguments, os.Stdin, os.Stdout)
+	case command == drivers.Command:
+		return true, driverBack(arguments)
+	case command == watch.CommandService:
+		return true, watch.Serve(version)
+	case watch.Known(command):
+		return true, watch.Command(command)
 	case command == helper.CommandService:
 		return true, helper.Serve(version)
 	case helper.Known(command):
@@ -214,6 +222,8 @@ func record(directory string) error {
 		log.Printf("Stability test results start over: %v", err)
 	}
 	opened.Cooling = &cooling.Follower{}
+	opened.Watch = &watch.Manager{Version: version, Directory: directory, Elevate: shell.Elevate, Declined: shell.ErrDeclined}
+	opened.Watch.Follow(choices.Get().Freezes)
 	var server *web.Server
 	show := func(place string) {
 		address := web.Place(windowAddress(server.Port, server.Ticket()), place)
@@ -227,6 +237,8 @@ func record(directory string) error {
 	quit := sync.OnceFunc(func() {
 		opened.Boost.Stop()
 		opened.Stress.Stop()
+		opened.Watch.Follow(false)
+		server.Close()
 		close(stop)
 		select {
 		case <-stopped:
@@ -313,6 +325,18 @@ func traceFreeze(arguments []string) error {
 		return err
 	}
 	return web.RunTrace(port, arguments[1], minutes)
+}
+
+// driverBack goes back to the previous driver of one device.
+func driverBack(arguments []string) error {
+	if len(arguments) != 3 {
+		return errors.New("Blackbox runs this command by itself")
+	}
+	port, err := strconv.Atoi(arguments[0])
+	if err != nil {
+		return err
+	}
+	return web.RunRollback(port, arguments[1], arguments[2])
 }
 
 // appsAsAdmin installs or removes the chosen programs with one approval.

@@ -21,7 +21,30 @@ func (s *Server) freeze(w http.ResponseWriter, _ *http.Request) {
 		failure, running = "The recording disappeared before it finished. You can start it again.", false
 		s.hunt.end(token, failure)
 	}
-	reply(w, map[string]any{"running": running, "percent": percent, "failure": failure, "minutes": trace.Minutes, "admin": trace.NeedsAdmin, "report": s.box.Trace()}, nil)
+	reply(w, map[string]any{"running": running, "percent": percent, "failure": failure, "minutes": trace.Minutes, "admin": trace.NeedsAdmin, "report": s.box.Trace(), "watch": s.watchState()}, nil)
+}
+
+// watchState describes catching freezes by itself.
+func (s *Server) watchState() any {
+	if s.box.Watch == nil {
+		return nil
+	}
+	caught := s.box.Caught()
+	return map[string]any{"state": s.box.Watch.State(), "caught": len(caught)}
+}
+
+func (s *Server) watchFreezes(w http.ResponseWriter, r *http.Request) {
+	var on bool
+	if !read(w, r, &on) {
+		return
+	}
+	choices := s.desk.Settings.Get()
+	choices.Freezes = on
+	err := s.desk.Settings.Set(choices)
+	if err == nil {
+		err = s.box.Watch.Set(on)
+	}
+	reply(w, s.watchState(), err)
 }
 
 func (s *Server) startFreeze(w http.ResponseWriter, r *http.Request) {

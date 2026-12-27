@@ -25,7 +25,7 @@ const (
 	icmpTimedOut        = 11010
 )
 
-// forwardRow to MIB_IPFORWARDROW.
+// forwardRow is MIB_IPFORWARDROW.
 type forwardRow struct {
 	destination, mask, policy, next, index, kind, protocol, age, nextAS uint32
 	metrics                                                             [5]uint32
@@ -82,7 +82,7 @@ func route() Route {
 	return found
 }
 
-// echoReply to ICMP_ECHO_REPLY.
+// echoReply is ICMP_ECHO_REPLY.
 type echoReply struct {
 	address, status, roundTrip uint32
 	size, reserved             uint16

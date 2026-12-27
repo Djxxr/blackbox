@@ -24,6 +24,7 @@ var kernelPatterns = []struct {
 	title   string
 }{
 	{regexp.MustCompile(`Out of memory: Killed process \d+ \((.+?)\)`), Crash, OutOfMemory, "RAM ran out, the system closed: "},
+	{regexp.MustCompile(`INFO: task (.+?):\d+ blocked for more than \d+ seconds`), Crash, AppHang, "Not responding: "},
 	{regexp.MustCompile(`(NVRM: Xid.*)`), Hardware, GraphicsReset, "NVIDIA driver error (Xid)"},
 	{regexp.MustCompile(`(amdgpu.*(?:ring .* timeout|GPU reset).*)`), Hardware, GraphicsReset, "AMD GPU reset"},
 	{regexp.MustCompile(`(i915.*GPU HANG.*)`), Hardware, GraphicsReset, "GPU hang Intel"},
@@ -50,15 +51,7 @@ func collect(from time.Time) ([]Event, error) {
 			}
 		}
 	}
-	if output, err := run.Output("journalctl", "--list-boots", "-o", "json", "--no-pager"); err == nil {
-		var boots []struct {
-			First int64 `json:"first_entry"`
-		}
-		json.Unmarshal(output, &boots)
-		for _, boot := range boots {
-			found = append(found, Event{Time: time.UnixMicro(boot.First), Kind: Boot, Type: Started, Title: "Computer turned on", Source: "journald"})
-		}
-	}
+	found = append(found, boots(from)...)
 	found = append(found, packages("/var/log/pacman.log", parsePacman)...)
 	found = append(found, packages("/var/log/dpkg.log", parseDpkg)...)
 	return found, failure

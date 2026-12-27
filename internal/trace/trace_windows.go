@@ -121,11 +121,15 @@ func allowDebug() {
 
 // decoder turns kernel events into actions. Separate, because it can be checked without Windows.
 type decoder struct {
-	collector *collector
-	areas     []area
-	clock     etw.Clock
-	disks     map[uint32]string
-	threads   func(uint32) string
+	collector interface {
+		driver(name string, end time.Time, length time.Duration)
+		disk(name, program string, end time.Time, length time.Duration)
+	}
+	least   time.Duration // shorter driver routines aren't even looked up, because there are thousands of them every second
+	areas   []area
+	clock   etw.Clock
+	disks   map[uint32]string
+	threads func(uint32) string
 }
 
 func (d *decoder) add(provider syscall.GUID, op uint8, stamp int64, data []byte) {
@@ -133,7 +137,7 @@ func (d *decoder) add(provider syscall.GUID, op uint8, stamp int64, data []byte)
 	switch {
 	case provider == perfInfo && op >= opThreadedDPC && op <= opTimerDPC && len(data) >= 16:
 		began := int64(binary.LittleEndian.Uint64(data))
-		if took := length(stamp - began); took >= 0 && took < longestEvent {
+		if took := length(stamp - began); took >= d.least && took >= 0 && took < longestEvent {
 			d.collector.driver(owner(d.areas, binary.LittleEndian.Uint64(data[8:])), d.clock.Moment(stamp), took)
 		}
 	case provider == diskIO && (op == opDiskRead || op == opDiskWrite) && len(data) >= 48:

@@ -20,7 +20,7 @@ var Minutes = []int{1, 5, 15}
 type Driver struct {
 	Name    string  `json:"name"`
 	Count   int64   `json:"count"`
-	Longest float64 `json:"longest"` // milisekundy
+	Longest float64 `json:"longest"` // milliseconds
 	Share   float64 `json:"share"`   // percent of the time of one core
 	Late    int     `json:"late"`    // how many times it went over a millisecond
 }
@@ -44,7 +44,7 @@ type Program struct {
 // Stall is a moment when the computer really stopped: a sample that was supposed to come after a few milliseconds was much later.
 type Stall struct {
 	At   time.Time `json:"at"`
-	Took float64   `json:"took"` // milisekundy
+	Took float64   `json:"took"` // milliseconds
 	With []string  `json:"with"` // what was going on then, from the longest
 }
 
@@ -141,11 +141,7 @@ func (c *collector) disk(name, program string, end time.Time, length time.Durati
 	c.waited[name] += took
 	if took >= lateDisk {
 		one.Late++
-		text := "disk " + name
-		if program != "" {
-			text += " (waiting: " + program + ")"
-		}
-		c.keep(event{end.Add(-length), end, text})
+		c.keep(event{end.Add(-length), end, waited(name, program)})
 	}
 }
 
@@ -180,26 +176,7 @@ func (c *collector) report(now time.Time) Report {
 	for i := range report.Stalls {
 		stall := &report.Stalls[i]
 		end := stall.At.Add(time.Duration(stall.Took * float64(time.Millisecond)))
-		shared := map[string]time.Duration{}
-		for _, one := range c.long {
-			from, to := one.from, one.to
-			if from.Before(stall.At.Add(-nearby)) {
-				from = stall.At.Add(-nearby)
-			}
-			if to.After(end.Add(nearby)) {
-				to = end.Add(nearby)
-			}
-			if to.After(from) {
-				shared[one.name] += to.Sub(from)
-			}
-		}
-		for name, length := range shared {
-			if milliseconds(length) >= stall.Took/5 { // a trifle at the same time isn't a reason yet
-				stall.With = append(stall.With, name)
-			}
-		}
-		slices.SortFunc(stall.With, func(a, b string) int { return cmp.Or(cmp.Compare(shared[b], shared[a]), cmp.Compare(a, b)) })
-		stall.With = stall.With[:min(len(stall.With), mostWith)]
+		stall.With = during(c.long, stall.At, end, stall.Took)
 	}
 	report.Verdict = report.judge()
 	return report

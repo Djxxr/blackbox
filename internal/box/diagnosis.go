@@ -31,6 +31,8 @@ type Diagnosis struct {
 	Blind    bool              `json:"blind"`    // it can't be read, so no crashes prove nothing
 	Issues   []diagnose.Issue  `json:"issues"`
 	Crashes  *diagnose.Crashes `json:"crashes,omitempty"` // comparison of minidumps, nil without a Deep scan
+	// Rollbacks says, for the address of an issue, which driver can be rolled back or what happened after one was.
+	Rollbacks map[string]Rollback `json:"rollbacks"`
 }
 
 // Diagnose gathers issues from the given period together with what explains them.
@@ -59,10 +61,16 @@ func (b *Box) Diagnose(from, to time.Time) (Diagnosis, error) {
 			evidence.Changes = append(evidence.Changes, diagnose.Change{Time: time.UnixMilli(mark.Time), Title: mark.Title, Detail: mark.Detail})
 		}
 	}
+	for _, one := range b.Caught() {
+		if !one.At.Before(from) && !one.At.After(to) {
+			evidence.Caught = append(evidence.Caught, one)
+		}
+	}
 	busy, err := b.slowTime(from, to)
 	evidence.Episodes, evidence.Heat, result.Recorded = busy.episodes, busy.heat, busy.recorded
 	result.Issues = diagnose.Issues(evidence)
 	result.Crashes = diagnose.Compare(evidence.Deep)
+	result.Rollbacks = b.rollbacks(result.Issues, to)
 	return result, err
 }
 

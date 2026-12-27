@@ -79,7 +79,7 @@ func (c Clock) Length(ticks int64) time.Duration {
 }
 func (c Clock) Moment(ticks int64) time.Time { return c.Start.Add(c.Length(ticks - c.Zero)) }
 
-// properties to EVENT_TRACE_PROPERTIES.
+// properties is EVENT_TRACE_PROPERTIES.
 type properties struct {
 	size, provider                                                       uint32
 	history                                                              uint64
@@ -106,7 +106,7 @@ type logfile struct {
 	context      uintptr
 }
 
-// record to EVENT_RECORD.
+// record is EVENT_RECORD.
 type record struct {
 	size, kind, flags, property uint16
 	thread, process             uint32

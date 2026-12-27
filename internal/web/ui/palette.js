@@ -9,6 +9,7 @@ const PLACES = [
   [asIs("Changes"), "system changes", "#system/changes"],
   [asIs("Sensors"), "sensors temperature voltage fans battery", "#hardware/sensors"], ["Event Log", "event log errors warnings", "#system/log"],
   ["Cooling", "fans pump curve fancontrol rpm quiet noise", "#hardware/cooling"],
+  [asIs("Phone"), "phone android adb cable battery crash app usb debugging", "#hardware/phone"],
   [asIs("Disks"), "disks smart health wear ssd speed crystaldiskinfo", "#hardware/disks"],
   [asIs("Network"), "network internet lag ping router dns wifi provider connections", "#system/network"],
   [asIs("Stability"), "stability test stress test ram cpu gpu xmp blue screen", "#hardware/stability"],

@@ -2,7 +2,7 @@
 
 import { technical as raw } from "./look.js";
 import { animate, enter, glide } from "./motion.js";
-import { asIs, ask, count, day, element, exactClock, make, plural, when } from "./words.js";
+import { asIs, ask, button, confirm, count, day, element, exactClock, make, plural, send, when } from "./words.js";
 
 const DAY = 86_400_000;
 export const WEIGHTS = { serious: "Serious", notable: "Worth checking", minor: "Minor" };
@@ -130,6 +130,7 @@ function renderIssue(issue) {
     block("What is certain", list("ul", facts)),
     block("What may have caused it", causes.length ? list("ul", causes.map(causeRow)) : make("p", "This data doesn't point to any cause."), make("p", unknown, "unknown")),
     ...(issue.onset ? [began(issue.onset)] : []),
+    ...(answer.diagnosis.rollbacks?.[issue.id] ? [goBack(issue, answer.diagnosis.rollbacks[issue.id])] : []),
     ...(issue.id.startsWith("blue-screen") && answer.diagnosis.crashes ? [dumps(answer.diagnosis.crashes)] : []),
     block("What you can do", list("ol", steps)),
     ...(raw() ? [] : [details]),
@@ -181,6 +182,36 @@ function began({ at, quiet, after, days: lasting, suspects, note }) {
   const items = make("ul");
   items.append(...rows);
   return block("Since when", lead, items, make("p", note, "unknown"));
+}
+
+/** Going back to the previous driver, and later whether it helped. */
+function goBack(issue, { device, version, undone, helped, note }) {
+  const name = asIs(device);
+  if (undone) {
+    const restart = undone.restart && helped === "" ? make("p", "Windows needs a restart to finish this.", "alarm") : "";
+    const forget = button("Clear this note", async () => { await send("rollback", { issue: issue.id, forget: true }); showIssues(); });
+    return block("Previous driver", make("p", `${name}: ${asIs(undone.before)} → ${asIs(undone.after)}, ${when(Date.parse(undone.at), true)}.`), restart, make("p", note, helped ? "glance" : "unknown"), forget);
+  }
+  const line = make("p");
+  line.role = "status";
+  const back = button("Go back to the previous driver", async () => {
+    const text = `${name} has version ${asIs(version)} now. Windows will put back the one it had before. The screen or the network may go out for a moment, and a restart may be needed. You can always install the newer version again.`;
+    if (!(await confirm("Go back to the previous driver?", text, "Go back"))) return;
+    await send("rollback", { issue: issue.id, device });
+    line.className = "working";
+    line.textContent = "Windows is changing the driver. It will ask for approval first.";
+    for (;;) {
+      await new Promise((next) => setTimeout(next, 1500));
+      const { running, failure } = await ask("rollback");
+      if (running) continue;
+      if (!failure) break;
+      line.className = "alarm";
+      line.textContent = failure;
+      return;
+    }
+    showIssues();
+  });
+  return block("Previous driver", make("p", `This started after a driver changed: ${name}. Going back to the previous version is the quickest way to check whether it's to blame. After that Blackbox watches whether the issue comes back and tells you.`), back, line);
 }
 
 function dumps({ title, lines, dumps: files }) {

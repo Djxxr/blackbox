@@ -56,6 +56,9 @@ type Settings struct {
 	Frames    bool `json:"frames"`  // FPS in games
 	Network   bool `json:"network"` // pings to the router and the internet; the only thing that leaves the computer, so off by default
 
+	// Watching for freezes. On Windows a service does it, and this only remembers the choice.
+	Freezes bool `json:"freezes"`
+
 	// Deeper access. It works only during a Deep scan, with the system's approval and anew each time.
 	Smart bool `json:"smart"`
 	Dumps bool `json:"dumps"`

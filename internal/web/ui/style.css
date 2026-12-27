@@ -739,6 +739,7 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 .sides b { font-size: 16px; }
 .block .sides li { padding-block: 3px; border: 0; color: var(--dim); }
 .block .glance { padding-block: 0 8px; }
+.block p + button { margin-block: 12px 10px; }
 .block table { margin-top: 12px; }
 
 /* Games */

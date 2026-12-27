@@ -106,6 +106,7 @@ type Config struct {
 	Profile Profile            `json:"profile"`
 	Fans    []Fan              `json:"fans"`
 	Games   map[string]Profile `json:"games"` // program file → profile while it runs
+	Trial   bool               `json:"trial"` // a person agreed to try control on a board nobody has confirmed yet
 }
 
 var (

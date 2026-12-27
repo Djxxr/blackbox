@@ -76,6 +76,7 @@ type State struct {
 	Profile      Profile            `json:"profile"` // the one in use now
 	Game         string             `json:"game"`
 	Job          *Job               `json:"job"`
+	Untested     bool               `json:"untested"` // nobody has confirmed control on a board like this yet
 	At           time.Time          `json:"at"`
 }
 
@@ -188,7 +189,7 @@ func (c *Controller) complete(config Config) Config {
 func (c *Controller) State() State {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	state := State{Version: c.Version, Board: c.board.Name(), Phase: c.phase, Problem: c.problem, Guarded: c.guard != nil, Channels: append([]Channel{}, c.board.Channels()...),
+	state := State{Untested: c.untested(), Version: c.Version, Board: c.board.Name(), Phase: c.phase, Problem: c.problem, Guarded: c.guard != nil, Channels: append([]Channel{}, c.board.Channels()...),
 		Live: []Live{}, Temperatures: map[string]float64{}, Config: c.config, Profile: c.profile(), At: c.at}
 	state.Config.Fans = slices.Clone(c.config.Fans) // the answer is made without the lock
 	if state.Profile != c.config.Profile {
@@ -236,6 +237,9 @@ func (c *Controller) Configure(config Config) error {
 	if c.job != nil {
 		return errors.New("finish or cancel the calibration first")
 	}
+	if config.On && !config.Trial && c.untested() {
+		return errUntested
+	}
 	before := c.config
 	c.config = c.complete(config)
 	for i, fan := range c.config.Fans { // the result of measuring belongs to the service, not to the window
@@ -253,6 +257,13 @@ func (c *Controller) Configure(config Config) error {
 		c.release(Watching, "")
 	}
 	return c.keep()
+}
+
+var errUntested = errors.New("nobody has confirmed fan control on this board yet, so it needs a separate approval")
+
+func (c *Controller) untested() bool {
+	board, ok := c.board.(interface{ Untested() bool })
+	return ok && board.Untested()
 }
 
 func (c *Controller) keep() error {
