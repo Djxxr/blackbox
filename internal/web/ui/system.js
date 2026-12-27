@@ -1,0 +1,190 @@
+// System: co się zmieniło między dwoma dniami i co jest w systemie teraz.
+
+import { t } from "./language.js";
+import { hideLog, renderLog, showLog } from "./eventlog.js";
+import { gather, logEntry } from "./marks.js";
+import { enter } from "./motion.js";
+import { hideNetwork, showNetwork } from "./network.js";
+import { allPlaces, isSimple, sideMenu, tabOf } from "./places.js";
+import { hideSensors, showSensors } from "./sensors.js";
+import { hideStability, showStability } from "./stability.js";
+import { ask, count, day, element, make, plural } from "./words.js";
+
+const DAY = 86_400_000;
+const MOST = 400; // dłuższej listy i tak nikt nie przewinie, od tego jest filtr
+const CHANGES = "changes";
+const SENSORS = "sensors";
+const LOG = "log";
+const NETWORK = "network";
+const STABILITY = "stability";
+const VIEWS = [CHANGES, SENSORS, NETWORK, STABILITY, LOG];
+const PAGES = [SENSORS, NETWORK, STABILITY]; // te mają własny układ, bez filtra
+const SIGN = { added: "+", removed: "−", changed: "~" };
+const SPOKEN = { added: "nowe", removed: "usunięte", changed: "zmienione" };
+const PERIODS = { 1: "Od wczoraj", 7: "Od tygodnia", 30: "Od miesiąca" };
+
+let categories = [];
+let items = [];
+let failed = [];
+let comparison = null;
+let chosen = "";
+let period = 1;
+
+const say = (text) => (element("difference").textContent = text);
+
+export function hideSystem() {
+  hideSensors();
+  hideNetwork();
+  hideStability();
+  hideLog();
+}
+
+export async function showSystem(target) {
+  hideSystem();
+  const [place, name] = (target || CHANGES).split("/");
+  const state = await ask("state");
+  categories = state.categories;
+  items = state.snapshot.items ?? [];
+  failed = state.snapshot.failed ?? [];
+  const next = VIEWS.includes(place) || categories.some(({ id }) => id === place) ? place : CHANGES;
+  const moved = next !== chosen;
+  chosen = next;
+  if (moved || name) element("filter").value = name ?? "";
+  element("when").hidden = chosen !== CHANGES;
+  element("tools").replaceChildren();
+  element("filter").hidden = PAGES.includes(chosen);
+  renderCategories();
+  if (moved) element("rows").replaceChildren();
+  if (chosen === CHANGES) await compare();
+  else if (chosen === SENSORS) await showSensors(say, element("rows"), element("tools"));
+  else if (chosen === NETWORK) await showNetwork(say, element("rows"), element("tools"));
+  else if (chosen === STABILITY) await showStability(say, element("rows"));
+  else if (chosen === LOG) await showLog(say, element("rows"), element("tools"));
+  else renderItems();
+  if (moved) {
+    element("rows").scrollTop = 0;
+    enter(element("rows"), { y: 10 });
+  }
+}
+
+function renderCategories() {
+  const tab = tabOf(chosen);
+  if (tab) return sideMenu(element("categories"), tab, chosen);
+  element("categories").ariaLabel = "System";
+  const link = (id, title, size) => {
+    const node = make("a", title);
+    node.href = `#system/${id}`;
+    node.toggleAttribute("aria-current", id === chosen);
+    if (size !== undefined) node.append(make("i", size));
+    return node;
+  };
+  // W trybie prostym zostaje to, co odpowiada na pytania. Spisy całego systemu są dla dociekliwych.
+  const list = isSimple() ? [] : [make("p", "Teraz w systemie", "dim"), ...categories.map(({ id, title }) => link(id, title, failed.includes(id) ? "?" : count(items.filter(({ category }) => category === id).length)))];
+  element("categories").replaceChildren(
+    link(CHANGES, "Changes"),
+    link(NETWORK, "Network"),
+    ...(isSimple() && chosen !== LOG ? [] : [link(LOG, "Event Log")]), ...list, ...(isSimple() ? [allPlaces()] : []),
+  );
+}
+
+async function compare() {
+  const to = period ? Date.now() : new Date(`${element("to").value}T23:59:59`).getTime();
+  const from = period ? Date.now() - period * DAY : new Date(`${element("from").value}T00:00:00`).getTime();
+  if (!(from < to)) {
+    element("difference").textContent = "Data początkowa musi być wcześniejsza niż końcowa.";
+    element("rows").replaceChildren();
+    return;
+  }
+  comparison = { ...(await ask("changes", { from, to })), from };
+  renderChanges();
+}
+
+const matches = (words, ...texts) => words.every((word) => texts.map(t).join(" ").toLowerCase().includes(word));
+const typed = () => element("filter").value.toLowerCase().split(/\s+/).filter(Boolean);
+
+function renderChanges() {
+  const { changes, marks, first, from } = comparison;
+  const words = typed();
+  const start = PERIODS[period] ?? `Od ${day(from)}`;
+  element("difference").textContent = changes.length
+    ? changes.length === 1 ? `${start} zmieniła się ${plural(1, "rzecz", "rzeczy", "rzeczy")}` : `${start} zmieniło się ${plural(changes.length, "rzecz", "rzeczy", "rzeczy")}`
+    : marks.length ? `${start} nie zmieniły się pliki ani ustawienia, ale Event Log ma wpisy` : `${start} nic się nie zmieniło`;
+  const parts = [];
+  const beginning = Date.parse(first);
+  if (beginning > from) parts.push(make("p", `Pierwszy snapshot systemu jest z ${day(beginning)}. Wcześniejsze zmiany pochodzą tylko z Event Logu.`, "dim"));
+  const groups = Object.groupBy(changes.filter((change) => matches(words, change.name, change.before, change.after)), ({ category }) => category);
+  for (const { id, title } of categories) if (groups[id]) parts.push(article(title, groups[id].map(changeRow)));
+  const events = gather(marks.filter((mark) => matches(words, mark.title, mark.detail)));
+  if (events.length) {
+    const list = make("ol", "", "log");
+    list.append(...events.reverse().map((mark) => logEntry(mark, true)));
+    parts.push(article("Event Log", [list], events.length));
+  }
+  if (!parts.length && words.length) parts.push(make("p", "Nic takiego tu nie ma.", "dim"));
+  element("rows").replaceChildren(...parts);
+}
+
+function article(title, rows, size = rows.length) {
+  const result = make("article");
+  const heading = make("h2", title);
+  heading.append(make("i", String(size)));
+  result.append(heading, ...rows);
+  return result;
+}
+
+function changeRow({ kind, name, before, after, note }) {
+  const row = make("div", "", `entry ${kind}`);
+  const sign = make("span", SIGN[kind], "sign");
+  sign.title = SPOKEN[kind];
+  const title = make("div");
+  title.append(make("b", name));
+  if (note) title.append(make("small", note));
+  const value = make("p");
+  if (kind === "changed") value.append(make("s", before || "puste"), " → ", after || "puste");
+  else value.textContent = after || before || "";
+  row.append(sign, title, value);
+  return row;
+}
+
+function renderItems() {
+  const { title } = categories.find(({ id }) => id === chosen);
+  const words = typed();
+  const inside = items.filter(({ category }) => category === chosen);
+  const found = inside.filter((item) => matches(words, item.name, item.value, item.note)).sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  element("difference").textContent = `${title}: ${count(inside.length)}`;
+  const rows = found.slice(0, MOST).map(({ name, value, note }) => {
+    const row = make("div", "", "entry");
+    const heading = make("div");
+    heading.append(make("b", name));
+    if (note) heading.append(make("small", note));
+    row.append(heading, make("p", value));
+    return row;
+  });
+  if (!found.length) rows.push(make("p", words.length ? "Nic takiego tu nie ma." : failed.includes(chosen) ? "System nie pozwolił tego odczytać." : items.length ? "Pusto." : "Pierwszy snapshot właśnie powstaje.", "dim"));
+  if (found.length > MOST) rows.push(make("p", `I jeszcze ${count(found.length - MOST)}. Zawęź filtrem.`, "dim"));
+  element("rows").replaceChildren(...rows);
+}
+
+element("filter").addEventListener("input", () => {
+  if (chosen === CHANGES) return comparison && renderChanges();
+  if (chosen === LOG) return renderLog(say, element("rows"));
+  renderItems();
+});
+element("period").addEventListener("change", async ({ target }) => {
+  period = Number(target.value);
+  await compare();
+  enter(element("rows"), { y: 10 });
+});
+for (const id of ["from", "to"]) {
+  const input = element(id);
+  const today = new Date();
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  input.max = today.toISOString().slice(0, 10);
+  input.addEventListener("change", () => {
+    if (!element("from").value) return;
+    element("to").value ||= input.max;
+    period = 0;
+    for (const radio of document.querySelectorAll("#period input")) radio.checked = false;
+    compare();
+  });
+}

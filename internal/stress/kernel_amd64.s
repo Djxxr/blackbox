@@ -1,0 +1,74 @@
+#include "textflag.h"
+
+// func cpuid(leaf, sub uint32) (a, b, c, d uint32)
+TEXT ·cpuid(SB), NOSPLIT, $0-24
+	MOVL leaf+0(FP), AX
+	MOVL sub+4(FP), CX
+	CPUID
+	MOVL AX, a+8(FP)
+	MOVL BX, b+12(FP)
+	MOVL CX, c+16(FP)
+	MOVL DX, d+20(FP)
+	RET
+
+// func xgetbv() uint32
+TEXT ·xgetbv(SB), NOSPLIT, $0-4
+	XORL CX, CX
+	XGETBV
+	MOVL AX, ret+0(FP)
+	RET
+
+// func squares(state *[lanes]float64, offset *[4]float64, rounds int)
+// Każdy krok to x = x*x + c na 12 rejestrach AVX naraz. Ciąg jest chaotyczny,
+// więc nawet jeden przekłamany bit po chwili zmienia cały wynik.
+TEXT ·squares(SB), NOSPLIT, $0-24
+	MOVQ state+0(FP), DI
+	MOVQ offset+8(FP), SI
+	MOVQ rounds+16(FP), CX
+	VMOVUPD (SI), Y12
+	VMOVUPD 0(DI), Y0
+	VMOVUPD 32(DI), Y1
+	VMOVUPD 64(DI), Y2
+	VMOVUPD 96(DI), Y3
+	VMOVUPD 128(DI), Y4
+	VMOVUPD 160(DI), Y5
+	VMOVUPD 192(DI), Y6
+	VMOVUPD 224(DI), Y7
+	VMOVUPD 256(DI), Y8
+	VMOVUPD 288(DI), Y9
+	VMOVUPD 320(DI), Y10
+	VMOVUPD 352(DI), Y11
+	TESTQ CX, CX
+	JLE  done
+
+loop:
+	VFMADD213PD Y12, Y0, Y0
+	VFMADD213PD Y12, Y1, Y1
+	VFMADD213PD Y12, Y2, Y2
+	VFMADD213PD Y12, Y3, Y3
+	VFMADD213PD Y12, Y4, Y4
+	VFMADD213PD Y12, Y5, Y5
+	VFMADD213PD Y12, Y6, Y6
+	VFMADD213PD Y12, Y7, Y7
+	VFMADD213PD Y12, Y8, Y8
+	VFMADD213PD Y12, Y9, Y9
+	VFMADD213PD Y12, Y10, Y10
+	VFMADD213PD Y12, Y11, Y11
+	DECQ CX
+	JNZ  loop
+
+done:
+	VMOVUPD Y0, 0(DI)
+	VMOVUPD Y1, 32(DI)
+	VMOVUPD Y2, 64(DI)
+	VMOVUPD Y3, 96(DI)
+	VMOVUPD Y4, 128(DI)
+	VMOVUPD Y5, 160(DI)
+	VMOVUPD Y6, 192(DI)
+	VMOVUPD Y7, 224(DI)
+	VMOVUPD Y8, 256(DI)
+	VMOVUPD Y9, 288(DI)
+	VMOVUPD Y10, 320(DI)
+	VMOVUPD Y11, 352(DI)
+	VZEROUPPER
+	RET

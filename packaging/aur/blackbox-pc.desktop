@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blackbox
+Comment=PC diagnostics and tools
+Comment[pl]=Diagnostyka i narzędzia dla komputera
+Exec=blackbox-pc
+Icon=blackbox-pc
+Categories=System;Monitor;
+Terminal=false

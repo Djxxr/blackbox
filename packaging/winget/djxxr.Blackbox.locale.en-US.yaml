@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: djxxr.Blackbox
+PackageVersion: @VERSION@
+PackageLocale: en-US
+Publisher: djxxr
+PackageName: Blackbox
+License: GPL-3.0-or-later
+Copyright: Copyright (C) 2026 djxxr
+ShortDescription: PC toolkit for crashes, sensors, fans, disks, apps and fresh installs.
+Description: >-
+  Records what the computer was doing, explains Blue Screens, crashes and freezes, shows sensors and disk health,
+  controls fans on recognized boards, installs and removes apps, and restores a computer after a format.
+  Local, without an account. It is not an antivirus.
+Tags:
+  - diagnostics
+  - fan-control
+  - sensors
+  - smart
+  - system
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

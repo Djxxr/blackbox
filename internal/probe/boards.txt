@@ -1,0 +1,1943 @@
+# Zrobione przez tools/boards.py z LibreHardwareMonitor, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+# Licencja tego pliku: Mozilla Public License 2.0, http://mozilla.org/MPL/2.0/
+# = nazwy płyt; v numer mnożnik nazwa; t numer nazwa; f numer nazwa
+= PRIME X370-PRO
+v 0 1 Vcore
+v 1 1 Southbridge 2.5V
+v 2 6 +12V
+v 3 2.5 +5V
+v 7 2 +3.3V
+v 8 2 CMOS Battery
+t 0 CPU
+t 1 Motherboard
+t 2 VRM
+f 0 CPU Fan
+f 1 Chassis Fan #1
+f 2 Chassis Fan #2
+f 3 AIO Pump
+f 4 CPU Optional Fan
+f 5 Water Pump
+= ROG STRIX B450-F GAMING | TUF X470-PLUS GAMING
+v 0 1 Vcore
+v 1 1 Southbridge 2.5V
+v 2 6 +12V
+v 3 2.5 +5V
+v 7 2 +3.3V
+v 8 2 CMOS Battery
+t 0 CPU
+t 1 Motherboard
+t 2 PCH
+f 0 CPU Fan
+= ROG ZENITH EXTREME
+v 0 2 Vcore
+v 1 2 DIMM A/B
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 2 Southbridge 1.05V
+v 5 2 DIMM C/D
+v 6 2 Phase Locked Loop
+v 7 2 +3.3V
+v 8 2 CMOS Battery
+t 0 CPU
+t 1 Motherboard
+t 2 CPU Socket
+t 5 VRM
+f 0 CPU Fan
+f 1 Chassis Fan #1
+f 2 Chassis Fan #2
+f 3 High Amp Fan
+f 4 Fan 5
+f 5 Fan 6
+= ROG STRIX X470-I GAMING
+v 0 1 Vcore
+v 1 1 Southbridge 2.5V
+v 2 6 +12V
+v 3 2.5 +5V
+v 7 2 +3.3V
+v 8 2 CMOS Battery
+t 0 CPU
+t 1 Motherboard
+t 2 Thermistor Sensor
+t 3 PCIe x16
+t 4 VRM
+f 0 CPU Fan
+f 1 Chassis Fan #1
+f 2 Chassis Fan #2
+= TUF GAMING B450-PLUS II
+v 0 1 Vcore
+v 1 1 Vccp2
+v 2 6 +12V
+v 3 2.5 +5V
+v 7 2 3VSB
+v 8 2 VBat
+t 0 CPU
+t 1 Motherboard
+f 0 CPU Fan
+f 1 Chassis Fan #1
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 5 AIO Pump
+= A890GXM-A
+v 0 1 Vcore
+v 1 1 DIMM
+v 2 1 Northbridge
+v 3 2 AVCC
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 CPU
+t 1 System
+t 2 Northbridge
+f 0 CPU Fan
+f 1 System Fan
+f 2 Power Fan
+= H61M-DS2 REV 1.2 | H61M-USB3-B3 REV 2.0
+v 0 1 CPU Termination
+v 2 4.09 +12V
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 2 CPU
+f 0 CPU Fan
+f 1 System Fan
+= H67A-UD3H-B3 | H67A-USB3-B3
+v 0 1 CPU Termination
+v 1 2.5 +5V
+v 2 4.09 +12V
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 2 CPU
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 Power Fan
+f 3 System Fan #2
+= B75M-D3H
+v 0 1 CPU Termination
+v 1 1.649 +3.3V
+v 3 2.5 +5V
+v 2 6 +12V
+v 4 1 iGPU VAXG
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 2 CPU
+f 0 CPU Fan
+f 1 System Fan
+= 970A-DS3P | 970A-DS3P FX
+v 0 1 Vcore
+v 1 1 DIMM
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1.65 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 CPU Package
+t 2 CPU Cores
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 4 Power Fan
+= H81M-HD3
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU
+v 5 1 CPU Input Auxiliary
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 2 CPU
+t 0 System
+f 0 CPU Fan
+f 1 System Fan
+= H97-D3H-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU
+v 5 1 CPU Input Auxiliary
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 2 CPU
+t 0 System
+f 0 CPU Fan
+f 1 CPU Optional Fan
+f 4 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+= Z170N-WIFI-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 5 1 iGPU VAXG
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 6.4 AVCC3
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan
+= AB350-Gaming 3-CF | AX370-Gaming 5 | AX370-Gaming K7
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 VSOC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 8.53 AVCC3
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+= X399 AORUS Gaming 7
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 DIMM C/D
+v 5 1 Vcore SoC
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 6.4 AVCC3
+t 0 System #1
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM
+= B450 AORUS PRO | B450 AORUS PRO WIFI
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= B450 AORUS ELITE | B450 AORUS ELITE V2 | B450 GAMING X | B450M AORUS ELITE | B450M AORUS ELITE-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+= B450M AORUS M | B450M AORUS M-CF | B450M GAMING | B450M GAMING-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+= B450M DS3H | B450M DS3H V2 | B450M DS3H V2-CF | B450M DS3H WIFI | B450M DS3H WIFI-CF | B450M DS3H-CF | B450M H | B450M H-CF | B450M I AORUS PRO WIFI | B450M I AORUS PRO WIFI-CF | B450M K | B450M K-CF | B450M S2H | B450M S2H V2 | B450M S2H V2-CF | B450M S2H-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan
+= X470 AORUS GAMING 7 WIFI-CF
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 6.4 AVCC3
+t 0 System #1
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM
+t 5 Sensor #1
+t 6 Sensor #2
+= B560I AORUS PRO AX | B560M AORUS ELITE | B560M AORUS PRO | B560M AORUS PRO AX
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU VAGX
+v 5 1 CPU System Agent
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 7.11224 AVCC3
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= B650 AORUS ELITE | B650 AORUS ELITE AX | B650 AORUS ELITE AX ICE | B650 AORUS ELITE AX V2 | B650 AORUS ELITE V2 | B650 EAGLE AX | B650 GAMING X AX | B650E AORUS ELITE AX ICE | B650M AORUS ELITE | B650M AORUS ELITE AX | B650M AORUS PRO | B650M AORUS PRO AX
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 Vcore Misc
+v 6 2.5 Dual DDR5 5V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 AVCC3
+t 0 System
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+= A620I AX | B650I AX
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 Vcore Misc
+t 0 System
+t 1 PCH
+t 2 CPU
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+= A320M-S2H-CF
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 CPU Vcore SoC
+v 5 1 CPU VDDP
+v 6 1 DRAM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 AVCC3
+t 0 System
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 VSoC MOS
+f 0 CPU Fan
+f 1 System Fan
+= B360M H
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 5 1 VCCSA
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 PCH
+t 2 CPU
+t 4 VRM MOS
+f 0 CPU Fan
+f 1 System Fan
+= B360 AORUS GAMING 3 WIFI-CF
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 CPU Vcore
+v 5 1 CPU System Agent
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 Sensor #1
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 PCH
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 PCH Fan
+f 4 CPU Optional Fan
+= X570 AORUS MASTER | X570 AORUS ULTRA
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM A/B
+v 7 1.1 +3V Standby
+v 8 1.1 CMOS Battery
+t 0 System #1
+t 1 Sensor #1
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 PCH
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 PCH Fan
+f 4 CPU Optional Fan
+= X570 AORUS PRO
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM A/B
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 External #1
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 PCH
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 PCH Fan
+f 4 CPU Optional Fan
+= X570 GAMING X
+v 0 1 Vcore
+v 1 1.64901 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM A/B
+t 0 System #1
+t 1 System #2
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 PCH
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 PCH Fan
+f 4 CPU Optional Fan
+= Z390 AORUS ULTRA | Z390 M GAMING-CF | Z390 UD
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 CPU VCCGT
+v 5 1 CPU System Agent
+v 6 1 VDDQ
+v 7 1 DDRVTT
+v 8 1 PCHCore
+v 9 1 CPU VCCIO
+v 10 1 DDRVPP
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+= Z390 AORUS PRO-CF
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 CPU VCCGT
+v 5 1 CPU System Agent
+v 6 1 DDR
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 Sensor #1/System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= Z790 UD | Z790 UD AC
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU
+v 5 1 CPU Input Auxiliary
+v 6 2.5 Dual DDR5 5V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3 / Pump
+f 4 CPU Optional Fan
+= Z790 GAMING X | Z790 GAMING X AX
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU
+v 5 1 CPU Input Auxiliary
+v 6 2.5 Dual DDR5 5V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 System Fan #4 / Pump
+f 5 CPU Optional Fan
+= Z690 AORUS MASTER | Z690 AORUS PRO | Z690 AORUS ULTRA | Z790 AORUS PRO X | Z790 AORUS PRO X WIFI7
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU VAXG
+v 5 1 CPU Input Auxiliary
+v 6 2.5 Dual DDR5 5V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 External #1
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3 / Pump
+f 4 CPU Optional Fan
+= X870 AORUS ELITE WIFI7 | X870 AORUS ELITE WIFI7 ICE
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 CPU NB/SoC
+v 5 1 CPU Misc
+v 6 1 CPU VDDIO
+v 7 1 DRAM VDD
+v 8 1 DRAM VDDQ
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 EC
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= Z690 GAMING X DDR4
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+f 5 System Fan #4 / Pump
+= Z68A-D3H-B3
+v 0 1 CPU Termination
+v 1 1.649 +3.3V
+v 2 4.09 +12V
+v 3 1.715 +5V
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 2 CPU
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 Power Fan
+f 3 System Fan #2
+= P67A-UD3-B3 | P67A-UD3R-B3 | P67A-UD4-B3 | Z68AP-D3 | Z68X-UD3H-B3 | Z68XP-UD3R
+v 0 1 CPU Termination
+v 1 1.649 +3.3V
+v 2 4.09 +12V
+v 3 1.715 +5V
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 2 CPU
+f 0 CPU Fan
+f 1 System Fan #2
+f 2 Power Fan
+f 3 System Fan #1
+= Z68X-UD7-B3
+v 0 1 CPU Termination
+v 1 1.649 +3.3V
+v 2 4.09 +12V
+v 3 1.715 +5V
+v 5 1 Vcore
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 CPU
+t 2 System #3
+f 0 CPU Fan
+f 1 Power Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+= X79-UD3
+v 0 1 CPU Termination
+v 1 1 DIMM A/B
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 VIN4
+v 5 1 VCore
+v 6 1 DIMM C/D
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 CPU
+t 2 Northbridge
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 System Fan #4
+= B550 AORUS MASTER | B550 AORUS PRO | B550 AORUS PRO AC | B550 AORUS PRO AX | B550 AORUS PRO V2 | B550 VISION D | B550 VISION D-P
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 External #1
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 Chipset
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= B550 AORUS ELITE | B550 AORUS ELITE AX | B550 AORUS ELITE AX V2 | B550 AORUS ELITE AX V3 | B550 AORUS ELITE V2 | B550 GAMING X | B550 GAMING X V2 | B550 UD AC | B550 UD AC-Y1 | B550M AORUS PRO | B550M AORUS PRO AX | B550M AORUS PRO-P
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 System #2
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 Chipset
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= B550I AORUS PRO AX | B550M AORUS ELITE | B550M DS3H | B550M DS3H AC | B550M GAMING | B550M H | B550M S2H
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 VDDP
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 VSoC MOS
+t 2 CPU
+t 4 VRM MOS
+t 5 Chipset
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+= B660 DS3H AC DDR4 | B660 DS3H AC DDR4-Y1 | B660 DS3H DDR4 | B660 DS3H DDR4-Y1
+v 0 1 Vcore
+v 1 1.65 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 iGPU
+v 5 1 CPU Input Auxiliary
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 Chipset
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 System #2
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3 / Pump
+f 4 CPU Optional Fan
+= B660M DS3H AX DDR4
+v 0 1 Vcore
+v 1 1 VAXG
+v 2 1 CPU Input Auxiliary
+v 3 1 DIMM A/B
+v 4 1 +12V
+v 5 1 +3.3V
+v 6 1 +5V
+t 0 CPU
+t 1 PCH
+t 2 PCIe x16
+t 3 System #1
+t 4 System #2
+t 5 VRAM MOS
+f 0 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+= X670E AORUS XTREME | X870E AORUS PRO | X870E AORUS PRO ICE | X870E AORUS XTREME AI TOP
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 Vcore Misc
+v 6 1 CPU VDDIO Memory
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+t 5 External #1
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= X670 AORUS ELITE AX
+v 0 1 Vcore
+v 1 1.649 +3.3V
+v 2 6 +12V
+v 3 2.5 +5V
+v 4 1 Vcore SoC
+v 5 1 Vcore Misc
+v 6 1 CPU VDDIO Memory
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System #1
+t 1 PCH
+t 2 CPU
+t 3 PCIe x16
+t 4 VRM MOS
+f 0 CPU Fan
+f 1 System Fan #1
+f 2 System Fan #2
+f 3 System Fan #3
+f 4 CPU Optional Fan
+= B660GTN
+v 0 1 Vcore
+v 1 1 DIMM
+v 2 6 +12V
+v 3 2.47 +5V
+v 8 2 CMOS Battery
+t 0 System 1
+t 1 System 2
+t 2 CPU
+f 1 CPU Fan
+f 2 CPU Optional fan
+f 4 System Fan
+= X670E VALKYRIE
+v 0 1 Vcore
+v 1 1 DIMM
+v 2 6 +12V
+v 5 1 VDDP
+v 6 1 VSOC
+t 0 CPU
+t 1 VRM
+t 2 System
+f 0 CPU Fan
+f 1 CPU Optional Fan
+= FH67
+v 0 1 Vcore
+v 1 1 DIMM
+v 2 1 PCH VCCIO
+v 3 1 CPU VCCIO
+v 4 1 Graphics
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 0 System
+t 1 CPU
+f 1 CPU Fan
+= A320M-HDV
+v 0 2 Vcore
+v 1 1 Chipset 1.05V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 VcoreRef
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 12 3 +5V
+t 2 Motherboard
+t 5 Auxiliary
+= AB350 Pro4 | AB350M | AB350M Pro4 | AB350M-HDV | B450 Pro4 | B450 Steel Legend | B450M Pro4 | B450M Steel Legend | Fatal1ty AB350 Gaming K4
+v 0 2 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 Vcore Refin
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 11 1 Chipset 1.05V
+v 12 3 +5V
+v 14 1 +1.8V
+t 0 CPU Core
+t 1 CPU
+t 2 Motherboard
+t 3 Auxiliary
+t 4 VRM
+t 5 Auxiliary Index #2
+f 1 CPU Fan
+f 2 CPU Pump
+f 0 Chassis #1
+f 3 Chassis #2
+f 4 Chassis #3
+= B450M Pro4 R2.0
+v 0 2 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 Vcore Refin
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 11 1 Chipset 1.05V
+v 12 3 +5V
+v 14 1 +1.8V
+t 2 Motherboard
+f 0 Chassis #1
+f 1 CPU Fan
+f 2 Chassis #2
+f 3 CPU Pump
+f 4 Chassis #3
+= B550M Pro4
+v 0 2 Vcore
+v 1 3 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 SoC
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 11 4 VPPM
+v 14 2 +1.8V
+t 2 Motherboard
+t 8 CPU
+f 0 Chassis #3
+f 1 CPU1
+f 2 CPU Pump
+f 3 Chassis #1
+f 4 Chassis #2
+f 6 Chassis #4
+= X399 Phantom Gaming 6
+v 0 2 Vcore
+v 1 1 Chipset 1.05V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 VDDCR_SOC
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 12 3 +5V
+v 13 2 +1.8V
+t 0 CPU Core
+t 1 Motherboard
+t 2 Auxiliary
+t 3 Chipset
+t 4 Core VRM
+t 5 Core SoC
+= X570 Taichi
+v 0 2 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 2 Motherboard
+t 8 CPU
+t 9 Southbridge
+f 0 Chassis #3
+f 1 CPU #1
+f 2 CPU #2
+f 3 Chassis #1
+f 4 Chassis #2
+f 5 Southbridge Fan
+f 6 Chassis #4
+= X570 Phantom Gaming-ITX/TB3
+v 0 1 +12V
+v 1 1 +5V
+v 2 1 Vcore
+v 4 1 DIMM
+v 5 1 CPU I/O
+v 6 1 CPU System Agent
+v 8 1 AVCC3
+v 9 1 CPU Termination
+v 10 1 VRef
+v 11 1 VSB
+v 12 1 AVSB
+v 13 1 CMOS Battery
+t 0 Motherboard
+t 2 CPU
+t 3 Southbridge
+f 0 CPU Fan #1
+f 1 Chassis Fan #1
+f 2 CPU Fan #2
+f 3 Chipset Fan
+= Z690 Extreme | Z690 Extreme WiFi 6E
+v 0 1 Vcore
+v 1 3 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 5 2 CPU Input Auxiliary
+v 6 1 DIMM
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 CPU 1.05V
+v 11 2 Chipset 0.82V
+v 12 1 Chipset 1.0V
+v 13 2 CPU System Agent
+v 14 3.35 +5V Standby
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 0 Chassis Fan #3
+f 5 Chassis Fan #4
+f 6 Chassis Fan #5
+t 0 CPU Core
+t 2 Motherboard
+= Z690 Steel Legend | Z690 Steel Legend WiFi 6E
+v 0 1 Vcore
+v 1 3 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 5 2 CPU Input Auxiliary
+v 6 1 DRAM
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 CPU 1.05V
+v 11 2 Chipset 0.82V
+v 12 1 Chipset 1.0V
+v 13 2 CPU System Agent
+v 14 3.35 +5V Standby
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 0 Chassis Fan #3
+f 5 Chassis Fan #4
+f 6 Chassis Fan #5
+t 0 CPU Core
+t 1 VRM
+t 2 Motherboard
+= Z790 Pro RS | Z790 Pro RS WiFi
+v 0 1 Vcore
+v 1 3 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 5 2 CPU Input Auxiliary
+v 6 1 Integrated Memory Controller
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 CPU 1.05V
+v 11 2 Chipset 0.82V
+v 12 1 Chipset 1.0V
+v 13 2 CPU System Agent
+v 14 3.35 +5V Standby
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 0 Chassis Fan #3
+f 5 Chassis Fan #4
+f 6 Chassis Fan #5
+t 0 CPU Core
+t 2 Motherboard
+= X570 Phantom Gaming 4
+v 0 2 Vcore
+v 1 3 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 6.6 +12V
+v 5 1 CPU SoC
+v 6 1 DIMM
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 DIMM Termination
+v 11 4 VPPM
+v 12 1 PREM CPU SoC
+v 13 1 DIMM Write
+v 14 2 +1.8V
+t 8 CPU
+t 9 Chipset
+t 2 Motherboard
+f 0 Chassis Fan #3
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 5 Chipset Fan
+= Z790 Taichi | Z790 Taichi Carrara
+v 0 1 +1.8V
+v 1 1 Chipset 0.82V
+v 3 2 +3.3V
+v 4 1 CPU 1.05V
+v 12 1.05 Chipset 1.05V
+f 0 Chassis Fan #5
+f 1 Chassis Fan #6
+f 6 Chassis Fan #3
+= B650M-C | B650M-CW | B650M-CWX | B650M-CX
+v 0 1 Vcore
+v 1 6.6 +12V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 3 +5V
+v 5 1 +1.05V ALW
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 Vcore SoC
+v 11 2 Vcore Misc
+v 13 2 +1.8V
+v 14 1 DIMM
+t 9 CPU Core
+t 2 Motherboard
+f 1 CPU Fan #1
+f 0 CPU Fan #2
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 6 Chassis Fan #3
+= B850M Steel Legend WiFi
+v 0 2 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 CPU Core
+t 1 CPU
+t 2 Motherboard
+t 9 PCH TS10
+t 24 Thermistor Sensor
+f 1 CPU Fan #1
+f 0 CPU Fan #2 / Pump
+f 3 Chassis Fan #1
+f 4 Chassis Fan #2
+f 6 Chassis Fan #3
+= X870E Taichi | X870E Taichi Lite
+v 0 1 Vcore
+v 1 6.6 +12V
+v 3 2 +3.3V
+v 4 3 +5V
+v 5 1 +1.05V Always-on
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 10 2 Vcore SoC
+v 11 2 Vcore Misc
+v 13 2 +1.8V
+t 2 Motherboard
+t 5 Thermistor Sensor #1
+t 6 Thermistor Sensor #2
+t 8 Thermistor Sensor #3
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 AIO Pump
+f 0 Chassis Fan #1
+f 4 Chassis Fan #2
+= X870E Nova WiFi
+v 0 1 Vcore
+v 1 6.6 +12V
+v 2 2 Analog VCC
+v 3 2 +3.3V
+v 4 3 +5V
+v 5 1 +1.05 Standby
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 SoC
+v 13 2 +1.8V
+t 0 CPU Socket
+t 1 Motherboard
+t 2 Auxiliary #0
+t 3 Auxiliary #1
+t 4 Thermistor Sensor #1
+t 5 Thermistor Sensor #2
+t 6 Auxiliary #4
+t 7 Thermistor Sensor #3
+t 8 CPU Core
+t 9 CPU (PECI)
+t 10 Virtual
+f 0 Chassis Fan #1
+f 1 CPU Fan #1
+f 2 CPU Fan #2
+f 3 AIO Pump
+f 4 Water Pump
+f 5 Chassis Fan #2
+f 6 Chassis Fan #3
+= P8Z77-V
+v 0 1 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 CPU Core
+t 1 Auxiliary
+t 2 Motherboard
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+= ROG MAXIMUS X APEX
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 2 CPU Graphics
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 10 2 DIMM
+v 11 1 CPU System Agent
+v 12 1 PCH Core
+v 13 1 Phase Locked Loop
+v 14 1 CPU VCCIO/IMC
+t 0 CPU (PECI)
+t 1 T2
+t 2 T1
+t 3 CPU
+t 4 PCH
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 AIO Pump
+= Z170-A
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 2 CPU Graphics
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 10 2 DIMM
+v 11 1 CPU System Agent
+v 12 1 PCH Core
+v 13 1 Phase Locked Loop
+v 14 1 CPU VCCIO/IMC
+t 0 CPU (PECI)
+t 1 CPU
+t 2 Motherboard
+t 3 CPU
+t 4 PCH
+= B150M-C | B150M-C D3
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 PCH
+t 0 CPU (PECI)
+t 1 CPU
+t 2 Motherboard
+f 1 CPU Fan
+f 0 Chassis Fan #1
+f 2 Chassis Fan #2
+= TUF GAMING X570-PLUS (WI-FI)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 22 CPU
+t 2 Motherboard
+t 10 Chipset
+f 1 CPU Fan
+f 6 CPU Optional Fan
+f 0 Chassis Fan #1
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 Chipset Fan
+f 5 AIO Pump
+= TUF GAMING B550M-PLUS (WI-FI)
+v 0 1 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 PECI 0
+t 1 CPU
+t 2 System
+t 3 AUX 0
+t 4 AUX 1
+t 5 AUX 2
+t 6 AUX 3
+t 7 AUX 4
+t 8 SMBus 0
+t 9 SMBus 1
+t 10 PECI 1
+t 11 PCH Chip CPU Max
+t 12 PCH Chip
+t 13 PCH CPU
+t 14 PCH MCH
+t 15 Agent 0 DIMM 0
+t 16 Agent 0 DIMM 1
+t 17 Agent 1 DIMM 0
+t 18 Agent 1 DIMM 1
+t 19 Device 0
+t 20 Device 1
+t 21 PECI 0 Calibrated
+t 22 PECI 1 Calibrated
+t 23 Virtual
+= TUF GAMING B760M-PLUS WIFI D4
+v 0 1.11029 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 VTT
+v 10 2 DRAM
+t 0 CPU Package
+t 2 Motherboard
+t 23 CPU
+= ROG CROSSHAIR VIII DARK HERO | ROG CROSSHAIR VIII FORMULA | ROG CROSSHAIR VIII HERO | ROG CROSSHAIR VIII HERO (WI-FI)
+v 0 1 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 6 1 CPU SoC
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 13 1 DIMM
+t 0 PECI 0
+t 1 CPU
+t 2 Motherboard
+t 3 AUX 0
+t 4 AUX 1
+t 5 AUX 2
+t 6 AUX 3
+t 7 AUX 4
+t 8 SMBus 0
+t 9 SMBus 1
+t 10 PECI 1
+t 11 PCH Chip CPU Max
+t 12 PCH Chip
+t 13 PCH CPU
+t 14 PCH MCH
+t 15 Agent 0 DIMM 0
+t 16 Agent 0 DIMM 1
+t 17 Agent 1 DIMM 0
+t 18 Agent 1 DIMM 1
+t 19 Device 0
+t 20 Device 1
+t 21 PECI 0 Calibrated
+t 22 PECI 1 Calibrated
+t 23 Virtual
+= ROG MAXIMUS XI FORMULA | ROG MAXIMUS XI HERO | ROG MAXIMUS XI HERO (WI-FI)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 5 1 VIN8
+v 6 1 CPU Graphics
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 1 DIMM
+v 11 2 CPU VCCIO
+v 12 1 PCH Core
+v 13 1 Phase Locked Loop
+v 14 1 CPU System Agent
+t 0 Motherboard
+t 1 CPU
+t 2 Motherboard
+t 6 CPU (Weighted)
+t 7 CPU (PECI)
+t 8 CPU
+= ROG MAXIMUS XII FORMULA
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 3VSB
+v 8 2 VBat
+v 9 2 VTT
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+t 1 CPU
+t 2 Motherboard
+t 12 PCH
+= ROG MAXIMUS X HERO (WI-FI AC)
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 2 CPU Graphics
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 10 2 DIMM
+v 11 1 CPU System Agent
+v 12 1 PCH Core
+v 13 1 Phase Locked Loop
+v 14 1 CPU VCCIO/IMC
+t 0 CPU (PECI)
+t 1 T2
+t 2 Motherboard
+= ROG MAXIMUS Z690 FORMULA
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+t 1 CPU
+t 2 Motherboard
+t 12 PCH
+= ROG MAXIMUS Z690 HERO
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+v 13 1 Voltage #14 
+t 0 CPU Package
+t 1 CPU (Weighted)
+t 2 Motherboard
+t 12 PCH
+t 21 CPU
+= ROG MAXIMUS Z690 EXTREME GLACIAL
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+t 1 CPU
+t 2 Motherboard
+t 12 PCH
+= ROG MAXIMUS Z790 HERO
+t 0 CPU Package
+t 1 CPU
+t 2 Motherboard
+t 13 Chipset
+= ROG MAXIMUS Z790 DARK HERO
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+v 13 2 CPU System Agent
+v 14 2 CPU Input Auxiliary
+t 0 CPU Package
+t 2 Motherboard
+t 12 Chipset
+t 13 PCH
+t 22 CPU
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 Chassis Fan #4
+f 5 Water Pump
+f 6 AIO Pump
+= ROG STRIX B760-I GAMING WIFI
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 IMC VDD
+t 0 CPU Package
+t 1 CPU
+t 2 Motherboard
+t 3 VRM
+t 8 Thermistor Sensor
+t 13 PCH
+t 22 CPU Calibrated
+f 0 Chassis Fan
+f 1 CPU Fan
+f 5 AIO Pump
+= ROG STRIX Z790-E GAMING WIFI II
+t 0 CPU Package
+t 2 Motherboard
+t 12 Chipset
+t 13 PCH
+t 22 CPU
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 Chassis Fan #4
+f 5 Chassis FAN #5
+f 6 AIO Pump
+= ROG STRIX B550-I GAMING
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 1 CPU
+t 2 Motherboard
+t 11 PCH Chip CPU Max
+t 12 PCH Chip
+t 13 PCH CPU
+t 14 PCH MCH
+t 15 Agent 0 DIMM 0
+t 17 Agent 1 DIMM 0
+t 19 Device 0
+t 20 Device 1
+t 21 PECI 0 Calibrated
+t 22 PECI 1 Calibrated
+t 23 Virtual
+= ROG ZENITH II EXTREME
+v 0 1 Vcore
+v 1 5 +5V
+v 3 2 +3.3V
+v 4 7 +12V
+v 11 2 DIMM C/D
+v 13 1 DIMM A/B
+v 14 1 Phase Locked Loop
+t 1 CPU
+t 2 Motherboard
+= ROG STRIX X570-I GAMING
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 1 CPU
+t 2 Motherboard
+= ROG STRIX B550-F GAMING (WI-FI)
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 CPU Core
+= TUF GAMING A620M-PLUS
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 22 CPU
+t 2 Motherboard
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+= PRIME B650-PLUS
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 10 2 CPU VDDIO Memory
+t 22 CPU
+t 2 Motherboard
+t 3 CPU Package
+f 1 CPU Fan
+f 4 CPU Optional Fan
+f 0 Chassis Fan #1
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 5 AIO Pump
+= ROG CROSSHAIR X670E GENE | ROG CROSSHAIR X670E HERO
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 CPU Core
+t 2 Motherboard
+t 22 CPU
+t 24 Thermistor Sensor
+= ROG STRIX X670E-A GAMING WIFI | ROG STRIX X670E-E GAMING WIFI | ROG STRIX X670E-F GAMING WIFI
+v 0 2 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 0 CPU Core
+t 1 VRM
+t 2 Motherboard
+t 24 Thermistor Sensor
+= ROG STRIX X870E-E GAMING WIFI | ROG STRIX X870E-E GAMING WIFI7 R2
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 10 2 CPU VDDIO Memory
+t 2 Motherboard
+t 22 CPU
+= PROART X670E-CREATOR WIFI
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+t 22 CPU
+t 2 Motherboard
+t 24 Thermistor Sensor
+= PRIME X870-P
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 10 2 CPU VDDIO Memory
+t 2 Motherboard
+t 7 VRM
+t 22 CPU
+= ROG STRIX X870-I GAMING WIFI
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 VTT
+v 10 2 CPU VDDIO Memory
+v 11 2 VMISC
+v 12 1.766 1.8V Standby
+t 22 CPU
+t 2 Motherboard
+f 0 Chassis
+f 1 CPU
+f 5 Chipset / Disk
+f 6 AIO Pump
+= ROG CROSSHAIR X870E HERO
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 10 2 CPU VDDIO Memory
+t 0 CPU Package
+t 2 Motherboard
+t 22 CPU
+= PROART X870E-CREATOR WIFI
+v 0 1 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+t 2 Motherboard
+t 22 CPU
+= PROART B760-CREATOR D4
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVSB
+v 3 2 3VCC
+v 4 12 +12V
+v 5 1 IVR Atom L2 Cluster #1
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 CPU Termination
+v 11 2 IVR Atom L2 Cluster #0
+v 12 1 PCH
+t 0 CPU Package
+t 1 CPU
+t 2 Motherboard
+t 8 Thermistor Sensor
+t 13 PCH
+t 22 PECI 0 Calibrated
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 Chassis Fan #4
+f 5 CPU Optional Fan
+f 6 AIO Pump
+= ROG STRIX B850-A GAMING WIFI | TUF GAMING B850-BTF WIFI W | TUF GAMING X870-PRO WIFI7 W NEO
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 10 2 CPU VDDIO Memory
+v 11 2 VMisc
+v 12 1.766 1.8V Standby
+t 2 Motherboard
+t 26 CPU Package
+t 21 CPU
+= ROG STRIX B850-E GAMING WIFI
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 VTT
+v 10 2 CPU VDDIO Memory
+v 11 2 VMisc
+v 12 1.766 1.8V Standby
+t 21 CPU
+t 2 Motherboard
+= ROG STRIX B850-I GAMING WIFI
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 VTT
+v 10 2 CPU VDDIO Memory
+v 11 2 VMISC
+v 12 1.766 1,8V Standby
+t 22 CPU
+t 2 Motherboard
+t 6 T-Sensor
+f 0 Chassis Fan
+f 1 CPU Fan
+f 5 Extra Flow Fan
+f 6 AIO Pump
+= TUF GAMING B850M-PLUS II
+v 0 1 Vcore
+v 1 5.02 +5V
+v 2 2 AVSB
+v 3 2 +3.3V
+v 4 11.98 +12V
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 2 VTT
+v 10 2 CPU VDDIO Memory
+v 11 2 VMISC
+v 12 1.766 1,8V Standby
+t 22 CPU
+t 2 Motherboard
+t 6 T-Sensor
+f 0 Chassis Fan #1
+f 1 CPU Fan
+f 2 Chassis Fan #2
+f 3 Chassis Fan #3
+f 4 CPU Optional Fan
+f 5 AIO Pump
+= B360M PRO-VDH (MS-7B24)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 1 CPU I/O
+v 7 2 +3V Standby
+v 9 1 CPU Termination
+v 10 1 CPU System Agent
+v 12 1 Northbridge/SoC
+v 13 2 DIMM
+t 0 CPU
+t 1 Auxiliary
+t 2 Motherboard
+f 1 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+= B450-A PRO (MS-7B86)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3V Standby
+v 9 1 CPU Termination
+v 10 1 CPU System Agent
+v 12 1 Northbridge/SoC
+v 13 2 DIMM
+t 1 CPU
+t 2 System
+t 3 VRM MOS
+t 5 PCH
+t 8 SMBus 0
+f 0 Pump Fan
+f 1 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+f 5 System Fan #4
+= Z270 PC MATE | Z270 PC MATE (MS-7A72)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 1 CPU I/O
+v 7 2 +3V Standby
+v 9 1 CPU Termination
+v 10 1 CPU System Agent
+v 12 1 PCH
+v 13 2 DIMM
+t 0 CPU
+t 1 Auxiliary
+t 2 Motherboard
+f 0 Pump Fan
+f 1 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+f 5 System Fan #4
+= MPG X570 GAMING PLUS (MS-7C37)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 6 1 VIN4
+v 7 2 +3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 12 1 CPU NB/SoC
+v 13 2 DIMM
+t 2 System
+t 3 MOS
+t 5 Chipset
+t 9 CPU
+f 0 Pump Fan
+f 1 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+f 5 System Fan #4
+f 6 Chipset Fan
+= MEG X570 ACE | MEG X570 ACE (MS-7C35) | MEG X570 UNIFY | MEG X570 UNIFY (MS-7C35)
+v 0 1 Vcore
+v 1 5 +5V
+v 2 2 AVCC
+v 3 2 +3.3V
+v 4 12 +12V
+v 7 2 +3.3V Standby
+v 8 2 CMOS Battery
+v 9 1 CPU 1.8V
+v 10 1 CPU VDDP
+v 12 1 CPU NB/SoC
+v 13 2 DIMM
+v 14 3.32727 +5V Standby
+t 1 CPU Socket
+t 2 System
+t 3 VRM MOS
+t 5 Chipset
+t 23 CPU
+t 24 MOS CPU
+t 25 PCH
+f 0 Pump Fan
+f 1 CPU Fan
+f 2 System Fan #1
+f 3 System Fan #2
+f 4 System Fan #3
+f 5 System Fan #4
+f 6 Chipset Fan
+= MPG Z390 GAMING EDGE AC (MS-7B17)
+v 0 1 Vcore
+v 2 2 AVCC
+v 3 2 +3.3V
+v 8 2 CMOS Battery
+v 9 1 CPU Termination
+v 1 5 +5V
+t 2 System
+t 1 MOS
+t 0 CPU Core
+t 3 M.2
+t 4 PCI-E
+t 5 CPU Socket
+f 0 Pump Fan
+f 1 CPU Fan
+f 5 System Fan #1
+f 2 System Fan #2
+f 4 System Fan #3
+f 3 System Fan #4
+f 6 System Fan #5

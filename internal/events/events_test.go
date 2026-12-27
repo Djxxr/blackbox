@@ -1,0 +1,46 @@
+package events
+
+import (
+	"testing"
+	"time"
+)
+
+func TestMergeKeepsOneCopyInOrder(t *testing.T) {
+	at := time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)
+	a, b := Event{Time: at, Title: "a"}, Event{Time: at.Add(time.Hour), Title: "b"}
+	elsewhere := a
+	elsewhere.Time = at.In(time.FixedZone("", 3600)) // ta sama chwila zapisana w innej strefie
+	if got := Merge([]Event{b, a}, []Event{elsewhere, b}); len(got) != 2 || got[0].Title != "a" {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestRenamedEntryIsNotDoubled(t *testing.T) {
+	at := time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)
+	old := Event{Time: at, Kind: Crash, Type: AppCrash, Title: "Awaria: gra.exe"}
+	fresh := Event{Time: at, Kind: Crash, Type: AppCrash, Title: "Crash: gra.exe"}
+	if got := Merge([]Event{old}, []Event{fresh}); len(got) != 1 || got[0].Title != fresh.Title {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestOldEntriesGiveWayToRicherOnes(t *testing.T) {
+	at := time.Date(2026, 12, 22, 21, 0, 0, 0, time.UTC)
+	old := Event{Time: at, Kind: Power, Title: "Komputer zgasł bez zamknięcia systemu"}
+	lone := Event{Time: at.Add(time.Hour), Kind: Crash, Title: "Awaria: gra.exe"} // dziennik już o niej zapomniał
+	fresh := Event{Time: at, Kind: Power, Type: PowerLoss, Title: "Komputer wyłączył się bez zamknięcia systemu"}
+	if got := Merge([]Event{old, lone}, []Event{fresh}); len(got) != 2 || got[0].Type != PowerLoss || got[1].Title != lone.Title {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestRealJournalIsReadable(t *testing.T) {
+	from := time.Now().AddDate(0, 0, -30)
+	found, err := Since(from)
+	t.Log("zdarzeń:", len(found), "błąd:", err)
+	for i, event := range found {
+		if event.Time.Before(from) || event.Title == "" || i > 0 && event.Time.Before(found[i-1].Time) {
+			t.Fatalf("%+v", event)
+		}
+	}
+}

@@ -1,0 +1,168 @@
+package cooling
+
+import (
+	"bufio"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// Strażnik to drugi proces z własnym połączeniem ze sprzętem. Usługa odzywa się do niego co sekundę.
+// Gdy zamilknie albo zniknie, strażnik zabija ją, żeby nie zapisała już niczego więcej, i oddaje wentylatory BIOS-owi.
+
+const (
+	CommandGuard = "cooling-guard"
+	Silence      = 5 * time.Second
+	guardStart   = 10 * time.Second
+
+	saidReady = "gotowy"
+	beatSign  = "."
+	byeSign   = "koniec"
+)
+
+type guard struct {
+	command *exec.Cmd
+	input   io.WriteCloser
+	heard   atomic.Int64 // kiedy strażnik ostatnio potwierdził
+	gone    chan struct{}
+	send    chan string
+}
+
+// StartGuard uruchamia strażnika i czeka, aż potwierdzi, że umie przywrócić podany stan.
+func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
+	input, err := command.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	output, err := command.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := command.Start(); err != nil {
+		return nil, err
+	}
+	g := &guard{command: command, input: input, gone: make(chan struct{}), send: make(chan string, 4)}
+	ready := make(chan string, 1)
+	go func() {
+		lines := bufio.NewScanner(output)
+		if lines.Scan() {
+			ready <- lines.Text()
+		}
+		for lines.Scan() {
+			g.heard.Store(time.Now().UnixNano())
+		}
+		command.Wait()
+		close(g.gone)
+	}()
+	go func() { // zapis do rury mógłby się zawiesić razem ze strażnikiem, więc ma własny wątek
+		for text := range g.send {
+			io.WriteString(input, text+"\n")
+		}
+		input.Close()
+	}()
+	g.send <- base64.StdEncoding.EncodeToString(memory)
+	select {
+	case answer := <-ready:
+		if answer != saidReady {
+			command.Process.Kill()
+			return nil, errors.New(answer)
+		}
+	case <-g.gone:
+		return nil, errors.New("zakończył się od razu")
+	case <-time.After(guardStart):
+		command.Process.Kill()
+		return nil, errors.New("nie odpowiedział na czas")
+	}
+	g.heard.Store(time.Now().UnixNano())
+	return g, nil
+}
+
+func (g *guard) Beat() error {
+	select {
+	case <-g.gone:
+		return errors.New("strażnik zniknął")
+	default:
+	}
+	if time.Since(time.Unix(0, g.heard.Load())) > Silence {
+		return errors.New("strażnik nie odpowiada")
+	}
+	select {
+	case g.send <- beatSign:
+		return nil
+	default:
+		return errors.New("strażnik nie odbiera")
+	}
+}
+
+func (g *guard) Close() {
+	select {
+	case g.send <- byeSign:
+	default:
+	}
+	close(g.send)
+	select {
+	case <-g.gone:
+	case <-time.After(2 * time.Second):
+		g.command.Process.Kill()
+	}
+}
+
+// Watch to praca strażnika. `prepare` otwiera sprzęt i zwraca czynność, która oddaje sterowanie, a `kill` kończy usługę.
+func Watch(input io.Reader, output io.Writer, prepare func(memory []byte) (func() error, error), kill func()) error {
+	return watch(input, output, prepare, kill, Silence)
+}
+
+func watch(input io.Reader, output io.Writer, prepare func([]byte) (func() error, error), kill func(), silence time.Duration) error {
+	lines := make(chan string)
+	go func() {
+		defer close(lines)
+		scanner := bufio.NewScanner(input)
+		scanner.Buffer(nil, 1<<20)
+		for scanner.Scan() {
+			lines <- scanner.Text()
+		}
+	}()
+	first, ok := <-lines
+	if !ok {
+		return errors.New("usługa nic nie powiedziała")
+	}
+	memory, err := base64.StdEncoding.DecodeString(first)
+	var restore func() error
+	if err == nil {
+		restore, err = prepare(memory)
+	}
+	if err != nil {
+		fmt.Fprintln(output, strings.ReplaceAll(err.Error(), "\n", " "))
+		return err
+	}
+	fmt.Fprintln(output, saidReady)
+	timer := time.NewTimer(silence)
+	defer timer.Stop()
+	for {
+		select {
+		case line, ok := <-lines:
+			if ok && line == byeSign {
+				return nil
+			}
+			if ok {
+				timer.Reset(silence)
+				fmt.Fprintln(output, beatSign)
+				continue
+			}
+		case <-timer.C:
+		}
+		kill()
+		for range 40 {
+			if err = restore(); err == nil {
+				return errors.New("usługa zamilkła, więc wentylatory wróciły do BIOS-u")
+			}
+			time.Sleep(silence / 20)
+		}
+		return err
+	}
+}

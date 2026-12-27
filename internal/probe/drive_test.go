@@ -1,0 +1,108 @@
+package probe
+
+import (
+	"maps"
+	"testing"
+	"time"
+)
+
+func gigabyte(id uint16) (*fake, *Probe) {
+	hardware := &fake{family: "ite", id: id, base: 0x0a40, driven: true, registers: map[uint16]byte{
+		0x58: 0x90, 0x00: 0x11, 0x0c: 1 << 4, iteMain: 0x70, 0x15: 0x82, 0x16: 0x81, 0x17: 0x80, 0x7f: 0x80, 0xa7: 0x83, 0x63: 90, 0x6b: 80, 0x73: 70, 0x7b: 60, 0xa3: 255,
+	}}
+	return hardware, New(hardware, Identity{Vendor: "AuthenticAMD", Maker: "Gigabyte Technology Co., Ltd.", Board: "B550 AORUS ELITE V2"})
+}
+
+func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
+	for _, id := range []uint16{0x8686, 0x8688, 0x8689} {
+		hardware, probe := gigabyte(id)
+		before := maps.Clone(hardware.registers)
+		drive, err := probe.Drive()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(hardware.written) != 0 {
+			t.Error("samo przygotowanie coś zapisało", hardware.written)
+		}
+		if outputs := drive.Outputs(); len(outputs) != 5 || outputs[0].Name != "CPU Fan" || outputs[4].Name != "CPU Optional Fan" {
+			t.Errorf("%+v", outputs)
+		}
+		if duty, err := drive.Duty(); err != nil || len(duty) != 0 {
+			t.Error("prędkość ustawiona przez BIOS nie jest znana, a program ją podał", duty, err)
+		}
+		if err := drive.Set(1, 40); err != nil {
+			t.Fatal(err)
+		}
+		if hardware.registers[0x6b] != 102 || hardware.registers[0x16]&0x80 != 0 || hardware.registers[iteMain] != 0x72 {
+			t.Errorf("%#x %#x %#x", hardware.registers[0x6b], hardware.registers[0x16], hardware.registers[iteMain])
+		}
+		for register, value := range hardware.registers {
+			if value != before[register] && register != 0x6b && register != 0x16 && register != iteMain {
+				t.Errorf("ruszony obcy rejestr %#x", register)
+			}
+		}
+		if duty, _ := drive.Duty(); duty[1] != 40 {
+			t.Error(duty)
+		}
+		drive.Set(0, 100)
+		drive.Set(4, 71)
+		if err := drive.Release(); err != nil {
+			t.Fatal(err)
+		}
+		if !maps.Equal(before, hardware.registers) {
+			t.Errorf("po oddaniu jest inaczej\n%v\n%v", before, hardware.registers)
+		}
+		if drive.Set(5, 50) == nil || drive.Set(-1, 50) == nil || drive.Set(1, 101) == nil {
+			t.Error("przyjęto złą prędkość")
+		}
+		if len(hardware.strange) != 0 {
+			t.Error("dotknięte obce porty", hardware.strange)
+		}
+	}
+}
+
+// Strażnik nie zna Drive usługi, ma tylko zapis stanu i własne połączenie.
+func TestGuardRestoresFromMemory(t *testing.T) {
+	hardware, probe := gigabyte(0x8689)
+	before := maps.Clone(hardware.registers)
+	drive, _ := probe.Drive()
+	memory := drive.Origin()
+	for index := range 5 {
+		drive.Set(index, 33)
+	}
+	other := New(hardware, probe.identity)
+	if err := other.Restore(memory); err != nil {
+		t.Fatal(err)
+	}
+	if !maps.Equal(before, hardware.registers) {
+		t.Error("strażnik nie przywrócił stanu")
+	}
+	if other.Restore([]byte(`{"chip":"ITE IT8688E","base":2624}`)) == nil {
+		t.Error("przyjęto stan z innego układu")
+	}
+}
+
+func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
+	for name, spoil := range map[string]func(*fake, *Probe){
+		"inny producent": func(_ *fake, p *Probe) { p.identity.Maker = "ASUSTeK" },
+		"nieznana płyta": func(_ *fake, p *Probe) { p.identity.Board = "B999 NOWA" },
+		"inny układ":     func(f *fake, _ *Probe) { f.id = 0x8728 },
+		"cisza":          func(f *fake, _ *Probe) { f.registers[0x58] = 0 },
+	} {
+		hardware, probe := gigabyte(0x8689)
+		spoil(hardware, probe)
+		if _, err := probe.Drive(); err == nil {
+			t.Error(name)
+		}
+		if len(hardware.written) != 0 {
+			t.Error(name, "coś zapisało")
+		}
+	}
+	hardware, probe := gigabyte(0x8689)
+	drive, _ := probe.Drive()
+	hardware.driven = false // układ, który ignoruje zapisy
+	if drive.Set(0, 10) == nil {
+		t.Error("zapis nie wszedł, a program tego nie zauważył")
+	}
+	probe.Read(time.Now())
+}

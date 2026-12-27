@@ -1,0 +1,130 @@
+package deep
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"unsafe"
+
+	"blackbox/internal/disks"
+	"blackbox/internal/run"
+)
+
+const (
+	mostDumps   = 10
+	largestDump = 16 << 20 // minidump ma zwykle poniżej 5 MB, większy to pełny zrzut pamięci
+	diskScript  = `$env:PSModulePath = "$PSHOME\Modules"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Get-PhysicalDisk | ForEach-Object {
+	$c = $_ | Get-StorageReliabilityCounter
+	[pscustomobject]@{ Name = $_.FriendlyName; Media = "$($_.MediaType)"; Status = "$($_.HealthStatus)"
+		Wear = $c.Wear; Temperature = $c.Temperature; Hours = $c.PowerOnHours
+		Read = $c.ReadErrorsUncorrected; Write = $c.WriteErrorsUncorrected }
+} | ConvertTo-Json -Compress`
+)
+
+var getWindowsDirectory = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemWindowsDirectoryW")
+
+// windowsPath pyta o katalog system, a nie zmienne środowiskowe. Te może ustawić każdy program użytkownika,
+// a proces z prawami administratora nie może im ufać. Z tego samego powodu skrypt poniżej sam ustawia
+// miejsce, z którego PowerShell bierze moduły.
+func windowsPath(parts ...string) string {
+	var buffer [syscall.MAX_PATH]uint16
+	size, _, _ := getWindowsDirectory.Call(uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
+	return filepath.Join(append([]string{syscall.UTF16ToString(buffer[:min(int(size), len(buffer))])}, parts...)...)
+}
+
+func readDisks(report *Report) error {
+	report.Health, _ = disks.ReadAsAdmin()
+	// Pełna ścieżka, bo proces ma prawa administratora i nie może uruchomić podstawionego programu.
+	output, err := run.Output(windowsPath("System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+		"-NoProfile", "-NonInteractive", "-Command", diskScript)
+	if err != nil {
+		return fmt.Errorf("Windows nie oddał danych SMART: %w", err)
+	}
+	disks, err := parseDisks(output)
+	report.Disks = append(report.Disks, disks...)
+	return err
+}
+
+func parseDisks(output []byte) ([]Disk, error) {
+	output = bytes.TrimSpace(bytes.TrimPrefix(output, []byte("\xef\xbb\xbf")))
+	if len(output) == 0 {
+		return nil, errors.New("żaden dysk nie podał danych SMART")
+	}
+	if output[0] == '{' { // jeden dysk PowerShell oddaje bez listy
+		output = append(append([]byte{'['}, output...), ']')
+	}
+	var rows []struct {
+		Name, Media, Status      string
+		Wear, Temperature, Hours *int64
+		Read, Write              *int64
+	}
+	if err := json.Unmarshal(output, &rows); err != nil {
+		return nil, err
+	}
+	var disks []Disk
+	for _, row := range rows {
+		disk := Disk{Name: strings.TrimSpace(row.Name), Media: row.Media, Status: row.Status, Healthy: row.Status == "Healthy", Wear: row.Wear, Hours: row.Hours}
+		if row.Temperature != nil && *row.Temperature > 0 { // zero oznacza tu brak czujnika
+			disk.Temperature = row.Temperature
+		}
+		if row.Read != nil || row.Write != nil {
+			var total int64
+			for _, value := range []*int64{row.Read, row.Write} {
+				if value != nil {
+					total += *value
+				}
+			}
+			disk.Errors = &total
+		}
+		disks = append(disks, disk)
+	}
+	return disks, nil
+}
+
+func readDumps(report *Report) error {
+	directory := windowsPath("Minidump")
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil // Windows nie zapisał jeszcze żadnego
+	}
+	if err != nil {
+		return err
+	}
+	slices.SortFunc(entries, func(a, b os.DirEntry) int { return strings.Compare(b.Name(), a.Name()) })
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil || !info.Mode().IsRegular() || info.Size() > largestDump || !strings.EqualFold(filepath.Ext(entry.Name()), ".dmp") {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if err != nil {
+			return err
+		}
+		dump, err := parseDump(entry.Name(), data)
+		if err != nil {
+			continue
+		}
+		if report.Dumps = append(report.Dumps, dump); len(report.Dumps) == mostDumps {
+			break
+		}
+	}
+	return nil
+}
+
+func readBoots(report *Report) error {
+	output, err := run.Output(windowsPath("System32", "wevtutil.exe"), "qe", "Microsoft-Windows-Diagnostics-Performance/Operational",
+		"/q:*[System[(EventID >= 100 and EventID <= 110)]]", "/f:xml", "/rd:true", "/c:300", "/uni:true")
+	if err != nil && len(output) == 0 {
+		return fmt.Errorf("Windows nie oddał dziennika startu: %w", err)
+	}
+	report.Boots = append(report.Boots, parseBoots(output)...)
+	return nil
+}

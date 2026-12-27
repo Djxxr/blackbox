@@ -1,0 +1,36 @@
+# Maintainer: djxxr
+# Sama nazwa „blackbox” należy w Archu do menedżera okien, stąd końcówka.
+pkgname=blackbox-pc
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="PC toolkit: crash diagnostics, sensors, fan control, disks and fresh installs"
+arch=('x86_64')
+url="@HOME@"
+license=('GPL-3.0-or-later')
+makedepends=('go>=2:1.24')
+optdepends=('polkit: approval for administrator actions'
+            'smartmontools: disk health'
+            'lm_sensors: detecting motherboard sensors'
+            'mangohud: FPS in games'
+            'libnotify: notifications')
+source=("$pkgname-$pkgver.tar.gz::@URL@/blackbox-$pkgver-source.tar.gz")
+sha256sums=('@SHA256_SOURCE@')
+
+build() {
+  cd "blackbox-$pkgver"
+  export CGO_ENABLED=0 GOFLAGS="-trimpath -mod=readonly -modcacherw"
+  go build -ldflags "-s -w" -o blackbox-pc .
+}
+
+check() {
+  cd "blackbox-$pkgver"
+  go test ./...
+}
+
+package() {
+  cd "blackbox-$pkgver"
+  install -Dm755 blackbox-pc "$pkgdir/usr/bin/blackbox-pc"
+  install -Dm644 packaging/aur/blackbox-pc.desktop "$pkgdir/usr/share/applications/blackbox-pc.desktop"
+  install -Dm644 internal/web/ui/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/blackbox-pc.svg"
+  install -Dm644 README.md PRIVACY.md SECURITY.md -t "$pkgdir/usr/share/doc/$pkgname"
+}

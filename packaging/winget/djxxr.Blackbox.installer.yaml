@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: djxxr.Blackbox
+PackageVersion: @VERSION@
+InstallerType: exe
+Scope: machine
+InstallModes:
+  - silent
+InstallerSwitches:
+  Silent: install /quiet
+  SilentWithProgress: install /quiet
+  Interactive: install
+UpgradeBehavior: install
+ElevationRequirement: elevatesSelf
+AppsAndFeaturesEntries:
+  - DisplayName: Blackbox
+    Publisher: djxxr
+    ProductCode: Blackbox
+Installers:
+  - Architecture: x64
+    InstallerUrl: @URL@/blackbox.exe
+    InstallerSha256: @SHA256_WINDOWS@
+ManifestType: installer
+ManifestVersion: 1.10.0

@@ -1,0 +1,162 @@
+package web
+
+import (
+	"net/http"
+	"os"
+	"runtime"
+	"strconv"
+	"time"
+
+	"blackbox/internal/diagnose"
+	"blackbox/internal/eventlog"
+	"blackbox/internal/graphics"
+	"blackbox/internal/inventory"
+	"blackbox/internal/language"
+	"blackbox/internal/meter"
+	"blackbox/internal/record"
+	"blackbox/internal/sensors"
+)
+
+const (
+	maxLogDays = 30
+	logLife    = time.Minute
+)
+
+// Odpowiedzi na pytania o komputer. Żadna z nich niczego nie zmienia.
+
+func (s *Server) now(w http.ResponseWriter, _ *http.Request) {
+	sample, cpu, memory := s.box.Now()
+	gpu := int(sample.GPU)
+	if sample.GPU == record.NoGPU {
+		gpu = -1
+	}
+	name, _ := os.Hostname()
+	reply(w, map[string]any{
+		"time": sample.Time, "cpu": sample.CPU, "mem": sample.Mem, "disk": sample.Disk, "gpu": gpu, "gpuTemp": sample.GPUTemp,
+		"procs": append([]record.Proc{}, sample.Procs...), "selfCpu": cpu, "selfMem": memory, "computer": name,
+		"system": runtime.GOOS, "version": s.desk.Version, "autostart": s.desk.Autostart(), "interval": s.desk.Settings.Get().Interval,
+	}, nil)
+}
+
+func (s *Server) tape(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := span(w, r)
+	count, err := strconv.Atoi(r.URL.Query().Get("count"))
+	if !ok {
+		return
+	}
+	if err != nil || count < 1 || count > maxBuckets {
+		http.Error(w, "zły zakres", http.StatusBadRequest)
+		return
+	}
+	tape, err := s.box.Tape(from, to, count)
+	reply(w, tape, err)
+}
+
+func (s *Server) moment(w http.ResponseWriter, r *http.Request) {
+	if from, to, ok := span(w, r); ok {
+		moment, err := s.box.Moment(from, to)
+		reply(w, moment, err)
+	}
+}
+
+func (s *Server) load(w http.ResponseWriter, r *http.Request) {
+	if from, to, ok := span(w, r); ok {
+		usage, err := s.box.Load(from, to)
+		reply(w, usage, err)
+	}
+}
+
+func (s *Server) issues(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := span(w, r)
+	if !ok {
+		return
+	}
+	diagnosis, err := s.box.Diagnose(time.UnixMilli(from), time.UnixMilli(to))
+	reply(w, map[string]any{
+		"areas": diagnose.Areas, "diagnosis": diagnosis, "volumes": append([]meter.Volume{}, meter.Volumes()...),
+	}, err)
+}
+
+func (s *Server) report(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := span(w, r)
+	if !ok {
+		return
+	}
+	text, found, err := s.box.Report(r.URL.Query().Get("id"), time.UnixMilli(from), time.UnixMilli(to))
+	if err == nil && !found {
+		http.Error(w, "Tego issue nie ma już na liście.", http.StatusNotFound)
+		return
+	}
+	reply(w, language.Lines(text), err)
+}
+
+func (s *Server) changes(w http.ResponseWriter, r *http.Request) {
+	if from, to, ok := span(w, r); ok {
+		comparison, err := s.box.Compare(time.UnixMilli(from), time.UnixMilli(to))
+		reply(w, comparison, err)
+	}
+}
+
+func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
+	reply(w, map[string]any{"categories": inventory.Categories, "snapshot": s.box.Inventory(), "cards": graphics.Names()}, nil)
+}
+
+// sensors podaje czujniki z historią z ostatnich godzin. `live` to te, które odpowiadają teraz.
+func (s *Server) sensors(w http.ResponseWriter, r *http.Request) {
+	from, to, ok := span(w, r)
+	if !ok {
+		return
+	}
+	tracks, err := s.box.Tracks(from, to)
+	readings, source, at := s.box.Sensors()
+	live := map[string]float64{}
+	for _, reading := range readings {
+		live[reading.ID()] = reading.Value
+	}
+	reply(w, map[string]any{
+		"tracks": tracks, "live": live, "source": source, "time": at.UnixMilli(), "native": sensors.HasBoard,
+		"on": s.desk.Settings.Get().Sensors, "outside": s.desk.Settings.Get().Outside,
+	}, err)
+}
+
+// parts podaje same bieżące odczyty, dla schematu w Overview.
+func (s *Server) parts(w http.ResponseWriter, _ *http.Request) {
+	readings, source, _ := s.box.Sensors()
+	reply(w, map[string]any{"readings": append([]sensors.Reading{}, readings...), "source": source}, nil)
+}
+
+func (s *Server) slowdown(w http.ResponseWriter, _ *http.Request) {
+	verdict, err := s.box.Slowdown()
+	reply(w, verdict, err)
+}
+
+func (s *Server) slowTimes(w http.ResponseWriter, r *http.Request) {
+	if from, to, ok := span(w, r); ok {
+		episodes, err := s.box.SlowTimes(time.UnixMilli(from), time.UnixMilli(to))
+		reply(w, episodes, err)
+	}
+}
+
+// eventLog czyta cały dziennik systemu. Trwa to do kilkunastu sekund, więc wynik zostaje na chwilę w pamięci.
+func (s *Server) eventLog(w http.ResponseWriter, r *http.Request) {
+	days, err := strconv.Atoi(r.URL.Query().Get("days"))
+	if err != nil || days < 1 || days > maxLogDays {
+		http.Error(w, "zły zakres", http.StatusBadRequest)
+		return
+	}
+	if !s.desk.Settings.Get().EventLog {
+		reply(w, map[string]any{"off": true, "groups": []eventlog.Group{}}, nil)
+		return
+	}
+	s.logMutex.Lock()
+	defer s.logMutex.Unlock()
+	if s.logDays != days || time.Since(s.logRead) > logLife {
+		groups, cut, err := eventlog.Read(time.Now().AddDate(0, 0, -days))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		s.logGroups, s.logCut, s.logDays, s.logRead = groups, cut, days, time.Now()
+	}
+	reply(w, map[string]any{"off": false, "groups": s.logGroups, "cut": s.logCut}, nil)
+}

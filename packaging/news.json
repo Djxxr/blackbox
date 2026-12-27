@@ -1,0 +1,13 @@
+{
+  "version": "1.3.0",
+  "notes": [
+    "Blackbox sam sprawdza, czy jest nowa wersja, i instaluje ją po kliknięciu.",
+    "Przy dwóch kartach graficznych czyta osobną, a nie wbudowaną w procesor.",
+    "Na Linuksie czyta karty NVIDIA."
+  ],
+  "english": [
+    "Blackbox checks for new versions and installs them when you click.",
+    "With two graphics cards, it reads the dedicated one instead of the one built into the processor.",
+    "On Linux, it reads NVIDIA cards."
+  ]
+}

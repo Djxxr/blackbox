@@ -1,0 +1,9 @@
+dist/
+*.key
+*.key.pub
+*.exe
+*.tgz
+*.zip
+/blackbox
+/_test/
+/_to_delete/

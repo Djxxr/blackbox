@@ -1,0 +1,167 @@
+// Sensors: temperatury, napięcia, wentylatory i pobór mocy, na żywo i z ostatnich godzin.
+
+import { driverCard } from "./driver.js";
+import { technical } from "./look.js";
+import { LOCALE, ask, make, when } from "./words.js";
+
+const HOUR = 3_600_000;
+const POLL_MS = 5000;
+const PERIODS = [[1, "Godzina"], [24, "Doba"], [168, "Tydzień"]];
+const [WIDE, HIGH] = [220, 34];
+const NAMES = { Charge: "Naładowanie", Health: "Kondycja", "Thermal throttling": "Zwalnia przez temperaturę" };
+const PARTS = { cpu: "CPU", gpu: "GPU", ram: "RAM", disk: "Dysk", board: "Płyta główna", power: "Bateria" };
+const format = (digits) => new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const [none, one, two] = [format(0), format(1), format(2)];
+const UNITS = {
+  temperature: (value) => `${none.format(value)}°C`,
+  voltage: (value) => `${two.format(value)} V`,
+  fan: (value) => `${none.format(value)} RPM`,
+  speed: (value) => `${none.format(value)}%`,
+  power: (value) => `${one.format(value)} W`,
+  clock: (value) => `${two.format(value / 1000)} GHz`,
+  level: (value) => `${none.format(value)}%`,
+  flag: () => "tak",
+};
+
+let hours = 24;
+let polling = 0;
+let shown = null;
+let card = null;
+
+export const amount = ({ kind, value }) => UNITS[kind](value);
+export const label = ({ name }) => NAMES[name] ?? name;
+
+/** Najgorętszy odczyt części, bez hot spotów, które z natury są wyższe. */
+export function warmest(readings, part) {
+  const found = readings.filter((reading) => reading.part === part && reading.kind === "temperature" && !/hot ?spot|memory/i.test(reading.name));
+  return found.length ? Math.max(...found.map(({ value }) => value)) : 0;
+}
+
+export function hideSensors() {
+  clearTimeout(polling);
+  shown = null;
+  card = null;
+}
+
+export async function showSensors(say, place, tools) {
+  hideSensors();
+  const list = make("div", "", "choices");
+  list.setAttribute("role", "radiogroup");
+  list.setAttribute("aria-label", "Okres");
+  for (const [value, title] of PERIODS) {
+    const option = make("label");
+    const input = make("input");
+    Object.assign(input, { type: "radio", name: "sensor-period", checked: value === hours });
+    input.addEventListener("change", () => {
+      hours = value;
+      load();
+    });
+    option.append(input, make("span", title));
+    list.append(option);
+  }
+  tools.replaceChildren(list);
+  const token = (shown = {});
+
+  async function load() {
+    clearTimeout(polling);
+    const to = Date.now();
+    const answer = await ask("sensors", { from: to - hours * HOUR, to });
+    if (shown !== token) return;
+    render(answer, say, place, load);
+    polling = setTimeout(() => (document.hidden ? (polling = setTimeout(load, POLL_MS)) : load().catch(() => {})), POLL_MS);
+  }
+  await load();
+}
+
+function render({ tracks, live, source, native, on }, say, place, again) {
+  const now = tracks.filter(({ id }) => id in live).map((track) => ({ ...track, value: live[track.id] }));
+  const temperatures = ["cpu", "gpu"].map((part) => [PARTS[part], warmest(now, part)]).filter(([, value]) => value);
+  say(!on ? "Czujniki są wyłączone" : temperatures.length ? temperatures.map(([name, value]) => `${name} ${none.format(value)}°C`).join(", ") : now.length ? "Czujniki działają" : tracks.length ? "Czujniki teraz nic nie podają" : "Ten komputer nie podaje jeszcze żadnych czujników");
+
+  const parts = [];
+  if (!on) parts.push(offNote());
+  else if (!native && source === "") {
+    card ??= guide(again); // karta ma własny stan, więc odświeżanie czujników jej nie rysuje od nowa
+    parts.push(card);
+  }
+  const devices = Object.groupBy(tracks, ({ part, device }) => `${part}\u0000${device}`);
+  for (const own of Object.values(devices)) {
+    const article = make("article");
+    const heading = make("h2", own[0].device);
+    if (PARTS[own[0].part] !== own[0].device) heading.append(make("i", PARTS[own[0].part]));
+    article.append(heading, ...own.map((track) => row(track, live[track.id])));
+    parts.push(article);
+  }
+  if (source && !native) {
+    const note = make("p", source === "PawnIO" ? "Czujniki CPU i płyty podaje usługa Blackbox Sensors. " : `Czujniki CPU i płyty podaje ${source}. Znikną stąd, gdy ten program się zamknie. `, "dim");
+    const link = make("a", "Ustawienia czujników");
+    link.href = "#settings/sensors";
+    note.append(link);
+    parts.push(note);
+  }
+  const top = place.scrollTop;
+  place.replaceChildren(...parts);
+  place.scrollTop = top;
+}
+
+function row(track, value) {
+  const { min, max, limit, rail, last, kind } = track;
+  const line = make("div", "", "sensor");
+  const name = make("div");
+  name.append(make("b", label(track)));
+  const current = value ?? track.value;
+  const hot = limit && current >= limit;
+  const off = rail && (current < rail[0] || current > rail[1]);
+  if (hot) name.append(make("small", "Na granicy temperatury", "alarm"));
+  if (off) name.append(make("small", `Poza normą ${two.format(rail[0])}–${two.format(rail[1])} V. Czujniki płyt bywają niedokładne, sprawdź w BIOS-ie.`, "alarm"));
+  if (value === undefined) name.append(make("small", `Ostatnio ${when(last).toLowerCase()}`));
+  if (technical()) name.append(make("small", track.id.replaceAll("|", " / ")));
+  const reading = make("b", UNITS[kind](current), "value");
+  const range = make("span", kind === "flag" || min === max ? "" : `${UNITS[kind](min)} – ${UNITS[kind](max)}`, "range");
+  range.title = "Najmniej i najwięcej w tym okresie";
+  line.append(name, spark(track), range, reading);
+  return line;
+}
+
+/** Mały przebieg. Skala obejmuje cały zakres, ale drobne drgania nie udają gór. */
+function spark({ line, min, max, kind }) {
+  const space = "http://www.w3.org/2000/svg";
+  const picture = document.createElementNS(space, "svg");
+  picture.setAttribute("viewBox", `0 0 ${WIDE} ${HIGH}`);
+  picture.setAttribute("preserveAspectRatio", "none");
+  picture.setAttribute("aria-hidden", "true");
+  const least = { temperature: 20, voltage: 0.4, fan: 400, speed: 20, power: 20, clock: 800, level: 10 }[kind] ?? 1;
+  const span = Math.max(max - min, least);
+  const bottom = (min + max) / 2 - span / 2;
+  let path = "";
+  let open = false;
+  for (const [i, value] of line.entries()) {
+    if (value === null) {
+      open = false;
+      continue;
+    }
+    const [x, y] = [(i / (line.length - 1)) * WIDE, HIGH - 3 - ((value - bottom) / span) * (HIGH - 6)];
+    path += `${open ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    if (!open && line[i + 1] == null) path += "h2"; // samotny punkt też musi być widać
+    open = true;
+  }
+  const trace = document.createElementNS(space, "path");
+  trace.setAttribute("d", path);
+  picture.append(trace);
+  return picture;
+}
+
+function offNote() {
+  const note = make("p", "Włączysz je w ");
+  const link = make("a", "Settings, Access");
+  link.href = "#settings/access";
+  note.append(link, ".");
+  return note;
+}
+
+/** Windows nie daje tych liczb zwykłym programom, więc trzeba uczciwie powiedzieć dlaczego i co z tym zrobić. */
+function guide(again) {
+  const box = make("article", "", "guide");
+  box.append(make("h2", "Brakuje CPU, napięć i wentylatorów"), driverCard(() => setTimeout(() => again().catch(() => {}), 1500)));
+  return box;
+}

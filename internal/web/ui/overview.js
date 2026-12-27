@@ -1,0 +1,388 @@
+// Overview: schemat komputera na żywo. Części pokazują, ile pracują i przy czym coś się stało.
+
+import { countIssues, fetchIssues } from "./issues.js";
+import { Trace } from "./live.js";
+import { animate, enter } from "./motion.js";
+import { amount, label, warmest } from "./sensors.js";
+import { ask, bytes, count, day, element, make, memory, plural, program, share, speed, when } from "./words.js";
+
+const DAY = 86_400_000;
+const DAYS = 30;
+const WEEK = 7;
+const MOST_DOTS = 3;
+const POLL_MS = 2000;
+const ISSUES_MS = 60_000;
+const LARGEST_TEXT = 1.3;
+const AROUND = 30_000;
+const STAGE = [760, 556];
+const SCALES = [0.55, 1.7];
+const TOP_PROGRAMS = 5;
+const TIGHT = 0.1;
+const MOST_SENSORS = 8;
+const RAIL = /^\+?12 ?v$/i;
+const HINT = "Wskaż dzień, żeby zobaczyć, co się wtedy stało.";
+const PARTS = {
+  cpu: { title: "CPU", key: "cpu", by: "cpu", unit: share },
+  ram: { title: "RAM", key: "mem", by: "mem", unit: memory },
+  gpu: { title: "GPU", key: "gpu" },
+  disk: { title: "Dysk", key: "disk", by: "disk", unit: speed },
+  power: { title: "Zasilanie" },
+  board: { title: "Płyta główna" },
+  system: { title: "System i programy" },
+};
+
+const machine = element("machine");
+const trace = new Trace();
+const flows = [...document.querySelectorAll("#wires .flow")];
+
+let timers = [];
+let data = null;     // issues z ostatnich 30 dni
+let hardware = {};
+let now = null;
+let sensed = { readings: [], source: "" };
+let selected = "";
+let past = null;     // wybrany dzień: { issue, moment }
+let requested = 0;
+let painted = "";    // co jest w panelu, żeby odświeżanie nie powtarzało wjazdu
+let played = "";
+
+export async function showOverview(target) {
+  const wanted = target in PARTS ? target : "";
+  if (timers.length) {
+    if (wanted) choose(wanted);
+    return;
+  }
+  timers = [setInterval(measure, POLL_MS), setInterval(() => !document.hidden && load().catch(() => {}), ISSUES_MS)];
+  past = null;
+  fit();
+  await Promise.all([describeHardware(), load(), measure()]);
+  if (!timers.length) return;
+  choose(wanted || selected || worstPart());
+  trace.start();
+}
+
+export function hideOverview() {
+  timers.forEach(clearInterval);
+  timers = [];
+  trace.stop();
+}
+
+/** Schemat ma stały układ, więc do okna dopasowuje się cały, razem z tekstem. */
+function fit() {
+  const stage = element("stage");
+  const [least, most] = SCALES;
+  const scale = Math.min(most, Math.max(least, Math.min(stage.clientWidth / STAGE[0], stage.clientHeight / STAGE[1])));
+  machine.style.transform = `scale(${scale})`;
+  machine.style.marginLeft = `${Math.max(0, (stage.clientWidth - STAGE[0] * scale) / 2)}px`;
+  element("panel").style.zoom = Math.min(LARGEST_TEXT, Math.max(1, scale));
+  stage.style.setProperty("--tall", `${STAGE[1] * scale}px`);
+}
+new ResizeObserver(fit).observe(element("stage"));
+
+async function describeHardware() {
+  const { snapshot: { items = [] }, cards } = await ask("state");
+  const list = items ?? [];
+  const of = (category, key) => list.find((item) => item.category === category && item.key === key)?.value ?? "";
+  const card = list.find(({ category, name }) => category === "sterowniki" && /nvidia|geforce|radeon|intel.*(graphics|arc)/i.test(name));
+  const os = list.find(({ category, key }) => category === "system" && (key === "windows" || key === "release"));
+  hardware = {
+    cpu: of("sprzet", "cpu").replace(/\((R|TM)\)|\d+-Core Processor|CPU|@.*$/gi, "").replace(/\s+/g, " ").trim(),
+    ram: of("sprzet", "ram"),
+    gpu: (cards?.[0] ?? card?.name ?? "").replace(/^NVIDIA\s+/i, ""),
+    board: of("sprzet", "board"),
+    bios: of("sprzet", "bios"),
+    system: os ? `${os.name} ${os.value.split(",")[0]}` : "",
+    disk: list.filter(({ category, key }) => category === "sprzet" && key.startsWith("disk:")).map(({ value }) => value).join(", "),
+  };
+}
+
+async function load() {
+  data = await fetchIssues(DAYS);
+  renderHeadline();
+  renderDays();
+  renderMachine();
+  renderPanel();
+}
+
+async function measure() {
+  if (document.hidden) return;
+  try {
+    [now, sensed] = await Promise.all([ask("now"), ask("parts")]);
+  } catch {
+    return; // o zamkniętym Blackboxie mówi już nagłówek
+  }
+  if (!now.time) return;
+  trace.add(now);
+  element("nudge").hidden = now.autostart;
+  if (past) return;
+  renderMachine();
+  renderLive();
+}
+
+const issuesOf = (part) => data?.diagnosis.issues.filter((issue) => issue.part === part) ?? [];
+const important = ({ weight }) => weight !== "minor";
+
+/** Część z najważniejszym issue z tego tygodnia, a gdy jest spokój, po prostu CPU. */
+function worstPart() {
+  const weekAgo = Date.now() - WEEK * DAY;
+  return data.diagnosis.issues.find((issue) => important(issue) && issue.times[0] >= weekAgo)?.part ?? "cpu";
+}
+
+function choose(part) {
+  selected = part;
+  renderMachine();
+  renderPanel();
+}
+
+function renderHeadline() {
+  const { ready, blind, off, issues } = data.diagnosis;
+  countIssues(data.diagnosis);
+  const weekAgo = Date.now() - WEEK * DAY;
+  const of = (weight) => issues.filter((issue) => issue.weight === weight && issue.times[0] >= weekAgo).length;
+  element("health").textContent = past
+    ? `${when(past.issue.time)}${past.moment.samples ? "" : ", bez pomiarów"}`
+    : off ? "Event Log jest wyłączony, więc nie widać crashy."
+      : blind ? "Nie da się odczytać Event Logu, więc nie widać crashy."
+        : !ready && !issues.length ? "Czytam Event Log"
+          : of("serious") ? `${plural(of("serious"), "sprawa wymaga", "sprawy wymagają", "spraw wymaga")} uwagi`
+            : of("notable") ? `Nic poważnego. ${plural(of("notable"), "sprawę", "sprawy", "spraw")} warto sprawdzić.`
+              : "Od 7 dni wszystko działa.";
+  element("present").hidden = !past;
+  element("why").hidden = Boolean(past);
+}
+
+function renderMachine() {
+  const source = past ? (past.moment.samples ? past.moment : null) : now?.time ? now : null;
+  const space = data?.volumes[0];
+  // W przeszłości czujniki zna tylko System, Sensors, więc schemat pokazuje je tylko dla teraz.
+  const readings = past ? [] : sensed.readings;
+  const degrees = (part) => (warmest(readings, part) ? `${count(warmest(readings, part))}°C` : "");
+  const battery = readings.find(({ name }) => name === "Charge");
+  const rail = readings.find(({ part, name }) => part === "board" && RAIL.test(name));
+  const value = (key, unit = share) => (source && source[key] >= 0 ? unit(source[key]) : "–");
+  const texts = {
+    cpu: [value("cpu"), [hardware.cpu, degrees("cpu")].filter(Boolean).join(", ")],
+    ram: [value("mem"), hardware.ram && `z ${hardware.ram}`],
+    gpu: [source?.gpu >= 0 ? share(source.gpu) : "", [hardware.gpu, source?.gpuTemp ? `${source.gpuTemp}°C` : degrees("gpu"), source && source.gpu < 0 ? "brak odczytu" : ""].filter(Boolean).join(", ")],
+    disk: [space?.total ? `${count(space.free / 1024 ** 3)} GB` : "–", space?.total ? "wolne" : ""],
+    board: ["", hardware.board],
+    system: ["", hardware.system],
+    power: ["", battery ? `Bateria ${amount(battery)}` : rail ? `+12V: ${amount(rail)}` : ""],
+  };
+  // W przeszłości liczy się tylko wybrany dzień, a teraz ostatni tydzień.
+  const [from, to] = past ? [past.start, past.end] : [Date.now() - WEEK * DAY, Infinity];
+  for (const node of machine.querySelectorAll(".part")) {
+    const { part } = node.dataset;
+    const [large, small] = texts[part];
+    const fresh = issuesOf(part).filter((issue) => important(issue) && issue.times.some((time) => time >= from && time < to));
+    const worst = past?.issue.part === part ? past.issue : fresh[0];
+    node.href = `#overview/${part}`;
+    if (node.querySelector("b")) node.querySelector("b").textContent = large;
+    // Przy częściach bez pomiaru ważniejsze jest, co się stało, niż ich nazwa.
+    node.querySelector("em").textContent = !large && worst ? past ? worst.title : `${worst.title}, ${day(worst.times[0])}` : small ?? "";
+    node.classList.toggle("serious", worst?.weight === "serious");
+    node.classList.toggle("notable", worst?.weight === "notable");
+    node.toggleAttribute("aria-current", part === selected);
+  }
+  machine.querySelector(".fill i").style.transform = `scaleY(${source ? source.mem / 1000 : 0})`;
+  machine.classList.toggle("quiet", !source);
+  // Im większe obciążenie, tym szybciej płyną dane. Zmiana tempa nie przeskakuje, bo animacja się nie zaczyna od nowa.
+  const pace = (load) => 0.25 + 3.5 * (Math.max(0, load) / 1000);
+  for (const flow of flows) flow.getAnimations()[0]?.updatePlaybackRate(source ? pace(source[flow.dataset.by]) : 0);
+  machine.querySelector(".fan").getAnimations()[0]?.updatePlaybackRate(source ? pace(source.gpu) : 0);
+}
+
+function renderPanel() {
+  if (!data || !selected) return;
+  const panel = element("panel");
+  const list = past?.issue.part === selected ? [past.issue, ...issuesOf(selected).filter(({ id }) => id !== past.issue.id)] : issuesOf(selected);
+  const weekAgo = Date.now() - WEEK * DAY;
+  const main = (!past && list.find((issue) => important(issue) && issue.times[0] >= weekAgo)) || list.find(important);
+  const key = [selected, main?.id, main?.count, list.length, Boolean(past), hardware[selected], sensed.readings.some(({ part }) => part === selected)].join();
+  if (key === painted) return;
+  const changed = painted.split(",")[0] !== selected;
+  painted = key;
+
+  const title = make("h2", PARTS[selected].title);
+  const parts = [title];
+  if (hardware[selected]) parts.push(make("p", hardware[selected], "dim"));
+  if (main) parts.push(card(main));
+  const others = list.filter((issue) => issue !== main);
+  if (others.length) {
+    const more = make("p", "", "others");
+    more.append(...others.slice(0, 3).map((issue) => {
+      const link = make("a", issue.title);
+      link.href = `#issues/${encodeURIComponent(issue.id)}`;
+      return link;
+    }));
+    parts.push(more);
+  }
+  if (!past) parts.push(...live(!list.length));
+  panel.replaceChildren(...parts);
+  trace.attach(PARTS[selected].key, panel.querySelector("canvas"));
+  renderLive();
+  if (changed) {
+    panel.scrollTop = 0;
+    enter(panel, { x: 16 });
+  }
+}
+
+function card(issue) {
+  const box = make("div", "", `card ${issue.weight}`);
+  const strongest = issue.causes[0];
+  const time = issue.time ?? issue.times[0];
+  box.append(
+    make("p", issue.count > 1 ? `${when(time)}, razem ${plural(issue.count, "raz", "razy", "razy")}` : when(time), "dim"),
+    make("h3", issue.title), make("p", issue.meaning),
+  );
+  const facts = make("dl");
+  if (strongest) facts.append(make("dt", { strong: "Mocna poszlaka", possible: "Możliwa przyczyna", weak: "Słaba poszlaka" }[strongest.strength]), make("dd", strongest.text));
+  if (issue.steps[0]) facts.append(make("dt", "Najpierw"), make("dd", issue.steps[0]));
+  const more = make("a", "Całe wyjaśnienie", "button main");
+  more.href = `#issues/${encodeURIComponent(issue.id)}`;
+  box.append(facts, more);
+  return box;
+}
+
+/** Druga połowa panelu: co ta część robi w tej chwili. */
+function live(alone) {
+  const { key, by } = PARTS[selected];
+  const parts = [];
+  if (key && now?.[key] >= 0) {
+    const box = make("div", "", "now");
+    box.append(make("h3", "Teraz"), make("canvas"));
+    parts.push(box);
+  }
+  if (by) {
+    const table = make("ul", "", "users");
+    table.id = "users";
+    parts.push(table);
+  }
+  const readings = sensed.readings.filter(({ part }) => part === selected);
+  if (readings.length || (["cpu", "board"].includes(selected) && now?.system === "windows" && !sensed.source)) {
+    const box = make("div", "", "now");
+    const list = make("ul", "", "users plain");
+    list.id = "sensors-now";
+    const more = make("a", readings.length ? "Historia czujników" : "Dodaj temperaturę CPU i napięcia");
+    more.href = readings.length ? "#hardware/sensors" : "#settings/sensors";
+    box.append(make("h3", "Sensors"), list, more);
+    parts.push(box);
+  }
+  if (selected === "disk") parts.push(link("Sprawdź, co zajmuje dysk", "#optimize/storage"));
+  if (selected === "system") parts.push(link("Zobacz ostatnie zmiany w systemie", "#system/changes"));
+  if (selected === "board" && hardware.bios) parts.push(make("p", `BIOS ${hardware.bios}`, "dim"));
+  if (selected === "power" && alone) parts.push(make("p", "Zasilacz nie podaje swoich danych. Blackbox zna tylko nagłe wyłączenia, a od 30 dni nie było żadnego."));
+  if (selected === "board" && alone) parts.push(make("p", "Od 30 dni sprzęt nie zgłosił żadnego błędu."));
+  if (selected === "gpu" && now?.gpu < 0) parts.push(make("p", "System nie podaje obciążenia tej karty. Na Linuksie robią to sterownik AMD i nvidia-smi ze sterownika NVIDII.", "dim"));
+  return parts;
+}
+
+function link(text, href) {
+  const paragraph = make("p");
+  const node = make("a", text);
+  node.href = href;
+  paragraph.append(node);
+  return paragraph;
+}
+
+function renderLive() {
+  document.getElementById("sensors-now")?.replaceChildren(...sensed.readings.filter(({ part }) => part === selected).slice(0, MOST_SENSORS).map((reading) => {
+    const row = make("li");
+    row.append(make("span", label(reading)), make("b", amount(reading)));
+    return row;
+  }));
+  const users = document.getElementById("users");
+  const { by, unit } = PARTS[selected] ?? {};
+  if (!users || !by || !now?.procs) return;
+  const top = [...now.procs].sort((a, b) => b[by] - a[by]).slice(0, TOP_PROGRAMS).filter((proc) => proc[by] > 0);
+  const most = Math.max(1, ...top.map((proc) => proc[by]));
+  users.replaceChildren(...top.map((proc) => {
+    const row = make("li");
+    const bar = make("i");
+    bar.style.transform = `scaleX(${proc[by] / most})`;
+    row.append(make("span", program(proc.name)[0]), make("b", unit(proc[by])), bar);
+    return row;
+  }));
+  if (selected === "disk") {
+    users.prepend(...data.volumes.map(({ name, free, total }) => {
+      const row = make("li");
+      const bar = make("i");
+      bar.style.transform = `scaleX(${1 - free / total})`;
+      row.append(make("span", free < total * TIGHT ? `${name}, wolne ${bytes(free)}, to mało` : `${name}, wolne ${bytes(free)}`), make("b", `${count((1 - free / total) * 100)}%`), bar);
+      return row;
+    }));
+  }
+}
+
+/** Pasek 30 dni. Drobne rzeczy są prawie codziennie i zasłoniłyby resztę, więc ich tu nie ma. */
+function renderDays() {
+  const issues = data.diagnosis.issues.filter(important);
+  const state = issues.map(({ id, count: size }) => id + size).join() + (past?.start ?? "");
+  const fresh = !played;
+  if (state === played) return;
+  played = state;
+  const today = new Date().setHours(0, 0, 0, 0);
+  tell("");
+  element("days").replaceChildren(...Array.from({ length: DAYS }, (_, i) => {
+    const start = new Date(today);
+    start.setDate(start.getDate() - (DAYS - 1 - i)); // przez zmianę czasu doba nie zawsze ma 24 godziny
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    const [from, to] = [start.getTime(), end.getTime()];
+    const inside = (time) => time >= from && time < to;
+    const present = issues.filter(({ times }) => times.some(inside));
+    const column = make("button", "", present.length ? "" : "calm");
+    column.type = "button";
+    column.disabled = !present.length;
+    column.setAttribute("aria-pressed", past?.start === from);
+    column.setAttribute("aria-label", `${day(from)}: ${present.map(({ title }) => title).join(", ") || "spokój"}`);
+    const dots = make("span", "", "dots");
+    dots.append(...present.slice(0, MOST_DOTS).reverse().map(({ weight }) => make("i", "", `dot ${weight}`)));
+    const label = i === DAYS - 1 ? "dziś" : start.getDate() === 1 || i === 0 ? day(from).replace(/(\S+ \S{3}).*/, "$1") : String(start.getDate());
+    column.append(dots, make("small", label));
+    for (const name of ["pointerenter", "focus"]) column.addEventListener(name, () => tell(column.ariaLabel));
+    for (const name of ["pointerleave", "blur"]) column.addEventListener(name, () => tell(""));
+    column.addEventListener("click", () => rewind([from, to], { ...present[0], time: present[0].times.find(inside) }));
+    if (fresh) {
+      for (const [n, dot] of [...dots.children].reverse().entries()) {
+        animate(dot, [{ opacity: 0, transform: "translateY(-30px)" }, { opacity: 1, transform: "none" }], { delay: 150 + i * 14 + n * 70, duration: 420 });
+      }
+    }
+    return column;
+  }));
+}
+
+function tell(caption) {
+  element("that-day").textContent = caption || HINT;
+  element("that-day").classList.toggle("told", Boolean(caption));
+}
+
+/** Cofa schemat do dnia, w którym coś się stało, razem z pomiarami sprzed tej chwili, jeśli są. */
+async function rewind([start, end], issue) {
+  const request = ++requested;
+  const moment = await ask("moment", { from: issue.time - AROUND, to: issue.time });
+  if (request !== requested) return;
+  past = { start, end, issue, moment };
+  selected = issue.part;
+  renderHeadline();
+  renderDays();
+  renderMachine();
+  renderPanel();
+}
+
+element("present").addEventListener("click", () => {
+  requested++;
+  past = null;
+  renderHeadline();
+  renderDays();
+  renderMachine();
+  renderPanel();
+});
+machine.addEventListener("click", (event) => {
+  const node = event.target.closest(".part");
+  if (!node) return;
+  event.preventDefault(); // wybór części nie jest osobnym krokiem w historii, więc Wstecz wraca do poprzedniego widoku
+  history.replaceState(history.state, "", node.hash);
+  choose(node.dataset.part);
+});
+

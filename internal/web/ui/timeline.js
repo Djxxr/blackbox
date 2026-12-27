@@ -1,0 +1,199 @@
+// Timeline: taśma, najważniejszy issue i odczyt wskazanej chwili.
+
+import { gather, isTrouble, logEntry } from "./marks.js";
+import { Tape } from "./tape.js";
+import { ask, duration, element, exactClock, make, memory, program, share, speed, when } from "./words.js";
+
+const HOUR = 3_600_000;
+const YOUNG = 3 * HOUR;
+const CALM_REFRESH = 30_000;   // na długiej osi kilka sekund i tak nie robi różnicy
+const AROUND = 10_000;          // pojedyncza chwila to średnia z kilku pomiarów
+const NEARBY_BEFORE = 3 * HOUR; // przyczyna zwykle jest wcześniej niż skutek
+const NEARBY_AFTER = 10 * 60_000;
+const MOST_NEARBY = 12;
+const MOST_PROGRAMS = 12;
+const WHAT = {
+  cpu: "CPU na 100% przez",
+  memory: "RAM prawie pełny przez",
+  disk: "dysk na 100% przez",
+  lag: "freeze przez",
+};
+
+const tape = new Tape(element("tape"), { onPick: pick, onView: view });
+let hours = 24;
+let span = null;      // własny zakres po przybliżeniu, null to ostatnie `hours` godzin
+let troubles = [];
+let chosen = -1;      // numer kłopotu opisanego w nagłówku
+let requested = 0;
+let zooming = 0;
+let loaded = 0;
+
+/** Z issue przychodzi się tu od razu do właściwej chwili, zapisanej jako „od-do”. */
+export async function showTimeline(target) {
+  const [from, to] = (target ?? "").split("-").map(Number);
+  if (from && to) {
+    span = [Math.round(from - NEARBY_BEFORE / 2), Math.min(Date.now(), Math.round(to + NEARBY_BEFORE / 6))];
+    chosen = -1;
+    for (const input of document.querySelectorAll("#range input")) input.checked = false;
+    await load();
+    tape.play();
+    tape.pick(from, to);
+    await read(from, to);
+    return;
+  }
+  const first = !loaded;
+  await load();
+  // Blackbox, który dopiero ruszył, na osi całej doby zostawiłby samą kreskę przy brzegu.
+  if (first && Date.now() - tape.data.since < YOUNG) {
+    hours = 1;
+    document.querySelector('#range [value="1"]').checked = true;
+    await load();
+  }
+  tape.play();
+  if (!tape.picked) readNow();
+}
+
+/** Odświeża tylko wtedy, gdy oglądana jest teraźniejszość. */
+export async function refreshTimeline() {
+  if (span || tape.picked || (hours > 1 && Date.now() - loaded < CALM_REFRESH)) return;
+  await load();
+  readNow();
+}
+
+async function load() {
+  const request = ++requested;
+  const to = span?.[1] ?? Date.now();
+  const from = span?.[0] ?? to - hours * HOUR;
+  const data = await ask("tape", { from, to, count: tape.detail });
+  if (request !== requested) return;
+  loaded = Date.now();
+  data.marks = gather(data.marks);
+  tape.show(data);
+  troubles = [
+    ...data.episodes.map((episode) => ({ time: episode.from, episode })),
+    ...data.marks.filter(isTrouble).map((mark) => ({ time: mark.time, mark })),
+  ].sort((a, b) => a.time - b.time);
+  describe(data);
+}
+
+function view(from, to) {
+  span = [from, to];
+  for (const input of document.querySelectorAll("#range input")) input.checked = false;
+  tape.data = { ...tape.data, from, to, buckets: stretch(tape.data, from, to) };
+  tape.draw();
+  clearTimeout(zooming);
+  zooming = setTimeout(load, 120); // dokładne dane dociera chwilę po ruchu kółka
+}
+
+/** Do czasu nowych danych pokazuje te, które już są, w nowej skali. */
+function stretch({ from, to, buckets }, newFrom, newTo) {
+  return buckets.map((_, i) => {
+    const time = newFrom + ((i + 0.5) / buckets.length) * (newTo - newFrom);
+    return buckets[Math.floor(((time - from) / (to - from)) * buckets.length)] ?? null;
+  });
+}
+
+function describe(data) {
+  if (chosen >= troubles.length) chosen = -1;
+  const steps = element("steps");
+  steps.hidden = !troubles.length;
+  element("older").disabled = chosen === 0;
+  element("newer").disabled = chosen === -1 || chosen === troubles.length - 1;
+  element("position").textContent = chosen < 0 ? `${troubles.length} razem` : `${chosen + 1} z ${troubles.length}`;
+  const finding = element("finding");
+  const trouble = chosen >= 0 ? troubles[chosen] : worst();
+  if (trouble) finding.textContent = sentence(trouble);
+  else if (!data.buckets.some(Boolean)) finding.textContent = "Z tego czasu nie ma nagrania";
+  else finding.textContent = "W tym czasie wszystko działało";
+}
+
+/** Najgorszy kłopot: najpierw nagłe wyłączenia i sprzęt, potem najdłuższe zamulenie, na końcu awarie programów. */
+function worst() {
+  const weight = ({ episode, mark }) =>
+    episode ? 1e6 + episode.to - episode.from : { power: 1e12, hardware: 1e11, crash: 1 }[mark.kind];
+  return troubles.reduce((best, trouble) => (!best || weight(trouble) >= weight(best) ? trouble : best), null);
+}
+
+function sentence({ time, episode, mark }) {
+  if (mark) return `${when(time)}: ${mark.title}`;
+  const [name] = program(episode.culprit);
+  const length = duration(episode.to - episode.from);
+  const who = episode.culprit ? `. Najwięcej używał wtedy ${name}` : "";
+  return `${when(time)} ${WHAT[episode.reason]} ${length}${who}`;
+}
+
+function step(direction) {
+  chosen = chosen < 0 ? troubles.length - 1 : chosen + direction;
+  chosen = Math.min(troubles.length - 1, Math.max(0, chosen));
+  const { time, episode } = troubles[chosen];
+  tape.pick(time, episode?.to ?? time);
+  read(time, episode?.to ?? time);
+  describe(tape.data);
+}
+
+function pick(from, to) {
+  chosen = -1;
+  read(from, to);
+  describe(tape.data);
+}
+
+function readNow() {
+  const now = Date.now();
+  read(now - AROUND, now, "Teraz");
+}
+
+async function read(from, to, title) {
+  const single = to - from < 1000;
+  const moment = await ask("moment", single
+    ? { from: Math.round(from - AROUND), to: Math.round(to + AROUND) }
+    : { from: Math.round(from), to: Math.round(to) });
+  const picked = title ?? (single ? when(from).replace(/\d+:\d+$/, exactClock(from)) : `${when(from)}, przez ${duration(to - from)}`);
+  const front = moment.front ? `, na ekranie ${program(moment.front)[0]}` : "";
+  const heat = moment.gpuTemp ? `, GPU ${moment.gpuTemp}°C` : "";
+  element("moment").textContent = picked + front + heat;
+  renderPrograms(moment);
+  renderNearby(from, to);
+}
+
+function renderPrograms({ procs, samples }) {
+  const body = document.querySelector("#programs tbody");
+  if (!samples) {
+    const row = make("tr");
+    const cell = make("td", "Blackbox wtedy nie nagrywał.", "dim");
+    cell.colSpan = 4;
+    row.append(cell);
+    body.replaceChildren(row);
+    return;
+  }
+  const most = (key) => Math.max(1, ...procs.map((proc) => proc[key]));
+  const tops = { cpu: most("cpu"), mem: most("mem"), disk: most("disk") };
+  body.replaceChildren(...procs.slice(0, MOST_PROGRAMS).map((proc) => {
+    const row = make("tr");
+    const [name, file] = program(proc.name);
+    const label = make("td", name);
+    if (file) label.append(make("small", file));
+    const value = (key, text) => make("td", proc[key] ? text(proc[key]) : "", proc[key] === tops[key] ? "most" : "");
+    row.append(label, value("cpu", share), value("mem", memory), value("disk", speed));
+    return row;
+  }));
+}
+
+function renderNearby(from, to) {
+  const near = tape.data.marks
+    .filter(({ time }) => time >= from - NEARBY_BEFORE && time <= to + NEARBY_AFTER)
+    .slice(-MOST_NEARBY)
+    .reverse();
+  element("nearby").replaceChildren(
+    ...(near.length ? near.map((mark) => logEntry(mark)) : [make("li", "Nic w ciągu trzech godzin przed tą chwilą.", "dim")]),
+  );
+}
+
+element("older").addEventListener("click", () => step(-1));
+element("newer").addEventListener("click", () => step(1));
+element("range").addEventListener("change", ({ target }) => {
+  hours = Number(target.value);
+  span = null;
+  chosen = -1;
+  tape.clear();
+  showTimeline();
+});

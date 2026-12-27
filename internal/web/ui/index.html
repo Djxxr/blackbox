@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta name="theme-color" content="#000000">
+  <title>Blackbox</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <button type="button" id="back" aria-label="Wstecz" title="Wstecz (Alt+←)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+    <nav aria-label="Główna">
+      <a href="#overview" data-tab="overview">Overview</a>
+      <a href="#issues" data-tab="issues">History <span id="open-issues"></span></a>
+      <a href="#hardware" data-tab="hardware">Hardware</a>
+      <a href="#system" data-tab="system">System</a>
+      <a href="#apps" data-tab="apps">Apps</a>
+      <a href="#optimize" data-tab="optimize">Optimize</a>
+      <span id="tab"></span>
+    </nav>
+    <button type="button" id="news" hidden></button>
+    <p id="recorder"><i></i><span>Łączę</span></p>
+    <button type="button" id="search">Szukaj <kbd>Ctrl K</kbd></button>
+    <a href="#settings" id="gear" data-tab="settings">Settings</a>
+  </header>
+
+  <main>
+    <section id="overview">
+      <div class="scene">
+        <div class="top">
+          <h1 id="health">Przeglądam ostatni miesiąc</h1>
+          <a class="button" id="why" href="#optimize/slowdown">Czemu muli?</a>
+          <button type="button" id="present" hidden>Wróć do teraz</button>
+        </div>
+        <div id="stage"><div id="machine">
+          <svg id="wires" viewBox="0 0 760 556" aria-hidden="true">
+            <rect class="case" x="1" y="1" width="758" height="554" rx="14"/>
+            <g class="screws"><circle cx="20" cy="20" r="5"/><circle cx="740" cy="20" r="5"/><circle cx="20" cy="536" r="5"/><circle cx="740" cy="536" r="5"/></g>
+            <g class="track"><path d="M184 109H270M184 121H270"/><path d="M450 76H500M450 98H500M450 120H500M450 142H500"/><path d="M328 204V262M350 204V262M372 204V262"/><path d="M430 204V222H652V262M414 204V238H636V262"/></g>
+            <path class="flow" data-by="cpu" d="M184 115H270"/>
+            <path class="flow" data-by="mem" d="M450 87H500"/>
+            <path class="flow" data-by="mem" d="M500 131H450"/>
+            <path class="flow" data-by="gpu" d="M339 204V262"/>
+            <path class="flow" data-by="gpu" d="M361 262V204"/>
+            <path class="flow" data-by="disk" d="M422 204V230H644V262"/>
+          </svg>
+          <a class="part" data-part="power"><span>Zasilanie</span><em></em></a>
+          <a class="part" data-part="cpu"><span>CPU</span><b></b><em></em></a>
+          <a class="part" data-part="ram"><span>RAM</span><b></b><em></em><i class="fill"><i></i></i></a>
+          <a class="part" data-part="gpu"><span>GPU</span><b></b><em></em>
+            <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="50"/><circle cx="52" cy="52" r="10"/><g class="fan"><path d="M52 42C46 28 54 12 68 8"/><path d="M62 52C76 46 92 54 96 68"/><path d="M52 62C58 76 50 92 36 96"/><path d="M42 52C28 58 12 50 8 36"/></g></svg></a>
+          <a class="part" data-part="disk"><span>Dysk</span><b></b><em></em></a>
+          <a class="part" data-part="board"><span>Płyta główna</span><em></em></a>
+          <a class="part" data-part="system"><span>System i programy</span><em></em></a>
+        </div></div>
+      </div>
+      <aside class="scroll" id="panel"></aside>
+      <footer>
+        <div id="days"></div>
+        <div class="under"><p id="that-day"></p><a href="#settings/general" id="nudge" hidden>Autostart jest wyłączony</a></div>
+      </footer>
+    </section>
+
+    <section id="issues" hidden>
+      <div class="bar">
+        <nav class="twins" aria-label="History"><a href="#issues" aria-current="page">Issues</a><a href="#timeline">Timeline</a></nav>
+        <div class="choices" role="radiogroup" aria-label="Rodzaj" id="areas"></div>
+        <div class="choices" role="radiogroup" aria-label="Okres" id="reachback">
+          <label><input type="radio" name="reachback" value="7"><span>7 dni</span></label>
+          <label><input type="radio" name="reachback" value="30" checked><span>30 dni</span></label>
+        </div>
+      </div>
+      <div class="desk">
+        <div class="scroll" id="list"></div>
+        <article class="scroll" id="issue"></article>
+      </div>
+    </section>
+
+    <section id="timeline" hidden>
+      <div class="top">
+        <h1 id="finding">&nbsp;</h1>
+        <div class="steps" id="steps" hidden>
+          <button type="button" id="older">Poprzedni issue</button>
+          <button type="button" id="newer">Następny</button>
+          <span id="position"></span>
+        </div>
+      </div>
+      <div class="bar">
+        <nav class="twins" aria-label="History"><a href="#issues">Issues</a><a href="#timeline" aria-current="page">Timeline</a></nav>
+        <div class="choices" id="range" role="radiogroup" aria-label="Zakres">
+          <label><input type="radio" name="range" value="1"><span>Godzina</span></label>
+          <label><input type="radio" name="range" value="24" checked><span>Doba</span></label>
+          <label><input type="radio" name="range" value="168"><span>Tydzień</span></label>
+          <label><input type="radio" name="range" value="720"><span>Miesiąc</span></label>
+        </div>
+        <p class="dim">Kliknij chwilę albo przeciągnij odcinek. Kółko myszy to zoom.</p>
+      </div>
+      <div id="tape"><canvas tabindex="0" role="application" aria-label="Timeline: strzałki w lewo i w prawo przesuwają wskaźnik"></canvas></div>
+      <div class="reading">
+        <div class="scroll">
+          <h2 id="moment">&nbsp;</h2>
+          <table id="programs">
+            <thead><tr><th>Program</th><th>CPU</th><th>RAM</th><th>Dysk</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="scroll">
+          <h2>Co się wtedy działo</h2>
+          <ol class="log" id="nearby"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="system" hidden>
+      <div class="top"><h1 id="difference">&nbsp;</h1></div>
+      <div class="shelf">
+        <nav class="side" id="categories" aria-label="System"></nav>
+        <div class="stack">
+          <div class="bar" id="when">
+            <div class="choices" role="radiogroup" aria-label="Okres" id="period">
+              <label><input type="radio" name="period" value="1" checked><span>Od wczoraj</span></label>
+              <label><input type="radio" name="period" value="7"><span>Od tygodnia</span></label>
+              <label><input type="radio" name="period" value="30"><span>Od miesiąca</span></label>
+            </div>
+            <div class="dates"><label>od <input type="date" id="from"></label><label>do <input type="date" id="to"></label></div>
+          </div>
+          <div class="bar" id="tools"></div>
+          <input type="search" id="filter" placeholder="Filtruj" aria-label="Filtruj" autocomplete="off" spellcheck="false">
+          <div class="scroll" id="rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="optimize" hidden>
+      <div class="top"><h1 id="advice">&nbsp;</h1></div>
+      <div class="shelf">
+        <nav class="side" id="places"></nav>
+        <div class="scroll" id="bench"></div>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <div class="top"><h1>Settings</h1></div>
+      <div class="shelf">
+        <nav class="side" aria-label="Settings">
+          <a href="#settings/general">General</a>
+          <a href="#settings/recording">Recording</a>
+          <a href="#settings/sensors">Sensors<small>Sterownik i źródła</small></a>
+          <a href="#settings/access">Access<small>Co wolno czytać</small></a>
+          <a href="#settings/about">About</a>
+        </nav>
+        <div class="scroll" id="form"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="setup" aria-label="Konfigurator">
+    <div class="track"><i id="setup-line"></i></div>
+    <div class="scroll" id="setup-page"></div>
+    <footer>
+      <button type="button" id="setup-back">Wstecz</button>
+      <button type="button" id="setup-skip">Pomiń</button>
+      <span id="setup-problem" class="alarm" role="alert"></span>
+      <span id="setup-count" class="dim"></span>
+      <button type="button" class="main" id="setup-next">Dalej</button>
+    </footer>
+  </dialog>
+
+  <dialog id="palette" aria-label="Szukaj">
+    <input type="text" id="query" placeholder="Issue, program, ustawienie" aria-label="Szukaj" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="hits">
+    <div id="hits" role="listbox"></div>
+    <p class="dim">Enter otwiera, Backspace wraca, Alt i cyfra przełącza zakładki.</p>
+  </dialog>
+
+  <dialog id="report" aria-labelledby="report-title">
+    <h2 id="report-title">Raport</h2>
+    <p>Nic jeszcze nie zostało wysłane. Blackbox zasłonił nazwę użytkownika i komputera, ale przeczytaj tekst i usuń z niego wszystko, czego nie chcesz pokazywać.</p>
+    <textarea id="report-text" spellcheck="false" aria-label="Treść raportu"></textarea>
+    <form method="dialog"><button type="button" class="main" id="copy">Kopiuj</button><button>Zamknij</button></form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <form method="dialog"><button class="main" value="yes" id="confirm-yes"></button><button value="no" autofocus>Anuluj</button></form>
+  </dialog>
+</body>
+</html>
