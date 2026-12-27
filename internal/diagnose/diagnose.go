@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"blackbox/internal/boots"
 	"blackbox/internal/deep"
 	"blackbox/internal/events"
 	"blackbox/internal/sensors"
@@ -136,6 +137,7 @@ type Evidence struct {
 	Deep     *deep.Report // nil when nobody ran a Deep scan
 	Tests    []Test
 	Caught   []trace.Caught // freezes noticed by the watcher
+	Starts   *boots.Trend   // nil when the computer doesn't start slower than it used to
 	// Known is the start of the log, and Recorded the start of recordings. Before them, no issue proves nothing.
 	Known, Recorded time.Time
 	Now             time.Time
@@ -199,6 +201,7 @@ func Issues(evidence Evidence) []Issue {
 	}
 	issues = append(issues, frozen(evidence.Caught, evidence)...)
 	issues = append(issues, heat(evidence.Heat)...)
+	issues = append(issues, slowerStart(evidence)...)
 	issues = append(issues, diskHealth(evidence.Deep)...)
 	order := map[Weight]int{Serious: 0, Notable: 1, Minor: 2}
 	slices.SortFunc(issues, func(a, b Issue) int {

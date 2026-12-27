@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"blackbox/internal/boost"
+	"blackbox/internal/boots"
 	"blackbox/internal/cooling"
 	"blackbox/internal/deep"
 	"blackbox/internal/diagnose"
@@ -93,6 +94,9 @@ type Box struct {
 	Watch       *watch.Manager // catches freezes, may be empty
 	caughtMutex sync.Mutex
 	caught      *kept
+	bootMutex   sync.Mutex
+	boots       []boots.Boot
+	bootsNext   time.Time
 	backMutex   sync.Mutex
 	backChecked time.Time
 
@@ -164,6 +168,7 @@ func (b *Box) KeepDeep(report deep.Report) error {
 	b.deep = &report
 	b.mutex.Unlock()
 	b.noteDisks(deepHealth(report))
+	b.addBoots(boots.From(report.Boots)...)
 	return err
 }
 
@@ -173,7 +178,7 @@ func (b *Box) Record(stop <-chan struct{}) {
 	workers.Add(7)
 	go func() {
 		defer workers.Done()
-		repeat(stop, caughtEvery, func() { b.followCaught(); b.followRollbacks() })
+		repeat(stop, caughtEvery, func() { b.followCaught(); b.followRollbacks(); b.followBoots() })
 	}()
 	go func() { defer workers.Done(); repeat(stop, disksEvery, b.watchDisks) }()
 	go func() { defer workers.Done(); b.connect(stop) }()
@@ -374,12 +379,13 @@ func (b *Box) Erase() error {
 	for _, at := range b.times {
 		err = errors.Join(err, os.Remove(b.path(at)))
 	}
-	for _, name := range []string{eventsFile, deepFile, maintenanceFile, traceFile, gamesFile, rollbackFile, "scans.json"} {
+	for _, name := range []string{eventsFile, deepFile, maintenanceFile, traceFile, gamesFile, rollbackFile, bootsFile, "scans.json"} {
 		if failure := os.Remove(filepath.Join(b.directory, name)); !errors.Is(failure, fs.ErrNotExist) {
 			err = errors.Join(err, failure)
 		}
 	}
 	b.times, b.events, b.latest, b.deep, b.readOnce = nil, nil, inventory.Snapshot{}, nil, false
+	b.eraseBoots()
 	b.compared.Clear()
 	b.slowDays.Clear()
 	b.usualMutex.Lock()

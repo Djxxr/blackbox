@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"blackbox/internal/deep"
 	"blackbox/internal/trace"
 )
 
@@ -48,6 +49,7 @@ type Record struct {
 	Version string         `json:"version"`
 	Problem string         `json:"problem"`
 	Caught  []trace.Caught `json:"caught"` // from the oldest
+	Boots   []deep.BootRun `json:"boots"`  // what Windows wrote about its starts, from the newest
 }
 
 // add keeps the list short: two months and at most a couple of hundred.
@@ -95,6 +97,14 @@ func follow(version, path string, stop <-chan struct{}, now func(running bool)) 
 	if err := record.save(path); err != nil {
 		return err
 	}
+	ended := make(chan struct{})
+	defer close(ended)
+	go followBoots(ended, func(boots []deep.BootRun) {
+		mutex.Lock()
+		defer mutex.Unlock()
+		record.Boots = boots
+		record.save(path)
+	})
 	now(true)
 	err := trace.Watch(stop, func(one trace.Caught) {
 		mutex.Lock()
@@ -140,6 +150,15 @@ func (m *Manager) Caught(since time.Time) []trace.Caught {
 		return nil
 	}
 	return slices.DeleteFunc(record.Caught, func(one trace.Caught) bool { return !one.At.After(since) })
+}
+
+// Boots returns what the service read from the boot log of Windows.
+func (m *Manager) Boots() []deep.BootRun {
+	record, err := load(m.path())
+	if err != nil {
+		return nil
+	}
+	return record.Boots
 }
 
 func (m *Manager) work(step string, do func() error, done func(State) bool) error {

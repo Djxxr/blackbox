@@ -66,6 +66,11 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 	if start < 0 {
 		return nil
 	}
+	return since(times, start, quiet, changes, part, program, now)
+}
+
+// since describes a known beginning: the occurrence number `start` came after a quiet time of this length.
+func since(times []time.Time, start int, quiet time.Duration, changes []Change, part Part, program string, now time.Time) *Onset {
 	first := times[start]
 	result := &Onset{At: first.UnixMilli(), Quiet: int(quiet / oneDay), After: len(times) - start, Days: max(1, int(now.Sub(first)/oneDay)), Suspects: []Suspect{}}
 	var window []Change

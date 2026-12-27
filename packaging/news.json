@@ -1,23 +1,17 @@
 {
-  "version": "1.5.1",
+  "version": "1.6.0",
   "news": {
     "en": [
-      "On Windows, versions up to 1.5.0 can't install this by themselves. Download blackbox.exe from GitHub once, and from then on updates work from the window.",
-      "When you open Blackbox and there is a new version, it asks what to do: update, not now or skip it. You can read what changed in the code first.",
-      "An update shows its progress, and the same window continues in the new version.",
-      "New in 1.5: Blackbox catches the next freeze by itself, goes back to a previous driver and reads Android phones over a cable."
+      "Apps, Startup shows how long each start of the computer took and what took the most.",
+      "When starts get longer, Issues says since when, which program, service or driver takes more time now and what changed just before."
     ],
     "pl": [
-      "Na Windowsie wersje do 1.5.0 nie potrafią zainstalować jej same. Pobierz raz blackbox.exe z GitHuba, a potem aktualizacje działają już z okna.",
-      "Gdy otwierasz Blackboxa i jest nowa wersja, pyta, co zrobić: zaktualizować, nie teraz albo pominąć. Najpierw możesz przeczytać, co zmieniło się w kodzie.",
-      "Aktualizacja pokazuje postęp, a to samo okno działa dalej już w nowej wersji.",
-      "Nowe w 1.5: Blackbox sam łapie następnego freeze'a, cofa sterownik do poprzedniego i czyta telefony z Androidem po kablu."
+      "Apps, Startup pokazuje, ile trwał każdy start komputera i co zajęło najwięcej.",
+      "Gdy start zaczyna się wydłużać, Issues mówi, od kiedy, który program, usługa albo sterownik zajmuje teraz więcej czasu i co się zmieniło tuż przedtem."
     ],
     "de": [
-      "Unter Windows können Versionen bis 1.5.0 dieses Update nicht selbst installieren. Lade blackbox.exe einmal von GitHub, danach funktionieren Updates im Fenster.",
-      "Wenn du Blackbox öffnest und es eine neue Version gibt, fragt es, was es tun soll: aktualisieren, nicht jetzt oder überspringen. Vorher kannst du lesen, was sich im Code geändert hat.",
-      "Ein Update zeigt seinen Fortschritt, und dasselbe Fenster läuft in der neuen Version weiter.",
-      "Neu in 1.5: Blackbox erfasst den nächsten Hänger selbst, kehrt zu einem vorherigen Treiber zurück und liest Android-Handys über Kabel."
+      "Apps, Startup zeigt, wie lange jeder Start des Computers dauerte und was am meisten gebraucht hat.",
+      "Wenn Starts länger werden, sagt Issues, seit wann, welches Programm, welcher Dienst oder Treiber jetzt mehr Zeit braucht und was sich kurz davor geändert hat."
     ]
   }
 }

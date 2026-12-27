@@ -66,6 +66,9 @@ func (b *Box) Diagnose(from, to time.Time) (Diagnosis, error) {
 			evidence.Caught = append(evidence.Caught, one)
 		}
 	}
+	if trend := b.SlowerStart(); trend != nil && trend.Times[len(trend.Times)-1] >= from.UnixMilli() {
+		evidence.Starts = trend
+	}
 	busy, err := b.slowTime(from, to)
 	evidence.Episodes, evidence.Heat, result.Recorded = busy.episodes, busy.heat, busy.recorded
 	result.Issues = diagnose.Issues(evidence)

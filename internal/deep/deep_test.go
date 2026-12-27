@@ -85,7 +85,7 @@ func TestBootsAreJoinedWithWhatSlowedThem(t *testing.T) {
 
 func TestSystemdTimesAreRead(t *testing.T) {
 	boot, ok := parseSystemd("Startup finished in 8.1s (firmware) + 2.0s (loader) + 1min 2.500s (userspace) = 1min 12.600s \ngraphical.target reached", " 1min 1.050s docker.service\n       812ms NetworkManager.service\n        20ms tmp.mount\n", time.Now())
-	if !ok || boot.Total != 72600 || len(boot.Slow) != 2 || boot.Slow[0].Took != 61050 {
+	if !ok || boot.Total != 62500 || len(boot.Slow) != 2 || boot.Slow[0].Took != 61050 {
 		t.Fatalf("%+v", boot)
 	}
 }

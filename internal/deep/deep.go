@@ -51,9 +51,11 @@ func (d Disk) Worrying() bool {
 
 // BootRun is one start of the system.
 type BootRun struct {
-	Time  time.Time `json:"time"`
-	Total int64     `json:"total"` // milliseconds to a ready desktop
-	Slow  []Slow    `json:"slow"`  // what made this start longer
+	Time    time.Time `json:"time"`
+	Total   int64     `json:"total"`   // milliseconds until the computer had nothing more to do
+	Desktop int64     `json:"desktop"` // of them until the desktop appeared, 0 when unknown
+	Update  bool      `json:"update"`  // the start after installing an update
+	Slow    []Slow    `json:"slow"`    // what made this start longer
 }
 
 type Slow struct {

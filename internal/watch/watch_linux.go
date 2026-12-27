@@ -3,6 +3,8 @@ package watch
 import (
 	"errors"
 	"sync"
+
+	"blackbox/internal/deep"
 )
 
 // inside is watching in the program itself.
@@ -58,3 +60,6 @@ var errLinux = errors.New("on Linux Blackbox watches without a service")
 func Known(string) bool    { return false }
 func Command(string) error { return errLinux }
 func Serve(string) error   { return errLinux }
+
+// followBoots has nothing to do here, because systemd tells every account.
+func followBoots(<-chan struct{}, func([]deep.BootRun)) {}

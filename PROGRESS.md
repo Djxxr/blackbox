@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.6.0.** Apps, Startup shows how long each start took. When starts get longer, Issues says since when and what may be behind it.
 - **1.5.1.** When the window opens, Blackbox asks about a new version: update, not now, skip, or see the code. The update shows its progress and the same window continues in the new version.
   Fixed: on Windows, versions 1.3.0 to 1.5.0 can't install an update from the window, because they didn't wait for the approval. They need the new file once.
 - **1.5.0.** Freezes get caught by themselves, going back to the previous driver and checking whether it helped, Android phones over a cable, a tray icon and sudden power-offs on Linux, fan control on Nuvoton chips after a separate approval. Fixed English texts: the decimal point in “0.1% low” and “once an hour” in Cooling. Large disks are shown in TB.
@@ -29,6 +30,7 @@
 - Cooling is a separate service, because Sensors must not take any commands.
 - Nuvoton on Windows can write only after a separate approval that says nobody has confirmed it yet. The registers agree with the Linux kernel and LibreHardwareMonitor. When someone confirms a board, the approval can go away for it.
 - Going back to a driver is limited to graphics, network, sound and Bluetooth. A bad disk or chipset driver could leave a system that doesn't start.
+- A slower start needs four starts on each side and a difference larger than the usual spread. Late is better than a false alarm.
 - A freeze is written down only after it happens. Blackbox doesn't keep a constant recording of the kernel.
 - The main graphics card is always the dedicated one, and memory decides only after that, because an integrated card can reserve more than a dedicated one has. If the main card can't be read, the window says “no reading”
   instead of showing the other one.
@@ -41,6 +43,7 @@
 - choosing the main card on a computer with a dedicated and an integrated one, and reading through a real nvidia-smi on Linux,
 - **fan control on every Nuvoton board**,
 - going back to a previous driver, because the test machines have none to go back to,
+- the log of Windows starts on a real desktop computer; the test machine is a server and may have none,
 - a real Android phone; the answers are parsed according to the source code of Android,
 - the tray icon on a real KDE or GNOME desktop,
 - counting frames in a real game, adding an account to the group,

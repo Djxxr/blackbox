@@ -113,6 +113,9 @@ If the whole computer hangs, the fans stay at their last speed until a restart, 
 - **Catch freezes by itself** (the same place, off by default) listens all the time and writes something down only when the computer stands still for a quarter of a second or a disk doesn't
   answer for one and a half. The last seconds stay in memory and disappear when nothing happens. On Windows a small service, Blackbox Watch, does it, and Windows asks for approval once. It takes no
   commands and turns itself off if it uses more than 2% of one core. On Linux Blackbox does it itself. The result shows up in Issues.
+- **Slower starts.** Apps, Startup shows how long each start took. When they get clearly longer, an issue says since when, what takes more time now and what changed just before. Blackbox itself measures from signing
+  in until the processor and disks rest for 10 seconds, so it has to start with the system. The whole start is measured by the system: systemd shows it to everyone, Windows only to an administrator, so there it needs a
+  Deep scan with “Boot log” or “Catch freezes by itself”. It takes at least four starts on each side, one bad day never counts, and Fast Startup is compared only with itself.
 - **Previous driver.** When an issue started after a driver of the graphics card, network, sound or Bluetooth changed, its page has a button that goes back to the version Windows keeps. It is the same
   thing as “Roll Back Driver” in Device Manager. For the next days Blackbox checks whether the issue comes back and says so. Windows only.
 - **Since when** shows, for each issue, the first time after a quiet period and what changed in the week before, with arguments for and against. It stays silent when the trouble has

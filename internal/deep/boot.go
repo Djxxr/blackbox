@@ -12,11 +12,11 @@ import (
 )
 
 const (
-	mostBoots  = 10
+	mostBoots  = 100
 	sameBoot   = 3 * time.Minute // entries about one boot are made together
 	bootEvent  = 100
 	mostSlow   = 12
-	worthNoted = 500 // milisekundy
+	worthNoted = 500 // milliseconds
 )
 
 var slowKinds = map[int]string{101: "program", 102: "driver", 103: "service", 109: "device"}
@@ -29,6 +29,7 @@ func parseBoots(output []byte) []BootRun {
 		slow Slow
 	}
 	var parts []part
+	started := map[time.Time]time.Time{} // the entry is written only a few minutes after the start
 	decoder := xml.NewDecoder(bytes.NewReader(output))
 	decoder.Strict = false
 	for {
@@ -58,8 +59,12 @@ func parseBoots(output []byte) []BootRun {
 		}
 		if item.ID == bootEvent {
 			total, _ := strconv.ParseInt(fields["BootTime"], 10, 64)
+			desktop, _ := strconv.ParseInt(fields["MainPathBootTime"], 10, 64)
 			if total > 0 {
-				boots = append(boots, BootRun{Time: at, Total: total, Slow: []Slow{}})
+				boots = append(boots, BootRun{Time: at, Total: total, Desktop: desktop, Update: fields["BootIsRebootAfterInstall"] == "true", Slow: []Slow{}})
+				if start, err := time.Parse(time.RFC3339Nano, fields["BootStartTime"]); err == nil {
+					started[at] = start
+				}
 			}
 			continue
 		}
@@ -82,6 +87,9 @@ func parseBoots(output []byte) []BootRun {
 			}
 		}
 		sortSlow(&boots[i])
+		if start, known := started[boots[i].Time]; known {
+			boots[i].Time = start
+		}
 	}
 	return boots
 }
@@ -94,9 +102,10 @@ func sortSlow(boot *BootRun) {
 var (
 	durationPart = regexp.MustCompile(`([\d.]+)(min|ms|s|h)\b`)
 	startupTotal = regexp.MustCompile(`= (.+)`)
+	beforeSystem = regexp.MustCompile(`((?:[\d.]+(?:min|ms|s|h) ?)+) ?\((?:firmware|loader)\)`)
 )
 
-// parseSystemd czyta wyniki systemd-analyze i systemd-analyze blame.
+// parseSystemd reads the results of systemd-analyze and systemd-analyze blame.
 func parseSystemd(summary, blame string, at time.Time) (BootRun, bool) {
 	boot := BootRun{Time: at, Slow: []Slow{}}
 	match := startupTotal.FindStringSubmatch(summary)
@@ -104,6 +113,9 @@ func parseSystemd(summary, blame string, at time.Time) (BootRun, bool) {
 		return boot, false
 	}
 	boot.Total = milliseconds(match[1])
+	for _, part := range beforeSystem.FindAllStringSubmatch(summary, -1) { // the BIOS and the boot menu, where someone may just be choosing
+		boot.Total -= milliseconds(part[1])
+	}
 	for line := range strings.Lines(blame) {
 		line = strings.TrimSpace(line)
 		cut := strings.LastIndexByte(line, ' ')

@@ -120,11 +120,17 @@ func readDumps(report *Report) error {
 }
 
 func readBoots(report *Report) error {
+	boots, err := BootLog()
+	report.Boots = append(report.Boots, boots...)
+	return err
+}
+
+// BootLog reads what Windows wrote about its starts. Only the administrator and system services can see it.
+func BootLog() ([]BootRun, error) {
 	output, err := run.Output(windowsPath("System32", "wevtutil.exe"), "qe", "Microsoft-Windows-Diagnostics-Performance/Operational",
-		"/q:*[System[(EventID >= 100 and EventID <= 110)]]", "/f:xml", "/rd:true", "/c:300", "/uni:true")
+		"/q:*[System[(EventID >= 100 and EventID <= 110)]]", "/f:xml", "/rd:true", "/c:1500", "/uni:true")
 	if err != nil && len(output) == 0 {
-		return fmt.Errorf("Windows didn't return the boot log: %w", err)
+		return nil, fmt.Errorf("Windows didn't return the boot log: %w", err)
 	}
-	report.Boots = append(report.Boots, parseBoots(output)...)
-	return nil
+	return parseBoots(output), nil
 }

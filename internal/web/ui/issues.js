@@ -133,7 +133,7 @@ function renderIssue(issue) {
     ...(answer.diagnosis.rollbacks?.[issue.id] ? [goBack(issue, answer.diagnosis.rollbacks[issue.id])] : []),
     ...(issue.id.startsWith("blue-screen") && answer.diagnosis.crashes ? [dumps(answer.diagnosis.crashes)] : []),
     block("What you can do", list("ol", steps)),
-    ...(raw() ? [] : [details]),
+    ...(raw() || !issue.records.length ? [] : [details]),
   );
   if (issue.id.startsWith("blue-screen") && !facts.some((fact) => /^(According|Deep scan)/.test(fact))) pane.querySelector(".actions").append(deepLink());
   if (issue.id === opened) return;

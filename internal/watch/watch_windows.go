@@ -2,7 +2,9 @@ package watch
 
 import (
 	"os"
+	"time"
 
+	"blackbox/internal/deep"
 	"blackbox/internal/service"
 )
 
@@ -14,7 +16,7 @@ var definition = service.Definition{
 	Name: "BlackboxWatch", Title: "Blackbox Watch", Program: "blackbox-watch.exe", Command: CommandService, Key: `SOFTWARE\Blackbox Watch`, Delayed: true,
 	// The first one lets the service hear the kernel, the second one shows where each driver lies in memory.
 	Privileges: []string{"SeSystemProfilePrivilege", "SeDebugPrivilege"},
-	Note:       "Listens for freezes and notes which driver or disk was working then. It changes nothing.",
+	Note:       "Listens for freezes and notes which driver or disk was working then. Also reads how long Windows takes to start. It changes nothing.",
 }
 
 func path() string {
@@ -80,4 +82,23 @@ func Command(name string) error {
 func Serve(version string) error {
 	return service.Serve(definition, service.Events{}, func(stop <-chan struct{}) error { return follow(version, path(), stop, func(bool) {}) },
 		func(err error) { definition.Remember(failureValue, err.Error()) })
+}
+
+const (
+	bootsFirst = 5 * time.Minute // Windows writes about a start only when it is over
+	bootsAgain = 2 * time.Hour   // after Fast Startup the service goes on as if nothing had happened
+)
+
+// followBoots reads the boot log from time to time, because a standard account can't see it.
+func followBoots(stop <-chan struct{}, keep func([]deep.BootRun)) {
+	for wait := bootsFirst; ; wait = bootsAgain {
+		select {
+		case <-stop:
+			return
+		case <-time.After(wait):
+		}
+		if boots, err := deep.BootLog(); err == nil {
+			keep(boots)
+		}
+	}
 }

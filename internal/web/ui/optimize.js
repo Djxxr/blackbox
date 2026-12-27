@@ -10,12 +10,13 @@ import { fresh, hideFresh } from "./fresh.js";
 import { hideMaintenance, maintenance } from "./maintenance.js";
 import { enter } from "./motion.js";
 import { sideMenu, tabOf } from "./places.js";
+import { starting } from "./starts.js";
 import { hidePhone, phone } from "./phone.js";
 import { hidePrograms, programs } from "./programs.js";
 import { hideSlowdown, showSlowdown } from "./slowdown.js";
 import { hideStorage, storage } from "./storage.js";
 import { tuning } from "./tuning.js";
-import { asIs, ask, duration, element, group, make, memory, plural, send, share, toggle } from "./words.js";
+import { asIs, ask, element, group, make, memory, plural, send, share, toggle } from "./words.js";
 
 const PAGES = {
   installed: () => installed(show, alive("installed")), updates: () => updates(show, alive("updates")), install: () => install(show, alive("install")),
@@ -68,7 +69,7 @@ function show(advice, ...parts) {
 /* Startup */
 
 async function startup() {
-  const [{ items, usage }, { report }] = await Promise.all([ask("startup"), ask("deep")]);
+  const { items, usage, ...starts } = await ask("startup");
   if (tab !== "startup") return;
   const used = Object.fromEntries(usage.map((row) => [row.name.toLowerCase(), row]));
   const own = items.filter(({ locked }) => !locked);
@@ -81,17 +82,7 @@ async function startup() {
     const cost = `This week ${memory(row.mem)} of RAM and ${share(row.cpu)} CPU on average.`;
     return row.used ? cost : `${cost} Never in the foreground.`;
   };
-  const parts = [];
-  const boot = report?.boots?.[0];
-  if (boot) {
-    const list = make("ul", "", "facts");
-    list.append(...boot.slow.slice(0, 5).map(({ kind, name, took }) => {
-      const row = make("li");
-      row.append(make("span", `${name}, ${kind}`), make("b", duration(took)));
-      return row;
-    }));
-    parts.push(group(`The last boot took ${duration(boot.total)}`, boot.slow.length ? "What took the most time:" : "The system didn't name anything that slowed it down.", list));
-  }
+  const parts = [starting(starts)];
   parts.push(group("Your account", "Turning an item off uninstalls nothing and can be undone at any time. It takes effect at the next start.",
     ...(own.length ? own.map((item) => toggle(item.name, describe(item), item.enabled, (enabled) => send("startup", { id: item.id, on: enabled }))) : [make("p", "Nothing starts by itself here.")])));
   if (shared.length) {

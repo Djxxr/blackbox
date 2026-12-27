@@ -60,6 +60,7 @@ One file. No account, no ads, and it goes online only for things you turn on or 
 Also inside:
 
 - **Sensors:** temperatures, voltages, power draw and battery, live and from past days
+- **Slow starts:** how long each start took, since when they got longer and what may be behind it
 - **Apps:** install, update and remove programs, and find what they left behind
 - **Fresh install:** save your programs and settings to one file before a format and put them back afterwards
 - **Why is it slow:** what keeps the computer busy right now, and which driver or disk stands behind a freeze. It can also listen in the background and catch the next freeze by itself

@@ -20,7 +20,7 @@ This is not an antivirus. It doesn't look for malware and doesn't replace the pr
 | Blackbox Cooling | service | reads sensors, changes fan speed on known boards | if you install it |
 | `cooling-guard` | like the service | restores BIOS settings and ends the Cooling service if it goes silent | together with fan control |
 | Blackbox Sensors | service | reads CPU and sensor chip registers | if you install it |
-| Blackbox Watch | service, Windows | listens to kernel events about drivers and disks, writes one file next to itself | if you turn on “Catch freezes by itself” |
+| Blackbox Watch | service, Windows | listens to kernel events about drivers and disks, reads the log of Windows starts, writes one file next to itself | if you turn on “Catch freezes by itself” |
 | `adb` | standard account | reads an Android phone with questions from a closed list | while the Phone page is in use |
 
 ## Who could try what

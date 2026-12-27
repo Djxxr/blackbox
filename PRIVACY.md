@@ -15,6 +15,7 @@ Everything is in one folder on your computer: `%LOCALAPPDATA%\Blackbox` on Windo
 | `games.json` | game file name, hours played, FPS and moments of stutters | 60 days |
 | `freeze.json` | names of drivers, disks and programs that waited for them, and times. No file names | until the next recording |
 | `caught.json` | freezes caught by themselves: the time, how long, and the names of drivers, disks or programs working then | 90 days |
+| `boots.json` | starts of the computer: when, how long they took and the names of the programs, services and drivers that took the most | 400 days |
 | `rollback.json` | drivers taken back to the previous version and when, needed to say whether it helped | until you clear the note or the history |
 | `scans.json` | paths and sizes of folders of 100 MB or more, to show what has grown | until later scans |
 | `disks.json` | disk model, size and SMART numbers, without the serial number | history |
@@ -45,7 +46,7 @@ the identifier of the account that turned it on. Removing the service removes th
 If you install it, the Blackbox Sensors service runs as administrator and reads only processor and sensor chip registers and disk SMART. Apart from its own file in Program Files and the key
 `HKLM\SOFTWARE\Blackbox` it writes nothing. Remove it in Settings, Sensors.
 
-If you turn on “Catch freezes by itself” on Windows, the Blackbox Watch service keeps the last freezes, up to 200 from 60 days, in `Program Files\Blackbox\freezes.json`. Turning it off removes the file.
+If you turn on “Catch freezes by itself” on Windows, the Blackbox Watch service keeps the last freezes, up to 200 from 60 days, in `Program Files\Blackbox\freezes.json`, together with how long the last 100 starts of Windows took and what slowed them down. Turning it off removes the file.
 
 What Blackbox reads from an Android phone is never saved. It stays in memory until you close Blackbox or click “Forget it now”.
 

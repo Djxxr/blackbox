@@ -3,8 +3,10 @@ package web
 import (
 	"net/http"
 	"path/filepath"
+	"runtime"
 	"time"
 
+	"blackbox/internal/boots"
 	"blackbox/internal/box"
 	"blackbox/internal/graphics"
 	"blackbox/internal/optimize"
@@ -13,7 +15,10 @@ import (
 
 // Actions that change something. Each one corresponds to a single click in the window.
 
-const usageBack = 7 * 24 * time.Hour
+const (
+	usageBack  = 7 * 24 * time.Hour
+	mostStarts = 60
+)
 
 func (s *Server) readSettings(w http.ResponseWriter, _ *http.Request) {
 	reply(w, map[string]any{
@@ -75,7 +80,9 @@ func (s *Server) startup(w http.ResponseWriter, _ *http.Request) {
 	if usage == nil {
 		usage = []box.Usage{}
 	}
-	reply(w, map[string]any{"items": append([]optimize.StartupItem{}, optimize.Startup()...), "usage": usage}, err)
+	starts := s.box.Boots()
+	reply(w, map[string]any{"items": append([]optimize.StartupItem{}, optimize.Startup()...), "usage": usage,
+		"starts": append([]boots.Boot{}, starts[max(0, len(starts)-mostStarts):]...), "slower": s.box.SlowerStart(), "autostart": s.desk.Autostart(), "windows": runtime.GOOS == "windows"}, err)
 }
 
 func (s *Server) switchStartup(w http.ResponseWriter, r *http.Request) {
