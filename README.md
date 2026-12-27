@@ -49,7 +49,11 @@ One file. No account, no ads, and it goes online only for things you turn on or 
   </tr>
   <tr>
     <td><img src="docs/screenshots/storage.png" alt="What takes up the disk, with every folder marked"></td>
-    <td valign="top"><b>Frees up space.</b> Every folder says whose it is: system, program, your files or a cache. The system and installed programs can't be deleted from here, the rest goes to the bin.</td>
+    <td><img src="docs/screenshots/tuning.png" alt="System settings with descriptions"></td>
+  </tr>
+  <tr>
+    <td><b>Frees up space.</b> Every folder says whose it is: system, program, your files or a cache. The system and installed programs can't be deleted from here, the rest goes to the bin.</td>
+    <td><b>Tunes the system.</b> Each setting says what it does, how much it really gives and what you lose. Every change can be undone.</td>
   </tr>
 </table>
 
@@ -60,17 +64,14 @@ Also inside:
 - **Fresh install:** save your programs and settings to one file before a format and put them back afterwards
 - **Why is it slow:** what keeps the computer busy right now, and which driver or disk stands behind a freeze
 - **Network or computer:** which part of your connection is failing
-- **Tuning:** settings with an honest description, and each one can be undone
 - **Stability test:** CPU, RAM and GPU under load, with temperature limits
 
 <sub>The screenshots show example data, not a real computer.</sub>
 
 ## Getting started
 
-| | |
-|---|---|
-| **Windows** | Download [blackbox.exe](https://github.com/Djxxr/blackbox/raw/download/blackbox.exe) and open it. It sits next to the clock. |
-| **Linux** | Download [blackbox](https://github.com/Djxxr/blackbox/raw/download/blackbox), then `chmod +x blackbox && ./blackbox`. It needs systemd. |
+- **Windows:** Download [blackbox.exe](https://github.com/Djxxr/blackbox/raw/download/blackbox.exe) and open it. It sits next to the clock.
+- **Linux:** Download [blackbox](https://github.com/Djxxr/blackbox/raw/download/blackbox), then `chmod +x blackbox && ./blackbox`. It needs systemd.
 
 Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate. The window needs Chrome, Chromium, Edge or Brave.
 
