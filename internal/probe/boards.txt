@@ -1,6 +1,6 @@
-# Zrobione przez tools/boards.py z LibreHardwareMonitor, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
-# Licencja tego pliku: Mozilla Public License 2.0, http://mozilla.org/MPL/2.0/
-# = nazwy płyt; v numer mnożnik nazwa; t numer nazwa; f numer nazwa
+# Made by tools/boards.py from LibreHardwareMonitor, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+# License of this file: Mozilla Public License 2.0, http://mozilla.org/MPL/2.0/
+# = board names; v number multiplier name; t number name; f number name
 = PRIME X370-PRO
 v 0 1 Vcore
 v 1 1 Southbridge 2.5V

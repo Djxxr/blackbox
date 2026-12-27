@@ -1,5 +1,5 @@
 # Maintainer: djxxr
-# Sama nazwa „blackbox” należy w Archu do menedżera okien, stąd końcówka.
+# The plain name "blackbox" belongs to a window manager in Arch, hence the ending.
 pkgname=blackbox-pc
 pkgver=@VERSION@
 pkgrel=1

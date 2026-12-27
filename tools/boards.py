@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Robi internal/probe/boards.txt z opisów płyt w LibreHardwareMonitor (MPL-2.0).
+"""Makes internal/probe/boards.txt from the board descriptions in LibreHardwareMonitor (MPL-2.0).
 
-Użycie: tools/boards.py ŚCIEŻKA_DO_LibreHardwareMonitor > internal/probe/boards.txt
+Usage: tools/boards.py PATH_TO_LibreHardwareMonitor > internal/probe/boards.txt
 """
 import re
 import sys
@@ -50,13 +50,13 @@ for line in lines:
                 key, _, amount = value.rpartition(":")
                 scale[key.strip() or ("ri", "rf", "vf")[place]] = float(amount.strip().rstrip("Ff"))
             if scale["vf"]:
-                continue  # przesunięcie bywa tylko w starych płytach, a źle użyte myli
+                continue  # an offset exists only on old boards, and misleads when used wrongly
             factor = 1 + scale["ri"] / scale["rf"]
             rows.append(f"{kind} {index} {factor:.6g} {name}" if kind == "v" else f"{kind} {index} {name}")
 
-print("# Zrobione przez tools/boards.py z LibreHardwareMonitor, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor")
+print("# Made by tools/boards.py from LibreHardwareMonitor, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor")
 print("# Licencja tego pliku: Mozilla Public License 2.0, http://mozilla.org/MPL/2.0/")
-print("# = nazwy płyt; v numer mnożnik nazwa; t numer nazwa; f numer nazwa")
+print("# = board names; v number multiplier name; t number name; f number name")
 for models, rows in groups:
     boards = sorted({name for model in models for name in names.get(model, [])})
     if boards:

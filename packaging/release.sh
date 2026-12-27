@@ -1,11 +1,11 @@
 #!/bin/sh
-# Przygotowuje wydanie w dist/release. Niczego nie wysyła.
-#   packaging/release.sh WERSJA STRONA_PROJEKTU ADRES_PLIKÓW [KLUCZ_PRYWATNY ADRES_OPISU]
-# Z kluczem robi też podpisany release.json, a program dostaje adres i klucz publiczny, więc umie sprawdzać nowe wersje.
+# Prepares a release in dist/release. Sends nothing.
+#   packaging/release.sh VERSION PROJECT_PAGE FILES_ADDRESS [PRIVATE_KEY DESCRIPTION_ADDRESS]
+# With a key it also makes a signed release.json, and the program gets the address and public key, so it can check for new versions.
 set -eu
 cd "$(dirname "$0")/.."
 version=$1 home=$2 url=$3 key=${4:-} address=${5:-}
-grep -q "\"$version\"" main.go || { echo "w main.go jest inna wersja" >&2; exit 1; }
+grep -q "\"$version\"" main.go || { echo "main.go has a different version" >&2; exit 1; }
 out=dist/release
 rm -rf "$out"
 mkdir -p "$out/winget" "$out/aur"
@@ -26,4 +26,4 @@ if [ -n "$key" ]; then
 	go run ./tools/release sign "$key" "$version" "$url" "$out/blackbox.exe" "$out/blackbox" packaging/news.json >"$out/release.json"
 fi
 (cd "$out" && sha256sum blackbox blackbox.exe blackbox-*.tar.gz >SHA256SUMS)
-echo "gotowe: $out"
+echo "done: $out"

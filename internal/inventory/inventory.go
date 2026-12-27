@@ -156,6 +156,20 @@ func Diff(before, after Snapshot) []Change {
 // Form is the current way of writing snapshots.
 const Form = 1
 
+var (
+	oldKeys = strings.NewReplacer("komputer, 32 bity", "computer, 32-bit", "komputer", "computer", "użytkownika", "user's", "użytkownik", "user", "systemowa", "system",
+		"sklep", "store", "usluga", "service", "urzadzenie", "device", "tymczasowy", "temporary")
+	oldWords = strings.NewReplacer(" tymczasowy", " temporary", "Aktualizacja KB", "Update: KB", "Dysk ", "Disk ", "Serwer DNS ", "DNS server ",
+		", kompilacja ", ", build ", "PATH, komputer", "PATH, computer", "PATH, użytkownik", "PATH, user",
+		"usługa systemowa", "service system", "usługa użytkownika", "service user's")
+	oldStates = [][2]string{
+		{"wyłączony: ", "turned off: "}, {"wyłączone: ", "turned off: "}, {"turned off: wbudowana czynność Windowsa", "turned off: built-in Windows action"},
+		{"wbudowana czynność Windowsa", "built-in Windows action"}, {"treść ", "content "}, {"zainstalowana", "installed"},
+		{"przy starcie systemu", "at system start"}, {"automatycznie", "automatically"}, {"na żądanie", "on demand"},
+		{"wyłączona", "turned off"}, {"wyłączony", "off"}, {"włączony", "on"},
+	}
+)
+
 // Modern turns an old snapshot into today's form, so that a change of words in Blackbox doesn't look like a change in the system.
 func (s *Snapshot) Modern() {
 	if s.Form >= Form {
@@ -165,21 +179,28 @@ func (s *Snapshot) Modern() {
 	names := map[Category]Category{
 		"programy": Programs, "uslugi": Services, "zadania": Tasks, "sterowniki": Drivers, "porty": Ports, "ustawienia": Settings, "sprzet": Hardware,
 	}
-	keys := map[string]string{"sklep": "store", "usluga": "service", "urzadzenie": "device"}
-	states := strings.NewReplacer("wyłączony: ", "turned off: ", "wyłączone: ", "turned off: ", ", kompilacja ", ", build ", "Aktualizacja ", "Update: ", "Dysk ", "Disk ", "Serwer DNS ", "DNS server ", "wydanie ", "release ")
 	for i := range s.Items {
 		item := &s.Items[i]
 		if name, ok := names[item.Category]; ok {
 			item.Category = name
 		}
-		if first, rest, ok := strings.Cut(item.Key, ":"); ok {
-			if key, known := keys[first]; known {
-				first = key
+		parts := strings.SplitN(item.Key, ":", 3)
+		for j := range parts[:len(parts)-1] {
+			if j == 0 || parts[0] == "path" || item.Category == Ports {
+				parts[j] = oldKeys.Replace(parts[j])
 			}
-			item.Key = language.Original(first) + ":" + rest
 		}
-		for _, text := range []*string{&item.Name, &item.Value, &item.Note} {
-			*text = states.Replace(language.Original(*text))
+		item.Key = strings.Join(parts, ":")
+		item.Name = oldWords.Replace(language.Original(item.Name))
+		item.Note = oldWords.Replace(language.Original(item.Note))
+		// The value is often a command, so only the words Blackbox put in front of it change.
+		for _, word := range oldStates {
+			if rest, ok := strings.CutPrefix(item.Value, word[0]); ok {
+				item.Value = word[1] + rest
+			}
+		}
+		if item.Category == System {
+			item.Value = oldWords.Replace(item.Value)
 		}
 	}
 	for i, category := range s.Failed {

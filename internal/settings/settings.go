@@ -106,7 +106,7 @@ func Open(directory string) (*Store, error) {
 	}
 	read := Default()
 	read.Language = "auto" // versions before the choice of language followed the system
-	read.Mode = "full" // kto używał wersji bez trybów, ma dalej wszystko
+	read.Mode = "full"     // kto używał wersji bez trybów, ma dalej wszystko
 	if err == nil {
 		err = json.Unmarshal(content, &read)
 	}

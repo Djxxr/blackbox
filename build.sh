@@ -1,5 +1,5 @@
 #!/bin/sh
-# Buduje program na oba systemy, domyślnie do katalogu dist. Wystarczy Go, nic więcej nie trzeba pobierać.
+# Builds the program for both systems, by default into dist. Go is enough, nothing else has to be downloaded.
 set -eu
 cd "$(dirname "$0")"
 target=${1:-dist}

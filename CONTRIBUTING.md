@@ -1,68 +1,51 @@
-# Jak pomóc
+# Contributing
 
-## Zanim zaczniesz
-
-Potrzebne jest tylko Go w wersji z `go.mod`. Zanim wyślesz zmianę:
+You only need the Go version from `go.mod`. Before sending a change:
 
     gofmt -l .
     go vet ./... && GOOS=windows go vet ./...
     go test ./...
 
-Testy z `_windows_test.go` uruchomi tylko Windows albo Wine.
+Tests in `_windows_test.go` run only on Windows or Wine.
 
-## Zasady
+## Rules
 
-- **Bez zewnętrznych bibliotek.** Dzięki temu każdy może sprawdzić cały kod, a budowanie nie wymaga sieci.
-- **Fakt albo poszlaka.** Do `Facts` trafia wyłącznie to, co zapisał system albo zmierzył Blackbox.
-  Każde „pewnie dlatego” idzie do `Causes` z siłą i powodem. Gdy nic na nic nie wskazuje, powiedz to.
-- **Niczego nie zmieniamy sami.** Każda zmiana to jedno kliknięcie człowieka. Da się ją cofnąć albo wymaga potwierdzenia z rozmiarem.
-- **Administrator robi tylko to, co jest na liście.** `internal/deep` wyłącznie czyta. `internal/tune` i `internal/maintain` przyjmują
-  nazwy z zamkniętej listy, nigdy polecenia ani ścieżki, i uruchamiają narzędzia pełną ścieżką z katalogu systemu.
-- **Żadnego placebo.** Nowe ustawienie w `internal/tune` musi mieć uczciwy efekt, koszt i sposób powrotu. Nic, co osłabia ochronę.
-- **Nie jesteśmy antywirusem.** Żadnych słów o wykrywaniu malware'u ani o tym, że coś jest bezpieczne.
-- **Mało danych.** Nowe pole w nagraniu musi pomagać w wyjaśnianiu issues i trafić do `PRIVACY.md`.
-- **Nic nie wychodzi z komputera** bez wyraźnego kliknięcia i podglądu.
-- **Język.** Zwykłe zdania po polsku. Terminy, których w informatyce używa się po angielsku (crash, freeze, stop code,
-  CPU, Event Log, Timeline), zostają po angielsku i nie są tłumaczone na siłę. Nazwy w kodzie po angielsku, komentarze po polsku.
-- **Angielski.** Kod pisze po polsku, a `internal/language/en.json` ma dla każdego zdania angielski odpowiednik, z `{}` w miejscu wstawek.
-  `TestNothingMissing` wypisze zdania bez tłumaczenia.
-- **Nawigacja.** Klik wchodzi dalej, „Wstecz” wraca w to samo miejsce, a `⋯` i prawy przycisk pokazują, co można z czymś zrobić. Każde miejsce, do którego da się wejść,
-  ma własny adres i jest zwykłym linkiem.
-- Pomarańczowy w oknie jest tylko dla issues.
-- **Ruch coś znaczy.** Animacje idą przez `ui/motion.js`, które wyłącza je, gdy ktoś nie chce ich w systemie.
+- **No external libraries.** Anyone can check the whole code, and building needs no network.
+- **Fact or lead.** `Facts` holds only what the system recorded or Blackbox measured. Every “probably because” goes to `Causes` with a strength and a reason. If nothing points anywhere, say so.
+- **We change nothing by ourselves.** Every change is one human click. It can be undone, or it asks for confirmation and shows the size.
+- **The administrator does only what is on the list.** `internal/deep` only reads. `internal/tune` and `internal/maintain` accept names from a closed list, never commands or paths,
+  and run tools by their full path from the system folder.
+- **No placebo.** A new setting in `internal/tune` needs an honest effect, cost and way back. Nothing that weakens protection.
+- **Not an antivirus.** No words about detecting malware or something being safe.
+- **Little data.** A new field in the recording has to help explain issues and be listed in `PRIVACY.md`.
+- **Nothing leaves the computer** without a clear click and a preview.
+- **Language.** Everything in the code is in English. `internal/language/pl.json` and `de.json` hold the translation of every sentence, with `{}` where something is inserted and
+  `few|many` where Polish needs two plural forms. `TestNothingMissing` lists what is missing. Names of tabs, files and programs go through `asIs()`, so they stay the same in every language.
+- **Navigation.** A click goes deeper, “Back” returns to the same place, and `⋯` and the right button show what can be done. Every place you can enter has its own address and is an ordinary link.
+- Orange in the window is only for issues. **Motion means something**: animations go through `ui/motion.js`, which turns them off when the system asks for it.
 
-## Nowy rodzaj issue
+## A new kind of issue
 
-1. W `internal/events` dodaj `Type` i rozpoznawanie wpisu dla danego systemu, z testem na prawdziwym przykładzie.
-2. W `internal/diagnose/rules.go` dopisz regułę do mapy `rules` i funkcję, która wypełnia opis, fakty, przyczyny,
-   kroki i `Unknown`, czyli to, czego z tych danych nie da się ustalić.
-3. `TestEveryRuleExplainsItself` sprawdzi, czy opis jest kompletny. Dopisz też test, że bez dowodów reguła nie zgaduje.
+1. In `internal/events` add a `Type` and recognize the entry on the given system, with a test on a real example.
+2. In `internal/diagnose/rules.go` add a rule to `rules` and a function that fills in the description, facts, causes, steps and `Unknown`, that is what this data can't tell.
+3. `TestEveryRuleExplainsItself` checks that the description is complete. Also add a test that the rule doesn't guess without evidence.
 
-## Nowy opis w Event Logu
+## A new Event Log description
 
-Dopisz wiersz w `internal/eventlog/catalog.go`: źródło, ID, tytuł, znaczenie, krok i to, jak bardzo się przejmować.
-Dodawaj tylko wpisy, których znaczenia jesteś pewien, najlepiej z dokumentacji. Nieznany wpis pokazuje oryginał i to jest w porządku.
+Add a row to `internal/eventlog/catalog.go`: source, ID, title, meaning, step and how much to worry. Add only entries whose meaning you are sure of, preferably from documentation.
+An unknown entry shows the original text, and that is fine.
 
-## Nowe miejsce do zwolnienia w Storage
+## A new place to free in Storage
 
-Dopisz `spare` w `internal/optimize/labels.go`. Trafia tam tylko to, co program na pewno odtworzy sam: żadnych ustawień, zapisów, logowań ani danych offline. Podaj też
-programy, które trzeba najpierw zamknąć. `TestLabelsKnowWhoseItIs` pilnuje, żeby sąsiednie foldery nie wpadły na listę przypadkiem.
+Add a `spare` to `internal/optimize/labels.go`. Only what the program will certainly make again belongs there: no settings, saves, logins or offline data. Also list the programs that have to be
+closed first. `TestLabelsKnowWhoseItIs` makes sure neighbouring folders don't get on the list by accident.
 
-## Czujniki
+## Sensors
 
-Własnych sterowników w kernelu nie piszemy. `internal/probe` zna tylko interfejs `Hardware`, więc nowy układ da się dodać i sprawdzić
-na udawanym sprzęcie. Testy pilnują, że nic poza wyborem rejestru i zdjęciem blokady nie jest zapisywane, i tak ma zostać.
-Usługa `internal/helper` nie może dostać żadnego wejścia od programu ze zwykłego konta. Tabelę płyt robi `tools/boards.py`.
-Zewnętrzne dane, np. pamięć współdzielona, zawsze sprawdzaj co do rozmiaru, bo pisze je inny program.
+We don't write kernel drivers. `internal/probe` knows only the `Hardware` interface, so a new chip can be added and checked on fake hardware. Tests make sure nothing is written except the register
+selection and the unlock, and it has to stay that way. The service in `internal/helper` must not take any input from a standard account. `tools/boards.py` makes the board table.
 
-Znaczenia kodów są w `codes.go`. Nowe źródło do snapshotu systemu to jedna funkcja zwracająca listę `Item`,
-dopisana do `collectors` w pliku danego systemu.
+## License and bug reports
 
-## Licencja zmian
-
-Kod, który wysyłasz, trafia do projektu na tej samej licencji co reszta: `GPL-3.0-or-later`.
-
-## Zgłaszanie błędu
-
-Dołącz wersję z Settings, About, system i, jeśli chodzi o konkretny issue, tekst z „Przygotuj raport”.
-Przeczytaj go najpierw. Nie dołączaj całego katalogu z danymi.
+Code you send is under the same license as the rest: `GPL-3.0-or-later`. In a bug report include the version from Settings, About, your system and, for a specific issue, the text from
+“Prepare report”. Read it first. Don't attach the whole data folder.

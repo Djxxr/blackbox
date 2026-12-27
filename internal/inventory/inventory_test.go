@@ -57,20 +57,31 @@ func TestRealSystemIsStable(t *testing.T) {
 }
 
 func TestOldPolishSnapshotDoesNotLookLikeAChange(t *testing.T) {
-	old := Snapshot{Items: []Item{
-		{Category: "uslugi", Key: "usluga:Spooler", Name: "Print Spooler", Value: `automatycznie, C:\Windows\spoolsv.exe`},
-		{Category: "programy", Key: "komputer:7-Zip", Name: "7-Zip", Value: "24.09"},
-		{Category: "sprzet", Key: "board", Name: "Płyta główna", Value: "B550"},
-		{Category: "system", Key: "windows", Name: "Windows", Value: "25H2, kompilacja 26200.1"},
-	}, Failed: []Category{"zadania"}}
+	var old, now Snapshot
+	for _, pair := range [][2]Item{
+		{{Category: "uslugi", Key: "usluga:Spooler", Value: `automatycznie, C:\Windows\spoolsv.exe`}, {Category: Services, Key: "service:Spooler", Value: `automatically, C:\Windows\spoolsv.exe`}},
+		{{Category: "uslugi", Key: "usluga:X", Value: "na żądanie"}, {Category: Services, Key: "service:X", Value: "on demand"}},
+		{{Category: "uslugi", Key: "usluga:Y", Value: `wyłączona, C:\y.exe`}, {Category: Services, Key: "service:Y", Value: `turned off, C:\y.exe`}},
+		{{Category: "uslugi", Key: "systemowa:a.service", Value: "/a"}, {Category: Services, Key: "system:a.service", Value: "/a"}},
+		{{Category: "uslugi", Key: "użytkownika:a.service", Value: "/a"}, {Category: Services, Key: "user's:a.service", Value: "/a"}},
+		{{Category: "programy", Key: "komputer:7-Zip", Value: "24.09"}, {Category: Programs, Key: "computer:7-Zip", Value: "24.09"}},
+		{{Category: "programy", Key: "komputer, 32 bity:Mój komputer", Value: "1"}, {Category: Programs, Key: "computer, 32-bit:Mój komputer", Value: "1"}},
+		{{Category: "programy", Key: "sklep:Spotify:x64", Value: "1"}, {Category: Programs, Key: "store:Spotify:x64", Value: "1"}},
+		{{Category: Autostart, Key: "użytkownikOnce:Steam", Value: `wyłączony: C:\steam.exe`}, {Category: Autostart, Key: "userOnce:Steam", Value: `turned off: C:\steam.exe`}},
+		{{Category: Autostart, Key: `C:\Startup\a.lnk`, Value: "włączony"}, {Category: Autostart, Key: `C:\Startup\a.lnk`, Value: "on"}},
+		{{Category: "zadania", Key: `\A`, Value: "wyłączone: wbudowana czynność Windowsa"}, {Category: Tasks, Key: `\A`, Value: "turned off: built-in Windows action"}},
+		{{Category: "sterowniki", Key: "urzadzenie:Display:RTX", Value: "1"}, {Category: Drivers, Key: "device:Display:RTX", Value: "1"}},
+		{{Category: "porty", Key: "TCP:tymczasowy:steam.exe:true", Value: "steam.exe"}, {Category: Ports, Key: "TCP:temporary:steam.exe:true", Value: "steam.exe"}},
+		{{Category: "ustawienia", Key: `path:użytkownik:c:\komputer`}, {Category: Settings, Key: `path:user:c:\komputer`}},
+		{{Category: "ustawienia", Key: "/etc/fstab", Value: "treść d4df081b"}, {Category: Settings, Key: "/etc/fstab", Value: "content d4df081b"}},
+		{{Category: System, Key: "windows", Value: "25H2, kompilacja 26200.1"}, {Category: System, Key: "windows", Value: "25H2, build 26200.1"}},
+		{{Category: System, Key: "KB1", Value: "zainstalowana"}, {Category: System, Key: "KB1", Value: "installed"}},
+	} {
+		old.Items, now.Items = append(old.Items, pair[0]), append(now.Items, pair[1])
+	}
+	old.Failed = []Category{"sprzet"}
 	old.Modern()
-	now := Snapshot{Form: Form, Items: []Item{
-		{Category: Services, Key: "service:Spooler", Name: "Print Spooler", Value: `automatically, C:\Windows\spoolsv.exe`},
-		{Category: Programs, Key: "computer:7-Zip", Name: "7-Zip", Value: "24.09"},
-		{Category: Hardware, Key: "board", Name: "Motherboard", Value: "B550"},
-		{Category: System, Key: "windows", Name: "Windows", Value: "25H2, build 26200.1"},
-	}}
-	if got := Diff(old, now); len(got) != 0 || old.Failed[0] != Tasks {
+	if got := Diff(old, now); len(got) != 0 || old.Failed[0] != Hardware {
 		t.Fatalf("%+v", got)
 	}
 }

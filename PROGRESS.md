@@ -1,73 +1,45 @@
-# Postęp 0.8 → 1.0
+# Progress
 
-Zapis roboczy. Jeśli praca się przerwie, zaczyna się od „Dalej”.
+## Versions
 
-## Zmiany po 1.0
+- **1.4.0.** English is the original language, Polish and German are translations, and setup starts with the choice. Updates come from the `download` branch on GitHub. Autostart also works on a fresh Windows account.
+- **1.3.0.** Blackbox finds new versions and installs them on a click, also when it runs straight from a downloaded file.
+- **1.2.1.** With two graphics cards it reads the dedicated one. On Linux it reads NVIDIA cards.
+- **1.2.0.** Navigation: one click enters a folder, folders have addresses, tabs remember their place. Storage in three parts.
+- **1.1.0.** Storage from scratch: a list of what can safely be freed, marks on folders, no deleting of the system and programs.
+- **1.0.1.** SATA disks: a button that reads all disks, two more ways to read them, and a reason when one refuses.
+- **1.0.0.** Apps, Fresh install, Cooling, Disks, freeze recording, FPS, installer, simple mode.
 
-- **1.2.0.** Nawigacja: jeden klik wchodzi do folderu, foldery mają adresy, zakładki pamiętają miejsce, a „Wstecz” także przewinięcie. Storage podzielone na trzy części, z widokiem
-  „Największe”, który pomija wspólne foldery, i szukaniem folderu.
-- **1.1.0.** Storage od nowa: lista „możesz spokojnie zwolnić”, znaczki przy folderach, zwykła lista obok mapy. Systemu i programów nie da się stąd usunąć. Cache jest przekładany
-  do osobnego folderu i dopiero on idzie do kosza, więc otwarte pliki zostają. Sprawdzone na sztucznym układzie katalogów Windowsa, nie na prawdziwym dysku. `rbx-storage` Robloxa
-  celowo pominięte, bo brakuje pewnego źródła, że da się je usunąć bez skutków.
-- **1.0.1.** Dyski SATA: główny program nie używał praw administratora, nawet gdy je miał, a zwykły odczyt zasłaniał wynik Deep scan. Jest przycisk „Odczytaj wszystkie dyski”,
-  druga droga przez ATA PASS THROUGH, trzecia przez Windowsa i powód przy dysku, który odmówił. Same odpowiedzi dysków SATA nie są jeszcze sprawdzone na prawdziwym sprzęcie.
+## Making a release
 
-## Zrobione
+1. The number in `main.go` and `assets/resources.rc`, what's new in `packaging/news.json` in three languages.
+2. `packaging/release.sh` with the private key.
+3. The files from `dist/release` go to the `download` branch: into a folder named after the version, plus `blackbox.exe`, `blackbox` and `release.json` at the top. Installed copies read `release.json` from there.
 
-- **Etap 0, fundament.** `blackbox test` (tylko odczyt) na prawdziwym Windowsie 11: 0 problemów, 23 czujniki. Procesy administratora ładują DLL tylko z System32 i mają czyste
-  środowisko. SECURITY.md. Moduły = przełączniki w Settings; wyłączony nie ma wątku ani odczytu.
-- **Etap 1, Apps.** winget, pacman, apt, dnf, Flatpak. Kolejka, jedna zgoda na całość, resztki do kosza.
-- **Etap 2, Fresh install.** Profil do pliku, plan z odznaczaniem, wznowienie po restarcie, cztery zestawy startowe.
-- **Etap 3, Cooling.** Silnik i zabezpieczenia testowane na udawanym komputerze (awaria płyty, czujnika, strażnika, usługi, obcy program, uśpienie, zacięty wentylator). Zapis do ITE
-  sprawdzony na udawanym układzie rejestr po rejestrze. Potok, usługa i strażnik sprawdzone pod Wine i na Linuksie.
-- **Etap 4, dyski.** SMART z historią (NVMe i SATA), pomiar prędkości, mapa dysku, wzrost folderów, duplikaty, usuwanie do kosza.
-- **Etap 5, czemu się psuje.** Nagranie freeze'a (ETW na Windowsie, PSI na Linuksie), porównanie minidumpów ze stosem, początek kłopotu z argumentami w obie strony.
-- **Etap 6, gry.** FPS, 1% low i przycięcia bez dotykania gry, powody z porównaniem do reszty gry, profil każdej gry razem z wentylatorami.
-- **Etap 7, dla każdego.** Instalacja, czyste odinstalowanie i podpisane aktualizacje. Tryb prosty i pełny. Angielski w oknie, powiadomieniach i terminalu. Check mówi też o
-  brakujących sterownikach, aktualizacjach i XMP. Manifest winget, PKGBUILD i testy na GitHubie są gotowe, ale nieopublikowane.
-- **Okno.** Sześć zakładek: Overview, History, Hardware, System, Apps, Optimize. Stare adresy prowadzą w nowe miejsca.
+## Decisions
 
-## Dalej
+- Blackbox asks GitHub about new versions only after you agree. The question comes once.
+- Leftovers after a program: only the exact name of the program or publisher, no registry. Fewer found, none of someone else's deleted.
+- pacman updates only the whole system.
+- A profile doesn't turn on network checks.
+- Blackbox doesn't change drivers or the BIOS (XMP), it only says in Check what is missing.
+- Cooling is a separate service, because Sensors must not take any commands.
+- Nuvoton on Windows stays read-only: without a board to test on, writing would be guessing.
+- The main graphics card is always the dedicated one, and memory decides only after that, because an integrated card can reserve more than a dedicated one has. If the main card can't be read, the window says “no reading”
+  instead of showing the other one.
+- An NVIDIA card goes through its own driver (NVML), so its thermal protection keeps working.
+- Recordings from versions with Polish sources are converted while reading, so the change of language doesn't look like a change in the system.
 
-- Sprawdzić na prawdziwym sprzęcie to, co jest na liście niżej, najpierw wentylatory.
-- Nowe wydanie: numer w `main.go` i `assets/resources.rc`, opis w `packaging/news.json`, `packaging/release.sh` z kluczem, pliki do Releases. Potem winget i AUR.
+## Not checked on real hardware
 
-## Decyzje
+- **every write to real fans and a pump**, including handing back control after sleep and after killing the service,
+- choosing the main card on a computer with a dedicated and an integrated one, and reading through a real nvidia-smi on Linux,
+- counting frames in a real game, adding an account to the group,
+- recording a freeze through ETW, the stack in real minidumps,
+- SMART of SATA disks through the service and Deep scan, the speed test on Windows,
+- installing, updating and removing programs from the window, “one approval for everything” with a real UAC prompt,
+- restoring a profile on a fresh system; pacman, dnf and Flatpak,
+- Tuning that needs an administrator, Maintenance, the stability test, Game boost, cleaning on a real disk,
+- boards other than the Gigabyte B550 AORUS ELITE V2.
 
-- O nowe wersje Blackbox pyta GitHuba dopiero po zgodzie. Pytanie pada raz, w konfiguratorze albo w oknie. Aktualizacja pliku uruchomionego z folderu instaluje go w systemie,
-  a stary plik uruchomiony później otwiera zainstalowaną, nowszą wersję.
-- W trybie prostym znikają z menu Tuning, Maintenance, Stability, Processes, Event Log i spisy systemu. Kto używał wcześniejszej wersji, ma dalej tryb pełny.
-- Na Linuksie komenda i pakiet nazywają się `blackbox-pc`, bo `blackbox` to w Archu menedżer okien.
-- Angielski powstaje z gotowych zdań, a nie z kluczy, żeby kod dało się czytać. Test pilnuje, że nic nie zostało bez tłumaczenia.
-- Resztki po programie: tylko dokładna nazwa programu albo producenta, bez rejestru. Mniej znalezionych, zero cudzych skasowanych.
-- pacman aktualizuje tylko cały system.
-- Odmowa zgody kończy całą kolejkę, zamiast pytać o każdy program z osobna.
-- Profil nie włącza sprawdzania sieci, bo to jedyny moduł, który wychodzi do internetu.
-- Sterowników i BIOS-u (XMP) Blackbox nie zmienia, tylko mówi w Check, czego brakuje.
-
-- Mapa dysku chodzi po katalogach wieloma wątkami, bez czytania MFT. Jest wolniejsza od WizTree, ale nie potrzebuje administratora.
-- SMART dysków SATA czyta usługa Sensors, bo Windows nie daje go zwykłemu kontu (sprawdzone na prawdziwym komputerze: 3 dyski SATA i NVMe za starym sterownikiem).
-- Cooling to osobna usługa, bo Sensors ma nie przyjmować żadnych poleceń.
-- Nuvoton na Windowsie zostaje do odczytu: bez płyty do sprawdzenia zapis byłby zgadywaniem.
-- Główna karta to zawsze osobna przed wbudowaną; pamięć rozstrzyga dopiero potem, bo wbudowana potrafi zarezerwować więcej niż ma osobna. Wybór można zmienić w Settings.
-- Gdy głównej karty nie da się odczytać, okno mówi „brak odczytu”, a nie pokazuje wbudowanej.
-- Karta NVIDIA idzie przez jej własny sterownik (NVML), a nie przez rejestry, więc jej ochrona termiczna działa dalej.
-- Podgląd krzywej liczy ten sam silnik, który steruje. Nie udaje, że zna wpływ krzywej na temperatury.
-
-## Na prawdziwym sprzęcie niesprawdzone
-
-- **instalacja, aktualizacja i odinstalowanie Blackboxa** na prawdziwym Windowsie (pełna droga sprawdzona w Wine i na Linuksie),
-- wybór głównej karty na komputerze z RTX i kartą wbudowaną (sprawdzony na danych testowych), odczyt przez prawdziwe nvidia-smi na Linuksie,
-- lista urządzeń bez sterownika na prawdziwym Windowsie,
-- **każdy zapis do prawdziwych wentylatorów i pompy**, w tym oddanie sterowania po uśpieniu i po zabiciu usługi,
-- liczenie klatek w prawdziwej grze (odczyt zdarzeń sprawdzony na danych testowych), dopisanie konta do grupy,
-- nagranie freeze'a przez ETW (układ struktur i odczyt zdarzeń sprawdzone na danych testowych, sama sesja jądra nie),
-- stos w prawdziwych minidumpach (sprawdzony na zrobionych do testów),
-- odczyt SMART dysków SATA przez usługę i Deep scan (parsery sprawdzone na danych testowych), pomiar prędkości na Windowsie,
-- sterowanie wentylatorem GTX 1050 Ti (karta może odmówić, wtedy zostaje przy swojej krzywej),
-
-- instalacja, aktualizacja i usunięcie programu przez okno (sprawdzony jest odczyt listy z winget),
-- „jedna zgoda na wszystko” z prawdziwym UAC,
-- odtworzenie profilu na świeżym systemie; pacman, dnf i Flatpak; nazwy pakietów Linuksa w zestawach (nazwy winget porównane z repozytorium winget-pkgs),
-- Tuning wymagający administratora, Maintenance, test stabilności, Game boost, czyszczenie, odinstalowanie usługi,
-- inne płyty główne niż Gigabyte B550 AORUS ELITE V2.
+Installing, updating and uninstalling Blackbox itself is tested on a real Windows by GitHub Actions with every change.

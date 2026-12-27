@@ -37,10 +37,9 @@ const (
 
 // Release opisuje jedno wydanie.
 type Release struct {
-	Version string          `json:"version"`
-	Notes   []string        `json:"notes"`
-	English []string        `json:"english"`
-	Files   map[string]File `json:"files"` // klucz to system, np. windows
+	Version string              `json:"version"`
+	News    map[string][]string `json:"news"`  // language → what changed
+	Files   map[string]File     `json:"files"` // klucz to system, np. windows
 }
 
 type File struct {

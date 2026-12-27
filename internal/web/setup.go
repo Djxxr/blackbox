@@ -37,9 +37,9 @@ func (s *Server) setup(w http.ResponseWriter, _ *http.Request) {
 	if update.Newer(s.updates.release.Version, s.desk.Version) && s.updates.release.Version != "" {
 		fresh = s.updates.release.Version
 	}
-	notes := s.updates.release.Notes
-	if language.English() && len(s.updates.release.English) > 0 {
-		notes = s.updates.release.English
+	notes := s.updates.release.News[language.Code()]
+	if len(notes) == 0 {
+		notes = s.updates.release.News["en"]
 	}
 	reply(w, map[string]any{"setup": setup.Now(), "version": s.desk.Version, "available": update.Available(), "fresh": fresh, "notes": append([]string{}, notes...),
 		"at": s.updates.at, "step": s.updates.step, "percent": s.updates.percent, "failure": s.updates.failure}, nil)

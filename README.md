@@ -1,226 +1,191 @@
 # Blackbox
 
-Open source PC toolkit for Windows and Linux. The app speaks English and Polish: *Settings, General, Language*.
+Open source PC toolkit for Windows and Linux. The app speaks **English, Polish and German**: it asks on first launch, and you can change it in Settings, General.
 
-Pomaga dojść, czemu komputer złapał freeze, Blue Screen albo sam się wyłączył i czemu program zaliczył crash.
-Czyta Event Log, mierzy obciążenie i opisuje to zwykłym językiem. Do tego instaluje i usuwa programy, stawia komputer po formacie, pilnuje dysków,
-steruje wentylatorami i liczy FPS. Jeden plik, bez konta i bez reklam.
+Blackbox helps you find out why a computer froze, showed a Blue Screen or turned itself off, and why a program crashed. It reads the Event Log, measures
+the load and explains it in plain words. It also installs and removes programs, sets a computer up after a format, watches your disks, controls fans and counts FPS.
+One file, no account, no ads.
 
-**To nie jest antywirus.** Blackbox nie szuka malware'u, nie ocenia, czy coś jest bezpieczne,
-i nie zastępuje ochrony komputera. Zostaw włączonego Defendera albo program, którego używasz.
+**This is not an antivirus.** Blackbox doesn't look for malware, doesn't tell you whether something is safe and doesn't replace dedicated security protection.
+Keep Defender or whatever you use turned on.
 
-## Pobieranie
+## Download
 
-Najnowsza wersja jest w [Releases](../../releases/latest): `blackbox.exe` dla Windowsa, `blackbox` dla Linuksa.
-Blackbox pyta przy pierwszym uruchomieniu, czy ma raz na dobę sprawdzać nowe wersje. Gdy jakaś jest, u góry okna pojawia się „Zaktualizuj”. Instaluje się dopiero po kliknięciu.
+| | |
+|---|---|
+| Windows | [blackbox.exe](https://github.com/Djxxr/blackbox/raw/download/blackbox.exe) |
+| Linux | [blackbox](https://github.com/Djxxr/blackbox/raw/download/blackbox) |
 
-## Uruchomienie
+On first launch Blackbox asks whether it may check for new versions once a day. When there is one, an “Update” button appears at the top of the window. It installs only when you click.
 
-Program działa bez instalowania, prosto z pliku. Instaluje się go w **Settings, About** albo komendą `blackbox install`. Warto to zrobić na stałym
-komputerze: plik trafia tam, gdzie zapisuje tylko administrator, więc nikt go nie podmieni, a Blackbox pojawia się w menu i na liście programów.
-Odinstalowanie jest w Ustawieniach Windowsa albo pod `blackbox uninstall`. Usuwa też usługi i oddaje wentylatory BIOS-owi, a o nagrania pyta.
+## Running it
 
-**Windows:** otwórz `blackbox.exe`. Program siedzi przy zegarze: lewy przycisk otwiera okno, prawy menu.
-System może ostrzec, że nie zna wydawcy, bo plik nie jest podpisany.
+It works without installing, straight from the file. You can install it in **Settings, About** or with `blackbox install`. On a computer you keep it's worth doing:
+the file goes to a place only an administrator can write to, so nobody can swap it, and Blackbox appears in the menu and on the list of programs.
+Uninstall it in Windows Settings or with `blackbox uninstall`. That also removes its services, gives the fans back to the BIOS and asks about the recordings.
 
-**Linux:** `chmod +x blackbox && ./blackbox`. Komenda `./blackbox menu` dodaje go do menu programów.
-Ikony przy zegarze na Linuksie na razie nie ma. Po instalacji komenda nazywa się `blackbox-pc`, bo `blackbox` to też menedżer okien.
+**Windows:** open `blackbox.exe`. It sits next to the clock: the left button opens the window, the right one a menu.
+Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate.
 
-Crashe z ostatnich 30 dni widać od razu, bo pochodzą z Event Logu. Pomiary są tylko z czasu,
-gdy Blackbox działał, dlatego warto włączyć autostart w Settings.
+**Linux:** `chmod +x blackbox && ./blackbox`. `./blackbox menu` adds it to the program menu. There is no tray icon on Linux yet.
+Once installed, the command is called `blackbox-pc`, because `blackbox` is also a window manager.
 
-Historię Czarnej skrzynki, czyli wersji do 0.3, Blackbox przejmuje sam przy pierwszym uruchomieniu.
+Crashes from the last 30 days show up right away, because they come from the Event Log. Measurements exist only for the time Blackbox was running,
+so it's worth turning on autostart.
 
-Na początku działa **tryb prosty**: menu ma tylko najważniejsze miejsca, a resztę odsłania „Pokaż wszystko”. Niczego nie wyłącza i `Ctrl+K` znajduje wszystko.
+At first it runs in **simple mode**: the menu has only the most important places, and “Show everything” reveals the rest. Nothing is turned off, and `Ctrl+K` finds everything.
 
-## Co jest w środku
+## What's inside
 
-- **Overview:** schemat komputera na żywo. Pomarańczowe są części, przy których coś się stało. Pasek na dole cofa
-  schemat do wybranego dnia.
-- **History:** **Issues** (crashe, Blue Screeny, nagłe wyłączenia, błędy dysku i sprzętu, powtórki razem) i **Timeline**
-  (CPU, RAM, dysk, GPU i sieć na jednej osi razem z eventami).
-- **Hardware:** **Sensors** (temperatury, napięcia, wentylatory, bateria), **Cooling** (sterowanie wentylatorami i pompą)
-  **Disks** (stan z historią i prędkość) i **Stability** (test pod obciążeniem).
-- **System:** co się zmieniło między dwoma dniami, **Network** (net czy komp?) i cały **Event Log** z opisami znanych wpisów.
-- **Apps:** instalowanie, aktualizacje i usuwanie programów, **Fresh install** (przed i po formacie), startup i działające programy.
-- **Optimize:** co warto poprawić, czemu komputer muli teraz, ustawienia i usługi z cofaniem, Game boost, miejsce na dysku
-  i narzędzia naprawcze systemu.
-- **Settings:** język, tryb prosty albo pełny, powiadomienia, częstotliwość pomiaru, historia i to, co Blackbox może czytać.
+- **Overview:** a live diagram of the computer. Parts where something happened are orange. The bar at the bottom takes the diagram back to a chosen day.
+- **History:** **Issues** (crashes, Blue Screens, sudden power-offs, disk and hardware errors, repeats grouped) and **Timeline** (CPU, RAM, disk, GPU and network on one axis with events).
+- **Hardware:** **Sensors** (temperatures, voltages, fans, battery), **Cooling** (fan and pump control), **Disks** (health with history, and speed) and **Stability** (a test under load).
+- **System:** what changed between two days, **Network** (network or computer?) and the whole **Event Log** with descriptions of known entries.
+- **Apps:** installing, updating and removing programs, **Fresh install** (before and after a format), startup and running programs.
+- **Optimize:** what is worth improving, why the computer is slow right now, settings and services with undo, Game boost, disk space and system repair tools.
+- **Settings:** language, simple or full mode, notifications, how often to measure, history, and what Blackbox may read.
 
-Przy pierwszym uruchomieniu o najważniejsze ustawienia pyta konfigurator. Można go pominąć i wrócić do niego w Settings.
+`Ctrl+K` finds an issue, a program or a setting. `Backspace`, `Alt+←` or the side mouse button goes back exactly where you came from, scroll included.
+`Alt+1` to `Alt+7` switches tabs.
 
-`Ctrl+K` znajduje issue, program albo ustawienie. `Backspace`, `Alt+←` albo boczny przycisk myszy wraca dokładnie tam, skąd się przyszło, razem z przewinięciem.
-`Alt+1` do `Alt+7` przełącza zakładki. Zakładka otwiera się tam, gdzie się ostatnio było, a kliknięta drugi raz prowadzi na swój początek.
+## Facts and leads
 
-## Fakty i poszlaki
+Every issue keeps two things apart: what the system recorded or Blackbox measured, and possible causes. Each cause has a reason and a strength: weak lead, possible
+or strong lead. There is no “certain” on this scale, on purpose. Sometimes the honest answer is that this data doesn't tell.
 
-Przy każdym issue osobno stoi to, co zapisał system albo zmierzył Blackbox, i osobno możliwe przyczyny.
-Każda przyczyna ma powód i siłę: słaba poszlaka, możliwe albo mocna poszlaka. „Na pewno” nie ma na tej skali celowo.
-Czasem uczciwa odpowiedź brzmi: z tych danych nie wiadomo.
-
-## Czujniki
+## Sensors
 
 | | Linux | Windows |
 |---|---|---|
-| CPU: temperatura i pobór mocy | tak, jeśli podaje je kernel | ze sterownikiem PawnIO |
-| Napięcia i wentylatory płyty | tak, jeśli płyta ma sterownik | ze sterownikiem PawnIO |
-| GPU | AMD, NVIDIA (przez nvidia-smi), częściowo Intel | NVIDIA, AMD i Intel |
-| Bateria | tak | tak |
+| CPU temperature and power | yes, if the kernel reports them | with the PawnIO driver |
+| Board voltages and fans | yes, if the board has a driver | with the PawnIO driver |
+| GPU | AMD, NVIDIA (through nvidia-smi), partly Intel | NVIDIA, AMD and Intel |
+| Battery | yes | yes |
 
-Windows udostępnia czujniki CPU i płyty tylko programom ze sterownikiem w kernelu. Własnego sterownika Blackbox nie ma,
-bo Windows wymaga podpisu Microsoftu. Zamiast tego konfigurator i Settings, Sensors proponują **PawnIO**: darmowy, podpisany
-sterownik z otwartym kodem, którego używa też LibreHardwareMonitor. Instaluje go winget po kliknięciu i zgodzie w oknie Windowsa.
+Windows shows CPU and board sensors only to programs with a kernel driver. Blackbox has none of its own, because Windows requires Microsoft's signature. Instead, setup and
+Settings, Sensors offer **PawnIO**: a free, signed, open source driver that LibreHardwareMonitor uses too. Winget installs it after a click and your approval in the Windows prompt.
 
-Razem z nim powstaje usługa **Blackbox Sensors**. Działa jako administrator, więc robi jak najmniej: leży w Program Files,
-nie ma portu ani poleceń, z uprawnień systemu zostawia sobie dwa, a wynik wystawia w pamięci, którą inni mogą tylko czytać.
-Układom na płycie zapisuje wyłącznie numer rejestru i banku oraz zdejmuje blokadę odczytu. Jeśli komputer wyłączy się w pierwszej
-minucie jej pracy, przy następnym starcie sama się wstrzyma i poczeka na decyzję. Usuwa ją jeden przycisk.
+It comes with the **Blackbox Sensors** service. The service runs as administrator, so it does as little as possible: it lives in Program Files, has no port and takes no commands,
+keeps two system privileges, and publishes its readings in memory that others can only read. The only things it writes to the chips on the board are the register and bank number and the
+read unlock. If the computer turns off in the first minute of its work, it holds back at the next start and waits for your decision. One button removes it.
 
-Obsługiwane są procesory AMD Ryzen i Intel Core oraz popularne układy ITE i Nuvoton. Nazwy i przeliczniki napięć są dla
-około 200 płyt. Na innych widać tylko te napięcia, które każdy producent podłącza tak samo. Anti-cheat FACEIT potrafi blokować PawnIO.
+AMD Ryzen and Intel Core processors and popular ITE and Nuvoton chips are supported. Voltage names and scales are known for about 200 boards. On others you see only the voltages
+every manufacturer wires the same way. The FACEIT anti-cheat may block PawnIO.
 
-Bez sterownika Blackbox może czytać z uruchomionego LibreHardwareMonitor (Remote Web Server, port 8085) albo HWiNFO
-(Shared Memory Support). Pyta tylko ten komputer, adres `127.0.0.1`.
+Without the driver, Blackbox can read from LibreHardwareMonitor (Remote Web Server, port 8085) or HWiNFO (Shared Memory Support) if one is running. It asks only this computer, `127.0.0.1`.
 
 ## Cooling
 
-Krzywe dla wentylatorów i pompy, z czujnika CPU, GPU, płyty albo kilku naraz. Domyślnie wyłączone: usługa po instalacji tylko czyta, a pierwszy zapis
-w sprzęcie następuje po kliknięciu Enable.
+Curves for fans and the pump, driven by the CPU, GPU or board sensor, or several at once. Off by default: after installation the service only reads, and the first write to the hardware
+happens when you click Enable.
 
-- **Trzy profile**: Silent, Normal, Gaming. Mogą się przełączać same na czas wybranej gry.
-- **Podgląd** przepuszcza krzywą przez temperatury nagrane w ostatnim tygodniu i mówi, jak szybko kręciłby się wentylator i jak często byłoby słychać zmianę.
-- **Pomiar** schodzi z prędkością krok po kroku i zapisuje prawdziwe RPM oraz to, kiedy wentylator staje i od ilu procent rusza.
-- **Znajdź** na chwilę zmienia prędkość jednego wentylatora, żeby było widać i słychać, który to.
+- **Three profiles**: Silent, Normal, Gaming. They can switch by themselves for a chosen game.
+- **Preview** runs the curve through the temperatures recorded last week and tells how fast the fan would spin and how often you would hear a change.
+- **Measure** lowers the speed step by step and records real RPM, when the fan stalls and at what percentage it starts.
+- **Find** changes the speed of one fan for a moment, so you can see and hear which one it is.
 
-Bezpieczeństwo jest przed ciszą i pilnuje go usługa, a nie okno:
+Safety comes before silence, and the service enforces it, not the window:
 
-- CPU albo GPU od 90°C, brak czujnika albo stojący wentylator oznaczają 100%. Od 70°C krzywa ma narzucone rosnące minimum.
-- Pompa ma co najmniej 70% i nie może stanąć, także w trakcie pomiaru. Złącza z „Pump” i „Optional” w nazwie są pompą, dopóki nie wskażesz inaczej.
-- Błąd, uśpienie, zamknięcie i wyłączenie oddają sterowanie BIOS-owi. Gdy usługa zamilknie na 5 sekund, osobny proces kończy ją i przywraca
-  pierwotne ustawienia płyty.
-- Gdy prędkość zmienia też inny program, Blackbox się wycofuje, zamiast się z nim przepychać.
+- The CPU or GPU at 90°C, a missing sensor or a stuck fan mean 100%. From 70°C the curve has a rising minimum.
+- The pump runs at 70% or more and can't stop, also while measuring. Headers with “Pump” or “Optional” in the name count as pumps until you say otherwise.
+- An error, sleep, exit and shutdown hand control back to the BIOS. If the service goes silent for 5 seconds, a separate process ends it and restores the board's original settings.
+- If another program changes the speed too, Blackbox steps back instead of fighting it.
 
-Zapisuje tylko do sprzętu, który na pewno rozpoznaje: układy ITE IT8686E, IT8688E i IT8689E na płytach Gigabyte ze znanym opisem złączy, karty NVIDIA przez ich
-sterownik (Windows) i to, co na Linuksie wystawia jądro. Reszta jest tylko do odczytu, w tym układy Nuvoton na Windowsie. Więcej płyt obsługuje dziś
-[FanControl](https://getfancontrol.com). Jeśli wtedy zawiesi się cały komputer, wentylatory zostają na ostatniej prędkości aż do restartu, tak samo jak
-w każdym innym programie tego typu.
+It writes only to hardware it positively recognizes: ITE IT8686E, IT8688E and IT8689E chips on Gigabyte boards with a known header layout, NVIDIA cards through their driver (Windows),
+and what the kernel exposes on Linux. Everything else is read-only, including Nuvoton chips on Windows. [FanControl](https://getfancontrol.com) supports more boards today.
+If the whole computer hangs, the fans stay at their last speed until a restart, as in any program of this kind.
 
-## Czemu się psuje
+## Why it breaks
 
-- **Złap freeze** (Optimize, Slowdown) przez 1, 5 albo 15 minut mierzy sterowniki i dyski i podaje nazwę tego, co trwało podczas zacięcia. Na Windowsie
-  słucha zdarzeń jądra (ETW), z których korzysta też LatencyMon, więc potrzebuje administratora. Na Linuksie wystarcza PSI i zwykłe konto.
-- **Od kiedy** przy każdym issue pokazuje pierwszy raz po spokojnym okresie i zmiany z tygodnia przed nim, z argumentami za i przeciw. Milczy, gdy kłopot jest od
-  zawsze albo gdy danych jest za mało.
-- **Minidumpy** porównuje ze sobą po Deep scan: kod, plik, w którym wystąpił błąd, i sterowniki na stosie. To mniej niż WinDbg z symbolami, ale mniej więcej tyle,
-  co BlueScreenView, a powtarzający się sterownik widać od razu.
+- **Catch a freeze** (Optimize, Slowdown) measures drivers and disks for 1, 5 or 15 minutes and names what was running during a hitch. On Windows it listens to kernel events (ETW), the
+  same ones LatencyMon uses, so it needs an administrator. On Linux, PSI and a standard account are enough.
+- **Since when** shows, for each issue, the first time after a quiet period and what changed in the week before, with arguments for and against. It stays silent when the trouble has
+  always been there or there is too little data.
+- **Minidumps** are compared after a Deep scan: the code, the file where the error occurred and the drivers on the stack. That is less than WinDbg with symbols, but about as much as
+  BlueScreenView, and a driver that keeps coming up is easy to see.
 
 ## Disks
 
-Zużycie, godziny pracy, błędy i odłożone sektory każdego dysku, z historią. Ostrzeżenie pojawia się, gdy coś przybywa, a nie tylko wtedy, gdy dysk sam
-uzna, że umiera. Dyski NVMe część danych podają zwykłemu kontu, a SATA tylko administratorowi, więc na Windowsie historię prowadzi usługa Blackbox Sensors.
-Na Linuksie stan czyta Deep scan przez `smartctl`.
+Wear, running hours, errors and reallocated sectors of each disk, with history. You get a warning when something grows, not only when the disk itself decides it is dying. NVMe disks give
+part of the data to a standard account, SATA disks only to an administrator, so on Windows the Blackbox Sensors service keeps the history. On Linux, Deep scan reads disk health with `smartctl`.
 
-Pomiar prędkości pisze na własnym pliku 1 GB z pominięciem pamięci podręcznej. Wyniki są zbliżone do CrystalDiskMark, ale nie identyczne, bo inne są
-rozmiary bloków i liczba zapytań naraz.
+The speed test works on its own 1 GB file and bypasses the cache. Results are close to CrystalDiskMark but not identical, because block sizes and queue depths differ.
 
-## Net czy komp?
+## Network or computer?
 
-Po włączeniu Blackbox co 5 sekund pinguje router oraz 1.1.1.1 i 8.8.8.8, a co 30 sekund pyta DNS o `example.com`. Dzięki temu wie,
-na którym odcinku coś się psuje: w domu, za routerem, w DNS czy w samym komputerze. Przerwy zostają na liście, którą można wysłać operatorowi.
-Osobno widać, ile połączeń ma każdy program, bo Windowsowi potrafią się skończyć porty. Adresów Blackbox nie zapisuje.
-To jedyna funkcja, która sama wysyła coś do internetu, więc domyślnie jest wyłączona.
+When turned on, Blackbox pings the router, 1.1.1.1 and 8.8.8.8 every 5 seconds and asks DNS for `example.com` every 30 seconds. That shows which part fails: at home, beyond the
+router, DNS or the computer itself. Outages stay on a list you can send to your provider. You can also see how many connections each program has, because Windows can run out of ports.
+Blackbox doesn't record the addresses. This is off by default, because it sends something to the internet.
 
-## Test stabilności
+## Stability test
 
-Obciąża CPU, RAM i GPU, każde osobno i na końcu razem, i sprawdza, czy ta sama praca zawsze daje ten sam wynik. Trwa 10 minut, 30 minut
-albo 2 godziny. CPU i RAM obciąża osobny proces na zwykłym koncie, a GPU samo okno przez WebGL, więc musi być otwarte.
+Loads the CPU, RAM and GPU, one by one and then together, and checks whether the same work always gives the same result. It takes 10 minutes, 30 minutes or 2 hours.
 
-- Przerywa się sam od 98°C na CPU i 92°C na GPU, o ile Blackbox zna te temperatury.
-- Co 5 sekund zapisuje, na którym jest etapie. Jeśli komputer padnie, po starcie widać, co wtedy pracowało.
-- Niczego nie podkręca i nie zmienia ustawień.
-- Nie zastępuje MemTest86, bo RAM-u zajętego przez system nie da się tak sprawdzić, ani wielogodzinnych testów dla overclockerów.
-  Brak błędów nie jest dowodem, że komputer jest w pełni stabilny.
+- It stops by itself at 98°C on the CPU and 92°C on the GPU, provided Blackbox knows these temperatures.
+- Every 5 seconds it records the current stage. If the computer goes down, you can see afterwards what was running.
+- It overclocks nothing and changes no settings.
+- It doesn't replace MemTest86, because RAM used by the system can't be checked this way. No errors doesn't prove that the computer is fully stable.
 
 ## Deep scan
 
-Na co dzień Blackbox działa na zwykłym koncie. Trzy rzeczy wymagają administratora i domyślnie są wyłączone:
-
-| Źródło | Co daje |
-|---|---|
-| SMART | zużycie, temperatura i błędy dysków |
-| Minidumpy (Windows) | sterownik, w którym wystąpił błąd przy Blue Screen |
-| Boot log | ile trwał start systemu i co go spowolniło |
-
-System pyta o zgodę za każdym razem. Osobny proces czyta tylko wybrane źródła, oddaje wynik i się kończy.
-Na Linuksie potrzebne są `pkexec` i, do SMART, `smartctl`.
+Blackbox normally runs on a standard account. Three things need an administrator and are off by default: SMART, minidumps (Windows) and the boot log.
+The system asks for approval every time. A separate process reads only the chosen sources, returns the result and exits. On Linux you need `pkexec` and, for SMART, `smartctl`.
 
 ## Optimize
 
-- **Check** sprawdza ten komputer, a nie ogólną listę porad: brakujące sterowniki, dawno niewidziane aktualizacje, odświeżanie ekranu, prędkość RAM-u, wolne miejsce, plan zasilania, temperatury
-  i zbędne programy w startupie. Gdy sprzęt zgłasza błędy, najpierw odsyła do nich, a dopiero potem mówi o szybkości.
-- **Tuning** to zamknięta lista ustawień. Przy każdym stoi, co daje i co się traci. Zmiany zbierają się i zapisują jednym
-  przyciskiem, a każdą można cofnąć do wartości sprzed zmiany. „Przed i po” porównuje nagrania z obu stron.
-- **Games** mierzy średni FPS, 1% low i przycięcia, a przy każdym sprawdza, co wtedy działo się w systemie. Powód podaje tylko wtedy, gdy był przy
-  przycięciach wyraźnie częściej niż przez resztę gry. Klatki liczy ze zdarzeń Windowsa, tak samo jak PresentMon, więc nic nie trafia do procesu gry. Windows pozwala
-  na to administratorom i grupie „Użytkownicy dzienników wydajności”. Na Linuksie czyta logi MangoHud.
-- **Profil gry** na jej czas włącza szybki plan zasilania, zmienia profil wentylatorów i każe wybranym programom ustępować. Po grze, a także po awarii w jej
-  trakcie, przywraca poprzedni stan.
-- **Storage** mówi, co można spokojnie zwolnić: cache programów i gier, czyli pliki, które zrobią albo pobiorą się od nowa. Lista miejsc jest w programie, a nie zgadywana
-  z rozmiaru. Pod spodem jest lista folderów i mapa. Każdy folder ma znaczek: system, program, dane programu, Twoje pliki albo „nie wiem, co to”. Systemu, zainstalowanych
-  programów i wspólnych folderów, takich jak AppData, nie da się stąd usunąć. Reszta trafia do kosza. Jest też to, co urosło od poprzedniego skanu, i duplikaty, z których
-  zawsze zostaje co najmniej jedna kopia.
-- **Maintenance** uruchamia `chkdsk`, `sfc`, `DISM`, `defrag` i `ipconfig`, a na Linuksie `fstrim`, `journalctl` i `resolvectl`.
+- **Check** looks at this computer, not at a generic list of tips: missing drivers, updates long overdue, refresh rate, RAM speed, free space, power plan, temperatures and needless
+  startup programs. If the hardware reports errors, it sends you there first and talks about speed later.
+- **Tuning** is a closed list of settings. Each one says what you gain and what you lose. Changes are saved together with one button, and each can be undone to its previous value.
+- **Games** measures average FPS, 1% low and stutters, and checks what the system was doing at each one. It names a reason only if it was clearly more common during stutters than in the
+  rest of the game. Frames are counted from Windows events, like PresentMon does, so nothing goes into the game's process. On Linux it reads MangoHud logs.
+- **Game profile** turns on a fast power plan, switches the fan profile and makes chosen programs give way while you play, then restores everything, also after a crash.
+- **Storage** says what you can safely free: caches of programs and games, files that will be made or downloaded again. The list of places is part of the program, not guessed from size.
+  Below it are a list of folders and a map. Every folder is marked: system, program, program data, your files or unknown. The system, installed programs and shared folders such as AppData can't
+  be deleted from here. The rest goes to the bin. It also shows what has grown since the last scan, and duplicates, always leaving at least one copy.
+- **Maintenance** runs `chkdsk`, `sfc`, `DISM`, `defrag` and `ipconfig`, and on Linux `fstrim`, `journalctl` and `resolvectl`.
 
-Nie ma tu czyszczenia RAM-u i rejestru, wyłączania ochrony ani cudownych wpisów na FPS, bo nic nie dają albo szkodzą.
-Na Linuksie lista ustawień jest krótka: profil zasilania, TRIM i indeksowanie plików w KDE.
+There is no RAM or registry cleaning, no turning off protection and no magic FPS tweaks, because they do nothing or do harm.
 
 ## Apps
 
-Blackbox nie ma własnych pakietów. Zleca pracę temu, co system już zna: `winget` na Windowsie, a `pacman`, `apt`, `dnf` i Flatpak na Linuksie.
-Instalatory działają bez pytań i bez dodatkowych ofert, po kolei, bo naraz sobie przeszkadzają.
+Blackbox has no packages of its own. It hands the work to what the system already knows: `winget` on Windows, and `pacman`, `apt`, `dnf` and Flatpak on Linux.
+Installers run without questions and bundled offers, one after another.
 
-- **Usuwanie** uruchamia deinstalator programu. Potem pokazuje foldery nazwane dokładnie jak program albo jego producent. Nic nie jest zaznaczone,
-  a wybrane trafiają do kosza. Podobnych nazw nie zgaduje i nie rusza rejestru, więc znajdzie mniej niż Revo Uninstaller w trybie agresywnym, ale nie
-  skasuje cudzych plików.
-- **Arch i CachyOS** aktualizują się tylko w całości, bo częściowa aktualizacja psuje system.
-- **Jedna zgoda na wszystko** robi całą listę w jednym procesie administratora. Bez niej o zgodę pyta każdy instalator z osobna.
+- **Removing** runs the program's own uninstaller and then shows folders named exactly like the program or its publisher. Nothing is ticked, and what you choose goes to the bin.
+  It doesn't guess similar names and doesn't touch the registry.
+- **Arch and CachyOS** update only as a whole, because a partial update breaks the system.
 
-**Fresh install** zapisuje listę programów, Tuning, startup, ustawienia Blackboxa i wskazane foldery do jednego pliku `.blackbox`. To zwykły ZIP,
-więc da się go otworzyć bez Blackboxa. Po formacie pokazuje plan, w którym każdą pozycję można odznaczyć, i pamięta, gdzie skończył, jeśli komputer
-się zrestartuje. Pliki, które wyglądają na hasła, klucze albo tokeny, oraz całe profile przeglądarek są pomijane i wymienione po zapisie. Rozpoznaje je
-nazwa i treść, więc tego filtra nie warto traktować jako gwarancji: jeśli jakiś program trzyma hasła w nietypowym miejscu, nie dodawaj jego folderu.
+**Fresh install** saves your list of programs, Tuning, startup, Blackbox settings and chosen folders to one `.blackbox` file. It's an ordinary ZIP, so you can open it without Blackbox.
+After a format it shows a plan where you can untick any item, and it remembers where it stopped if the computer restarts. Files that look like passwords, keys or tokens and whole browser
+profiles are skipped and listed. They are recognized by name and content, so don't treat this filter as a guarantee.
 
-**Processes** pokazuje, co działa teraz i średnio z tygodnia. Program można zamknąć albo przełączyć w Efficiency mode (Windows).
+## What Blackbox can change
 
-## Co Blackbox może zmienić
+Only what you click:
 
-Tylko to, co klikniesz:
+- settings and services from the list in Tuning, and startup on your account (can be undone),
+- the power plan and the priority of chosen programs during a game (goes back by itself),
+- closing a program, emptying the bin, old temporary files and crash dumps (after you confirm),
+- files, folders and duplicates chosen in Storage (they go to the bin),
+- programs in Apps and folders restored by Fresh install (existing ones go to the bin),
+- fan and pump speed after you click Enable in Cooling (goes back to the BIOS),
+- Maintenance tasks and the sensor driver (with approval in the system prompt).
 
-- ustawienia i usługi z listy w Tuning oraz startup na Twoim koncie (da się cofnąć),
-- plan zasilania i pierwszeństwo wybranych programów w trakcie gry (wraca samo),
-- zamknięcie programu, czyszczenie kosza, starych plików tymczasowych i crash dumpów (po potwierdzeniu),
-- pliki, foldery i duplikaty wybrane w Storage (trafiają do kosza),
-- programy z Apps i foldery odtwarzane w Fresh install (obecne trafiają do kosza),
-- prędkość wentylatorów i pompy po kliknięciu Enable w Cooling (wraca do BIOS-u),
-- zadania z Maintenance i sterownik czujników (za zgodą w oknie systemu).
+It doesn't touch other drivers, Windows protection or the BIOS. For issues it suggests steps but repairs nothing by itself.
 
-Innych sterowników, ochrony Windowsa ani BIOS-u nie rusza. Przy issues podpowiada kroki, ale sam niczego nie naprawia.
+## Usage
 
-## Zużycie
+About 0.1-0.2% of one core and a dozen or so MB of RAM in the background. Eco mode measures every 5 seconds instead of 2. The browser draws the window, so while it is open it costs as
+much as one tab.
 
-W tle około 0,1-0,2% jednego rdzenia i kilkanaście MB RAM-u. Tryb Eco mierzy co 5 sekund zamiast co 2.
-Okno rysuje przeglądarka, więc otwarte zużywa tyle, co jedna karta. Po zamknięciu nic z niego nie zostaje w pamięci.
+## Limits
 
-## Ograniczenia
-
-- Po nagłym wyłączeniu system nie zapisuje powodu. Blackbox pokaże ostatnie pomiary, ale przyczyny nie ustali.
-- Minidump wskazuje miejsce błędu, a nie zawsze winnego. Gdy plik ma nieznaną budowę, Blackbox nikogo nie wskazuje.
-- Na Linuksie potrzebuje systemd (`journalctl`), a crashe programów widzi, gdy działa `systemd-coredump`.
-  Nagłych wyłączeń i okien, które przestały odpowiadać, na Linuksie jeszcze nie rozpoznaje.
-- Na Linuksie zwykłe konto może nie widzieć całego journala. Pomaga dodanie go do grupy `systemd-journal`.
-- Obciążenie GPU na Linuksie mierzy tylko dla AMD. W laptopie nie pyta uśpionej karty, żeby jej nie budzić.
-- Czujniki płyty bywają źle wyskalowane. Napięcie poza normą to powód, żeby sprawdzić je w BIOS-ie, a nie dowód.
-- Opisy kodów obejmują te najczęstsze. Przy pozostałych Blackbox mówi, że kodu nie zna.
+- After a sudden power-off the system doesn't record the reason. Blackbox shows the last measurements but can't establish the cause.
+- A minidump shows where the error occurred, not always who is to blame.
+- On Linux it needs systemd (`journalctl`), and sees program crashes when `systemd-coredump` is running. It doesn't recognize sudden power-offs and hung windows on Linux yet.
+- On Linux a standard account may not see the whole journal. Adding it to the `systemd-journal` group helps.
+- Board sensors can be badly scaled. A voltage outside the range is a reason to check it in the BIOS, not proof.
+- What was and wasn't checked on real hardware is listed in [PROGRESS.md](PROGRESS.md).
 
 ## Terminal
 
@@ -234,60 +199,39 @@ Okno rysuje przeglądarka, więc otwarte zużywa tyle, co jedna karta. Po zamkni
     blackbox uninstall
     blackbox help
 
-Na Windowsie działa to tak samo, choć wynik może pojawić się już za znakiem zachęty.
+On Windows it works the same way, although the result may appear after the prompt.
 
-## Prywatność
+## Privacy and security
 
-Nagrania zostają na komputerze i nigdzie nie są wysyłane. Szczegóły są w [PRIVACY.md](PRIVACY.md).
+Recordings stay on the computer and aren't sent anywhere. Details are in [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 
-## Dla programisty
+## For developers
 
-Czyste Go, bez żadnych zewnętrznych bibliotek. `./build.sh` robi oba pliki w `dist`, `go test ./...` sprawdza. `packaging/release.sh` przygotowuje wydanie razem z manifestem winget i PKGBUILD-em.
-Zasady i przepis na nową regułę są w [CONTRIBUTING.md](CONTRIBUTING.md).
+Pure Go, no external libraries. `./build.sh` makes both files in `dist`, `go test ./...` checks them. The rules and a recipe for a new diagnosis are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| Katalog | Zadanie |
+| Folder | Job |
 |---|---|
-| `internal/meter` | pomiar zużycia |
-| `internal/record` | plik nagrania, odporny na zanik prądu |
-| `internal/sensors` | temperatury, napięcia, wentylatory, bateria i mostki do innych programów |
-| `internal/probe` | odczyt procesora i układu na płycie, tabela płyt |
-| `internal/pawn` | rozmowa ze sterownikiem PawnIO |
-| `internal/helper` | usługa Blackbox Sensors i jej instalacja |
-| `internal/graphics`, `internal/pdh` | karty graficzne i liczniki Windowsa |
-| `internal/network` | router, internet, DNS i liczba połączeń programów |
-| `internal/stress` | test stabilności |
-| `internal/slow` | wykrywanie przeciążenia i freeze |
-| `internal/inventory` | snapshot systemu i porównywanie snapshotów |
-| `internal/events` | wpisy z Event Logu i journala, z których powstają issues |
-| `internal/eventlog` | cały Event Log na żądanie i katalog opisów |
-| `internal/deep` | Deep scan: SMART, minidumpy, boot log |
-| `internal/diagnose` | fakty, możliwe przyczyny i kroki dla każdego issue |
-| `internal/optimize` | startup, skan dysku, cleanup |
-| `internal/tune` | lista ustawień, historia z cofaniem, Check |
-| `internal/boost` | Game boost |
-| `internal/process` | zamykanie programów i Efficiency mode |
-| `internal/maintain` | narzędzia naprawcze systemu |
-| `internal/settings` | ustawienia |
-| `internal/box` | nagrywanie w tle i odpowiedzi na pytania o przeszłość |
-| `internal/apps`, `internal/fresh` | programy przez menedżery pakietów, profil i odtwarzanie po formacie |
-| `internal/cooling` | sterowanie wentylatorami i pompą, zabezpieczenia, strażnik |
-| `internal/disks` | SMART z historią, pomiar prędkości |
-| `internal/trace`, `internal/frames`, `internal/etw` | nagranie freeze'a i liczenie klatek |
-| `internal/setup`, `internal/update` | instalacja, usuwanie i podpisane aktualizacje |
-| `internal/language` | słownik angielski |
-| `internal/web` | lokalny serwer i okno (`ui`) |
-| `internal/shell` | pulpit: okno, ikona przy zegarze, autostart, uprawnienia |
+| `internal/meter`, `internal/record` | measuring usage and a recording file that survives a power cut |
+| `internal/sensors`, `internal/probe`, `internal/pawn`, `internal/helper` | sensors, reading the processor and board chip, PawnIO, the Blackbox Sensors service |
+| `internal/graphics`, `internal/pdh` | graphics cards and Windows counters |
+| `internal/network` | router, internet, DNS and connections per program |
+| `internal/events`, `internal/eventlog`, `internal/deep` | entries that become issues, the whole Event Log, Deep scan |
+| `internal/diagnose`, `internal/slow` | facts, possible causes and steps; overload and freezes |
+| `internal/inventory` | system snapshots and comparing them |
+| `internal/optimize`, `internal/tune`, `internal/boost`, `internal/maintain`, `internal/process` | storage and startup, settings with undo, Game boost, system tools, processes |
+| `internal/apps`, `internal/fresh` | programs through package managers, profile and restoring after a format |
+| `internal/cooling`, `internal/disks`, `internal/stress` | fans and pump, SMART and speed, stability test |
+| `internal/trace`, `internal/frames`, `internal/etw` | recording a freeze and counting frames |
+| `internal/setup`, `internal/update` | installing, removing and signed updates |
+| `internal/language` | Polish and German dictionaries |
+| `internal/box`, `internal/web`, `internal/shell`, `internal/settings` | background recording, the local server and window (`ui`), desktop integration, settings |
 
-## Licencja
+## License
 
 Copyright (C) 2026 djxxr
 
-Blackbox jest wolnym oprogramowaniem na licencji GNU GPL w wersji 3 lub, do wyboru, dowolnej późniejszej
-(`GPL-3.0-or-later`). Możesz go używać, zmieniać i rozdawać. Jeśli rozdajesz go dalej, także przerobionego,
-udostępnij kod na tej samej licencji. Program jest bez żadnej gwarancji. Pełny tekst jest w pliku [LICENSE](LICENSE).
+Blackbox is free software under the GNU GPL, version 3 or, at your option, any later version (`GPL-3.0-or-later`). You may use, change and share it. If you pass it on, also modified,
+share the code under the same license. It comes with no warranty. The full text is in [LICENSE](LICENSE).
 
-Moduły PawnIO (`internal/pawn/modules`) są na licencji GNU LGPL 2.1 lub późniejszej, a tabela płyt (`internal/probe/boards.txt`)
-powstała z LibreHardwareMonitor i jest na Mozilla Public License 2.0. Sam sterownik PawnIO nie jest częścią Blackboxa.
-
-Krój pisma Archivo ma własną licencję, SIL Open Font License:
-[internal/web/ui/fonts/LICENSE.txt](internal/web/ui/fonts/LICENSE.txt).
+The PawnIO modules (`internal/pawn/modules`) are under the GNU LGPL 2.1 or later, and the board table (`internal/probe/boards.txt`) comes from LibreHardwareMonitor under the
+Mozilla Public License 2.0. The PawnIO driver itself isn't part of Blackbox.

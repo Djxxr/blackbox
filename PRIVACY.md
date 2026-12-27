@@ -1,85 +1,67 @@
-# Co Blackbox wie i gdzie to trzyma
+# What Blackbox knows and where it keeps it
 
-Wszystko leży w jednym katalogu na Twoim komputerze:
+Everything is in one folder on your computer: `%LOCALAPPDATA%\Blackbox` on Windows, `~/.local/share/blackbox` on Linux.
 
-- Windows: `%LOCALAPPDATA%\Blackbox`
-- Linux: `~/.local/share/blackbox`
-
-| Plik | Zawartość | Jak długo |
+| File | Content | How long |
 |---|---|---|
-| `samples/` | co 2 lub 5 sekund: użycie CPU, RAM-u, dysku, GPU i sieci, nazwa programu na pierwszym planie i nazwy programów, które zużywają najwięcej. Co 10 lub 30 sekund: czujniki, czyli temperatury, napięcia, wentylatory, pobór mocy i bateria | 7, 30 albo 90 dni, domyślnie 30 (zwykle poniżej 200 MB) |
-| `snapshots/` | programy, sterowniki, autostart, usługi, zadania, porty, ustawienia i hardware, co 15 minut, tylko gdy coś się zmieniło | 120 dni |
-| `events.json` | wpisy z Event Logu o crashach, błędach, startach i aktualizacjach | 120 dni |
-| `deep.json` | wynik ostatniego Deep scan | do następnego |
-| `stability.json` | wyniki 12 ostatnich testów stabilności | do kolejnych testów |
-| `settings.json` | Twoje ustawienia | do zmiany |
-| `tuning.json` | ustawienia zmienione w Tuning i ich poprzednie wartości, potrzebne do cofania | 300 ostatnich zmian |
-| `boost.json` | wybrane gry i programy oraz stan do przywrócenia po grze | do zmiany |
-| `maintenance.json` | ostatni wynik każdego zadania z Maintenance | do następnego |
-| `log.txt` | błędy samego Blackboxa | do 1 MB i jedna starsza kopia |
-| `instance.json` | numer portu i hasło, którym okno łączy się z Blackboxem | dopóki działa |
-| `window/` | profil przeglądarki używany tylko przez okno Blackboxa | do usunięcia |
+| `samples/` | every 2 or 5 seconds: CPU, RAM, disk, GPU and network usage, the name of the program in the foreground and of those using the most. Every 10 or 30 seconds: temperatures, voltages, fans, power draw and battery | 7, 30 or 90 days, 30 by default (usually under 200 MB) |
+| `snapshots/` | programs, drivers, autostart, services, tasks, ports, settings and hardware, every 15 minutes, only if something changed | 120 days |
+| `events.json` | Event Log entries about crashes, errors, boots and updates | 120 days |
+| `deep.json` | the last Deep scan result | until the next one |
+| `stability.json` | the last 12 stability test results | until newer tests |
+| `settings.json` | your settings | until changed |
+| `tuning.json` | settings changed in Tuning and their previous values, needed for undo | last 300 changes |
+| `boost.json` | chosen games and programs, and what to restore after a game | until changed |
+| `games.json` | game file name, hours played, FPS and moments of stutters | 60 days |
+| `freeze.json` | names of drivers, disks and programs that waited for them, and times. No file names | until the next recording |
+| `scans.json` | paths and sizes of folders of 100 MB or more, to show what has grown | until later scans |
+| `disks.json` | disk model, size and SMART numbers, without the serial number | history |
+| `maintenance.json` | the last result of each Maintenance task | until the next one |
+| `log.txt` | errors of Blackbox itself | up to 1 MB and one older copy |
+| `instance.json` | the port and password the window uses to reach Blackbox | while it runs |
+| `window/` | a browser profile used only by the Blackbox window | until removed |
 
-Polecenia z autostartu, usług i zadań oraz wpisy o crashach mogą zawierać ścieżki, a w nich nazwę użytkownika.
-Czytanie Event Logu, czujników, listy programów i programu na pierwszym planie można wyłączyć w Settings, Access.
+Commands from autostart, services and tasks, and crash entries, can contain paths, and paths can contain your user name.
+Reading the Event Log, sensors, the list of programs and the foreground program can be turned off in Settings, Access.
+System, Event Log reads warnings and errors from the whole log but keeps them only in memory.
 
-Widok System, Event Log czyta ostrzeżenia i błędy z całego dziennika, ale trzyma je tylko w pamięci.
+## What it doesn't record
 
-## Czego nie zapisuje
+Window titles, visited websites, keystrokes, the screen, passwords or file contents. Disk scans and duplicates keep file names only in memory.
 
-Tytułów okien, odwiedzanych stron, klawiszy, ekranu, haseł, treści plików.
-Wyniki gier (`games.json`) mają nazwę pliku gry, godziny grania, FPS i chwile przycięć z ostatnich 60 dni.
-Nagranie freeze'a (`freeze.json`) ma nazwy sterowników, dysków i programów, które na nie czekały, oraz czasy. Nie ma w nim nazw plików.
-Skan dysku i duplikaty trzymają nazwy plików tylko w pamięci. Na dysku zostają ścieżki i rozmiary folderów od 100 MB (`scans.json`), żeby następny
-skan mógł pokazać, co urosło. Historia dysków (`disks.json`) to model, rozmiar i liczby z SMART, bez numeru seryjnego.
+A Fresh install profile is made only when you ask and only where you point. It holds program names, settings, the computer name and files from the chosen folders.
+It isn't encrypted, so treat it like your other files.
 
-Profil z Fresh install powstaje tylko na polecenie i tylko tam, gdzie wskażesz. Są w nim nazwy programów, ustawienia, nazwa komputera i pliki z wybranych
-folderów. Nie jest zaszyfrowany, więc traktuj go jak inne swoje pliki.
+## Permissions
 
-## Uprawnienia
+A standard account, no administrator. Deep scan, computer-wide settings in Tuning and Maintenance ask the system for administrator rights every time. A separate process then does one job from a
+closed list, returns the result over a local connection with a one-time token and exits. Blackbox doesn't see your password.
 
-Na co dzień zwykłe konto, bez administratora. Deep scan prosi system o prawa administratora za każdym razem.
-Uruchamia wtedy osobny proces, który czyta wybrane źródła i oddaje wynik przez lokalne połączenie z jednorazowym
-tokenem. Nie zapisuje plików, niczego nie zmienia i zaraz się kończy. Blackbox nie widzi Twojego hasła.
+If you install it, the Blackbox Cooling service keeps curves, fan names and the list of games with a profile in `Program Files\Blackbox\cooling.json` (Linux: `/var/lib/blackbox-cooling`), and
+the identifier of the account that turned it on. Removing the service removes this data too.
 
-Ustawienia dla całego komputera (Tuning) i zadania z Maintenance też robi osobny proces, za każdym razem za zgodą w oknie systemu.
-Zna tylko zamkniętą listę ustawień i zadań, więc nie da się mu podać własnego polecenia.
+If you install it, the Blackbox Sensors service runs as administrator and reads only processor and sensor chip registers and disk SMART. Apart from its own file in Program Files and the key
+`HKLM\SOFTWARE\Blackbox` it writes nothing. Remove it in Settings, Sensors.
 
-Usługa Blackbox Cooling, jeśli ją zainstalujesz, trzyma krzywe, nazwy wentylatorów i listę gier z profilem w `Program Files\Blackbox\cooling.json`
-(Linux: `/var/lib/blackbox-cooling`) oraz identyfikator konta, które ją włączyło. Usunięcie usługi usuwa też te dane.
+## Network
 
-Usługa Blackbox Sensors, jeśli ją zainstalujesz, działa jako administrator i czyta tylko rejestry procesora, układu czujników
-na płycie i SMART dysków. Oprócz własnego pliku w Program Files i klucza `HKLM\SOFTWARE\Blackbox` niczego nie zapisuje. Widać od niej nazwę procesora,
-płyty i same liczby. Usuwa się ją w Settings, Sensors.
+Recordings are never sent anywhere. Only four things reach the internet, all of them only when you turn them on or click:
 
-## Sieć
+- **Network checks**, off by default. Every 5 seconds (15 in Eco mode) empty pings to the router, 1.1.1.1 (Cloudflare) and 8.8.8.8 (Google), and if they don't come back, a connection attempt to
+  these addresses on port 443. Every 30 seconds a question to your DNS for `example.com`. They carry nothing about you, but as with any connection your IP address is visible.
+- **Apps**: the system's package manager (`winget`, `pacman`, `apt`, `dnf`, Flatpak) talks to its own servers. It gets package names and what you type in the search.
+- **New versions of Blackbox**, off until you agree. Once a day or on a click it downloads one file with the latest version number from GitHub. It doesn't send its own version or anything about the
+  computer, but GitHub sees the IP address. The program itself is downloaded only after a click. A build without a release address connects nowhere.
+- **“Install driver”**: winget downloads PawnIO.
 
-Nagrań nigdzie nie wysyła. Do internetu wychodzą tylko cztery rzeczy, wszystkie dopiero wtedy, gdy je włączysz albo klikniesz:
+The window uses the address `127.0.0.1`, unreachable from other computers, and needs a one-time ticket. Chrome, Edge or Brave draws it, and the browser may contact its maker independently of Blackbox.
+On Windows, Blackbox also asks `127.0.0.1:8085`, which is LibreHardwareMonitor on the same computer. You can turn it off in Settings, Sensors.
 
-- **Sprawdzanie sieci**, domyślnie wyłączone. Co 5 sekund (w trybie Eco co 15) puste pingi do routera, 1.1.1.1 (Cloudflare) i 8.8.8.8 (Google),
-  a gdy nie wracają, próba połączenia z tymi adresami na porcie 443. Co 30 sekund pytanie do Twojego DNS o `example.com`.
-  Nie ma w nich niczego o Tobie, ale jak przy każdym połączeniu widać adres IP. Zapisywane są same czasy odpowiedzi i rodzaj połączenia,
-  razem z pomiarami w `samples/`. Lista połączeń programów to tylko liczby i nie jest zapisywana.
-- **Apps**: po otwarciu listy, wyszukaniu albo instalacji pracuje menedżer pakietów systemu (`winget`, `pacman`, `apt`, `dnf`, Flatpak) i łączy się
-  ze swoimi serwerami. Dostaje nazwy pakietów i to, co wpiszesz w wyszukiwarkę. Blackbox sam niczego nie pobiera.
-- **Nowe wersje Blackboxa**, domyślnie wyłączone. Raz na dobę albo po kliknięciu pobiera z GitHuba jeden plik z numerem najnowszej wersji. Nie wysyła
-  własnego numeru ani niczego o komputerze, ale GitHub widzi adres IP. Sam program pobiera dopiero po kliknięciu. Kompilacja bez adresu wydań nie łączy się nigdzie.
-- **„Zainstaluj sterownik”**: winget, część Windowsa, pobiera PawnIO.
+## A report for someone
 
-Okno łączy się przez adres `127.0.0.1`, niedostępny z innych
-komputerów, i wpuszczane jest tylko z jednorazową wejściówką. Samo okno rysuje Chrome, Edge albo Brave.
-Przeglądarka może łączyć się ze swoim producentem niezależnie od Blackboxa.
+“Prepare report” puts together a text about one issue and shows all of it. Blackbox hides the user and computer name, but it can't recognize other private things, so read it before sending.
+The text goes to the clipboard only when you click “Copy”.
 
-Na Windowsie Blackbox pyta też adres `127.0.0.1:8085`, czyli program LibreHardwareMonitor na tym samym komputerze.
-Wyłącza to przełącznik w Settings, Access.
+## Deleting
 
-## Raport dla kogoś
-
-„Przygotuj raport” składa tekst o jednym issue i pokazuje go w całości. Blackbox zasłania w nim nazwę użytkownika
-i komputera, ale nie rozpozna innych prywatnych rzeczy, więc przeczytaj go przed wysłaniem.
-Tekst trafia do schowka dopiero po kliknięciu „Kopiuj”. Tak samo działa lista przerw dla operatora.
-
-## Usuwanie
-
-Historię usuwa przycisk w Settings, Recording. Żeby usunąć wszystko: cofnij zmiany w Optimize, Tuning, usuń usługę w Settings, Sensors, wyłącz autostart, zakończ Blackboxa z menu
-przy zegarze albo komendą `blackbox stop`, skasuj katalog z danymi i sam program. Nic więcej nie zostaje.
+A button in Settings, Recording deletes the history. To remove everything, uninstall Blackbox and choose to delete the recordings too.

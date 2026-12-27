@@ -1,7 +1,7 @@
-// Narzędzie dla wydawcy. Zwykły użytkownik ani zwykła kompilacja go nie potrzebują.
+// A tool for the publisher. Neither an ordinary user nor an ordinary build needs it.
 //
-//	go run ./tools/release key KATALOG              robi parę kluczy; prywatny nigdy nie może trafić do repozytorium
-//	go run ./tools/release sign KLUCZ WERSJA ADRES WINDOWS LINUX OPIS.json > release.json
+//	go run ./tools/release key FOLDER              makes a pair of keys; the private one must never get into the repository
+//	go run ./tools/release sign KEY VERSION ADDRESS WINDOWS LINUX NEWS.json > release.json
 package main
 
 import (
@@ -51,7 +51,7 @@ func run(arguments []string) error {
 		if err != nil || len(key) != ed25519.PrivateKeySize {
 			return fmt.Errorf("this is not a private key")
 		}
-		release := update.Release{Version: arguments[2], Notes: []string{}, Files: map[string]update.File{}}
+		release := update.Release{Version: arguments[2], Files: map[string]update.File{}}
 		for i, system := range []string{"windows", "linux"} {
 			content, err := os.ReadFile(arguments[4+i])
 			if err != nil {
@@ -64,7 +64,7 @@ func run(arguments []string) error {
 		if err != nil {
 			return err
 		}
-		if err := json.Unmarshal(news, &release); err != nil || release.Version != arguments[2] || len(release.Notes) == 0 {
+		if err := json.Unmarshal(news, &release); err != nil || release.Version != arguments[2] || len(release.News["en"]) == 0 {
 			return fmt.Errorf("%s: no notes for version %s", arguments[6], arguments[2])
 		}
 		signed, err := update.Sign(release, key)

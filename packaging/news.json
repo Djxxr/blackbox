@@ -1,13 +1,20 @@
 {
-  "version": "1.3.0",
-  "notes": [
-    "Blackbox sam sprawdza, czy jest nowa wersja, i instaluje ją po kliknięciu.",
-    "Przy dwóch kartach graficznych czyta osobną, a nie wbudowaną w procesor.",
-    "Na Linuksie czyta karty NVIDIA."
-  ],
-  "english": [
-    "Blackbox checks for new versions and installs them when you click.",
-    "With two graphics cards, it reads the dedicated one instead of the one built into the processor.",
-    "On Linux, it reads NVIDIA cards."
-  ]
+  "version": "1.4.0",
+  "news": {
+    "en": [
+      "Blackbox now speaks English, Polish and German. Setup starts with the choice.",
+      "Updates: Blackbox finds new versions and installs them when you click.",
+      "With two graphics cards, it reads the dedicated one. On Linux, it reads NVIDIA cards."
+    ],
+    "pl": [
+      "Blackbox mówi po angielsku, polsku i niemiecku. Konfigurator zaczyna od wyboru.",
+      "Aktualizacje: Blackbox znajduje nowe wersje i instaluje je po kliknięciu.",
+      "Przy dwóch kartach graficznych czyta osobną. Na Linuksie czyta karty NVIDIA."
+    ],
+    "de": [
+      "Blackbox spricht Englisch, Polnisch und Deutsch. Die Einrichtung beginnt mit der Auswahl.",
+      "Updates: Blackbox findet neue Versionen und installiert sie nach einem Klick.",
+      "Bei zwei Grafikkarten liest es die eigenständige. Unter Linux liest es NVIDIA-Karten."
+    ]
+  }
 }

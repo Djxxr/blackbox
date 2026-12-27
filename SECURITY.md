@@ -1,63 +1,53 @@
-# Bezpieczeństwo
+# Security
 
-Blackbox bywa administratorem, więc tu jest spisane, kiedy, po co i co go wtedy ogranicza.
+Blackbox is sometimes an administrator, so this lists when, why and what limits it then.
 
-## Czym Blackbox nie jest
+This is not an antivirus. It doesn't look for malware and doesn't replace the protection of your system. It doesn't turn off Defender, Memory Integrity, SmartScreen, Secure Boot or UAC, and has no button for it.
 
-To nie jest antywirus. Nie szuka złośliwego oprogramowania i nie zastępuje ochrony systemu. Nie wyłącza Defendera, Memory Integrity, SmartScreen,
-Secure Boot ani UAC i nie ma do tego przycisku.
+## Processes
 
-## Procesy
-
-| Proces | Prawa | Co może | Kiedy działa |
+| Process | Rights | What it can do | When it runs |
 | --- | --- | --- | --- |
-| Blackbox w tle | zwykłe konto | mierzy, zapisuje, podaje okno na `127.0.0.1` | cały czas |
-| `deep` | administrator | czyta SMART, minidumpy, dziennik startu | po kliknięciu, do 3 minut |
-| `tune` | administrator | zapisuje ustawienia z zamkniętej listy | po kliknięciu, chwilę |
-| `maintain` | administrator | uruchamia zadanie z zamkniętej listy | po kliknięciu |
-| `trace` | administrator | słucha zdarzeń jądra o sterownikach i dyskach | po kliknięciu, do 15 minut |
-| `frames` | administrator | liczy klatki albo dopisuje konto do grupy „Użytkownicy dzienników wydajności” | po kliknięciu, do końca grania |
-| `apps` | administrator | instaluje, aktualizuje, usuwa pakiety po nazwie | po kliknięciu, tylko przy „jednej zgodzie na wszystko” i na Linuksie |
-| `setup` | administrator | kopiuje własny plik do Program Files (Linux: `/usr/local`), dodaje wpis do menu i listy programów albo je usuwa | po kliknięciu, chwilę |
-| Blackbox Cooling | usługa | czyta czujniki, zmienia prędkość wentylatorów na znanych płytach | jeśli ją zainstalujesz |
-| `cooling-guard` | jak usługa | przywraca ustawienia BIOS-u i kończy usługę Cooling, gdy ta zamilknie | razem ze sterowaniem |
-| Blackbox Sensors | usługa | czyta rejestry CPU i układu czujników | jeśli ją zainstalujesz |
+| Blackbox in the background | standard account | measures, records, serves the window on `127.0.0.1` | all the time |
+| `deep` | administrator | reads SMART, minidumps, the boot log | after a click, up to 3 minutes |
+| `tune` | administrator | saves settings from a closed list | after a click, a moment |
+| `maintain` | administrator | runs a task from a closed list | after a click |
+| `trace` | administrator | listens to kernel events about drivers and disks | after a click, up to 15 minutes |
+| `frames` | administrator | counts frames, or adds the account to “Performance Log Users” | after a click, until the game ends |
+| `apps` | administrator | installs, updates and removes packages by name | after a click, only with “one approval for everything” and on Linux |
+| `setup` | administrator | copies its own file to Program Files (Linux: `/usr/local`), adds the menu and program list entry, or removes them | after a click, a moment |
+| Blackbox Cooling | service | reads sensors, changes fan speed on known boards | if you install it |
+| `cooling-guard` | like the service | restores BIOS settings and ends the Cooling service if it goes silent | together with fan control |
+| Blackbox Sensors | service | reads CPU and sensor chip registers | if you install it |
 
-## Kto może czego spróbować
+## Who could try what
 
-**Strona w przeglądarce.** Okno słucha tylko na `127.0.0.1`, sprawdza `Host` i `Origin`, wpuszcza po jednorazowej wejściówce ważnej minutę, a potem po
-ciasteczku `HttpOnly`, `SameSite=Strict`. CSP pozwala tylko na własne pliki.
+**A page in the browser.** The window listens only on `127.0.0.1`, checks `Host` and `Origin`, lets in with a one-time ticket valid for a minute, then with an `HttpOnly`, `SameSite=Strict` cookie. The CSP allows only its own files.
 
-**Inny użytkownik tego komputera.** Sekret leży w katalogu konta z prawami tylko dla niego.
+**Another user of this computer.** The secret is in the account's folder with rights only for that account.
 
-**Program działający na tym samym koncie.** Przed nim Blackbox nie chroni i nie może: taki program ma te same prawa, co Ty. Pilnuje za to, żeby nie dało się przez
-Blackboxa dostać więcej. Procesy administratora:
+**A program running on the same account.** Blackbox doesn't and can't protect against it: such a program has the same rights as you. It does make sure that nobody gains more through Blackbox. Administrator processes:
 
-- przyjmują tylko nazwy z zamkniętej listy, a nie polecenia ani ścieżki; nazwa pakietu nie może zaczynać się od `-` ani zawierać spacji,
-- ładują DLL tylko z `System32` i zaczynają z czystym środowiskiem (oprócz `apps`, bo instalatory potrzebują zwykłego; tam `winget` jest brany z pakietu
-  systemowego, a nie ze ścieżki, którą da się podmienić),
-- nie zapisują plików w katalogu użytkownika, tylko oddają wynik przez lokalne połączenie z tokenem na jedną pracę.
+- accept only names from a closed list, not commands or paths; a package name can't start with `-` or contain spaces,
+- load DLLs only from `System32` and start with a clean environment (except `apps`, because installers need an ordinary one; `winget` is taken from the system package there, not from a path that could be swapped),
+- write no files in the user's folder, but return the result over a local connection with a token for one job.
 
-**Usługa Cooling** przyjmuje polecenia, więc jest osobna od Sensors, która nie przyjmuje żadnych. Słucha na lokalnym potoku dostępnym tylko dla systemu, administratora
-i konta, które ją włączyło. Każde ustawienie sprawdza sama: minimum pompy, próg temperatury i zakres są w usłudze, więc program z tego konta może co najwyżej zrobić hałas
-albo włączyć ciszę w dozwolonych granicach. Pliki usługi i jej ustawienia leżą w Program Files, gdzie zapisuje tylko administrator.
+**The Cooling service** takes commands, so it is separate from Sensors, which takes none. It listens on a local pipe available only to the system, the administrator and the account that turned it on. It checks every setting
+itself: the pump minimum, the temperature threshold and the range are in the service.
 
-**Podstawiony plik `.blackbox`.** Nie może wyjść poza katalog konta, trafić do `.ssh`, autostartu ani podobnych miejsc, a ustawienia przyjmuje tylko z listy w programie.
-Wczytanie niczego nie zmienia, pokazuje plan. Nadal może zawierać konfigurację, której nie chcesz, więc otwieraj tylko własne pliki.
+**A planted `.blackbox` file.** It can't leave the account's folder or reach `.ssh`, autostart and similar places, and settings are accepted only from the program's list. Loading it changes nothing and shows a plan. It can still
+hold a configuration you don't want, so open only your own files.
 
-**Podmieniona aktualizacja.** Opis wydania ma podpis ed25519, a klucz publiczny jest w programie. Podpis, sumę SHA-256 i to, że wersja jest nowsza, proces administratora
-sprawdza sam na treści, którą zaraz zapisze. Podmiana pliku między pobraniem a zgodą nic więc nie da. Klucz prywatny ma tylko wydawca i nie ma go w repozytorium.
+**A swapped update.** The release description has an ed25519 signature, and the public key is in the program. The administrator process itself checks the signature, the SHA-256 and that the version is newer, on the very content it is
+about to save. Swapping the file between the download and the approval therefore achieves nothing. Only the publisher has the private key, and it isn't in the repository.
 
-## Znane ograniczenia
+## Known limits
 
-- `blackbox.exe` nie jest podpisany certyfikatem, więc Windows pokazuje „nieznany wydawca” i nie odróżni oryginału od podróbki.
-- Plik w Dokumentach może podmienić każdy program z tego konta. Następna zgoda administratora trafiłaby wtedy do podmienionego pliku. Naprawia to instalacja
-  w Program Files.
-- „Jedna zgoda na wszystko” oznacza, że każdy instalator z listy działa jako administrator, także taki, który sam by o to nie poprosił.
+- `blackbox.exe` isn't signed with a certificate, so Windows shows “unknown publisher”.
+- Any program on the same account can swap a file in Downloads or Documents. Installing Blackbox to Program Files fixes that.
+- “One approval for everything” means every installer on the list runs as administrator, also one that wouldn't ask for it.
+- A member of “Performance Log Users” can listen to performance events of the whole system from other programs too. Blackbox adds your account only after a separate click.
 
-- Członek grupy „Użytkownicy dzienników wydajności” może też z innych programów słuchać zdarzeń wydajności całego systemu. Dlatego Blackbox dopisuje do niej tylko
-  na osobne kliknięcie, a bez tego wystarczy jednorazowy pomiar.
+## Reporting a hole
 
-## Zgłoszenie dziury
-
-Prywatnie do autora, a nie w publicznym issue. Opisz kroki i wersję (`blackbox version`).
+Privately to the author, not in a public issue: use “Report a vulnerability” in the Security tab. Describe the steps and the version (`blackbox version`).
