@@ -1,6 +1,10 @@
-# Blackbox
+<p align="center">
+  <img src="assets/icon.svg" width="140" alt="Blackbox logo">
+</p>
+<h1 align="center">Blackbox</h1>
+<p align="center">Open source PC toolkit for Windows and Linux</p>
 
-Open source PC toolkit for Windows and Linux. The app speaks **English, Polish and German**: it asks on first launch, and you can change it in Settings, General.
+The app speaks **English, Polish and German**: it asks on first launch, and you can change it in Settings, General.
 
 Blackbox helps you find out why a computer froze, showed a Blue Screen or turned itself off, and why a program crashed. It reads the Event Log, measures
 the load and explains it in plain words. It also installs and removes programs, sets a computer up after a format, watches your disks, controls fans and counts FPS.
