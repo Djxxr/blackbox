@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"blackbox/internal/language"
+	"blackbox/internal/self"
 )
 
 const (
@@ -57,7 +58,7 @@ func AdoptAutostart() error {
 }
 
 func Elevate(arguments ...string) error {
-	program, err := os.Executable()
+	program, err := self.Path()
 	if err != nil {
 		return err
 	}
@@ -161,7 +162,7 @@ func AddToMenu(icon []byte) (string, error) {
 }
 
 func writeLauncher(path, arguments string) error {
-	program, err := os.Executable()
+	program, err := self.Path()
 	if err != nil {
 		return err
 	}

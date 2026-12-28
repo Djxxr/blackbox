@@ -17,6 +17,12 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go test -v -run "TestRealStart" ./internal/boots
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y squashfs-tools >/dev/null
+          ./build.sh dist
+          packaging/appimage.sh dist/blackbox dist/Blackbox.AppImage
+          dist/Blackbox.AppImage --appimage-extract-and-run version
       # Real installing, updating and removing on a machine that is about to disappear.
       - if: runner.os == 'Windows'
         run: go test -v -run "TestInstallUpdateRemove|TestUpdateKeepsTheWindow" .

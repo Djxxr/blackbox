@@ -29,7 +29,7 @@ Uninstall it in Windows Settings or with `blackbox uninstall`. That also removes
 **Windows:** open `blackbox.exe`. It sits next to the clock: the left button opens the window, the right one a menu.
 Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate.
 
-**Linux:** `chmod +x blackbox && ./blackbox`. `./blackbox menu` adds it to the program menu. The icon shows up in the tray of KDE, and
+**Linux:** `chmod +x Blackbox.AppImage && ./Blackbox.AppImage`. `./Blackbox.AppImage menu` adds it to the program menu. The icon shows up in the tray of KDE, and
 of GNOME with the AppIndicator extension.
 Once installed, the command is called `blackbox-pc`, because `blackbox` is also a window manager.
 

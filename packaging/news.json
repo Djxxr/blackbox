@@ -1,20 +1,14 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "news": {
     "en": [
-      "Replay on an issue plays the minute before it on the diagram: usage, temperatures and fans as they were, up to the moment the recording breaks off. You can drag along the line or take 10 minutes.",
-      "Click a part on Overview and it grows into its own page with a large chart from the last minute, hour, day or week.",
-      "Issues and sensor charts open the same way and fold back into their place."
+      "Linux: Blackbox is also an AppImage, with its own icon."
     ],
     "pl": [
-      "„Odtwórz” przy kłopocie pokazuje na schemacie minutę przed nim: zużycie, temperatury i wentylatory takie, jakie były, aż do chwili, gdy nagranie się urywa. Możesz przeciągać po linii albo wziąć 10 minut.",
-      "Kliknij część na Overview, a rozrośnie się w swoją stronę z dużym wykresem z ostatniej minuty, godziny, doby albo tygodnia.",
-      "Tak samo otwierają się kłopoty i wykresy czujników, a potem składają się na swoje miejsce."
+      "Linux: Blackbox jest też jako AppImage, z własną ikoną."
     ],
     "de": [
-      "„Abspielen“ bei einem Problem zeigt die Minute davor im Schaubild: Auslastung, Temperaturen und Lüfter, wie sie waren, bis die Aufzeichnung abbricht. Du kannst die Linie entlangziehen oder 10 Minuten nehmen.",
-      "Klick in Overview auf ein Bauteil und es wächst zu einer eigenen Seite mit großem Diagramm der letzten Minute, Stunde, des letzten Tages oder der letzten Woche.",
-      "Probleme und Sensordiagramme öffnen sich genauso und klappen an ihren Platz zurück."
+      "Linux: Blackbox gibt es auch als AppImage mit eigenem Symbol."
     ]
   }
 }

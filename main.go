@@ -27,6 +27,7 @@ import (
 	"blackbox/internal/maintain"
 	"blackbox/internal/process"
 	"blackbox/internal/run"
+	"blackbox/internal/self"
 	"blackbox/internal/sensors"
 	"blackbox/internal/settings"
 	"blackbox/internal/setup"
@@ -39,7 +40,7 @@ import (
 	"blackbox/internal/web"
 )
 
-var version = "1.8.0" // a variable, so that a test can build two versions
+var version = "1.8.1" // a variable, so that a test can build two versions
 
 const (
 	instanceFile    = "instance.json"
@@ -59,6 +60,7 @@ type instance struct {
 }
 
 func main() {
+	self.LetGo()
 	shell.Harden()
 	setup.Icon = icon
 	language.Use("en")
@@ -174,7 +176,7 @@ func background(directory string) (instance, error) {
 			return running, err
 		}
 	}
-	program, err := os.Executable()
+	program, err := self.Path()
 	if err != nil {
 		return running, err
 	}

@@ -17,6 +17,7 @@ if [ -n "$key" ]; then
 	extra="-X blackbox/internal/update.Address=$address -X blackbox/internal/update.Key=$(cat "$key.pub") -X blackbox/internal/update.Home=$home -X blackbox/internal/update.Commit=$commit"
 fi
 BLACKBOX_LDFLAGS="$extra" ./build.sh "$out"
+packaging/appimage.sh "$out/blackbox" "$out/Blackbox.AppImage"
 tar --exclude=./dist --exclude=./.git "--exclude=*.key" "--exclude=*.key.pub" --transform "s,^\.,blackbox-$version," -czf "$out/blackbox-$version-source.tar.gz" .
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 fill() {
@@ -28,5 +29,5 @@ fill packaging/aur/PKGBUILD "$out/aur/PKGBUILD"
 if [ -n "$key" ]; then
 	go run ./tools/release sign "$key" "$version" "$url" "$out/blackbox.exe" "$out/blackbox" packaging/news.json "$commit" >"$out/release.json"
 fi
-(cd "$out" && sha256sum blackbox blackbox.exe blackbox-*.tar.gz >SHA256SUMS)
+(cd "$out" && sha256sum blackbox blackbox.exe Blackbox.AppImage blackbox-*.tar.gz >SHA256SUMS)
 echo "done: $out"

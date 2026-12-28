@@ -79,7 +79,7 @@ Also inside:
 ## Getting started
 
 - **Windows:** Download [blackbox.exe](https://github.com/Djxxr/blackbox/raw/download/blackbox.exe) and open it. It sits next to the clock.
-- **Linux:** Download [blackbox](https://github.com/Djxxr/blackbox/raw/download/blackbox), then `chmod +x blackbox && ./blackbox`. It needs systemd.
+- **Linux:** Download [Blackbox.AppImage](https://github.com/Djxxr/blackbox/raw/download/Blackbox.AppImage), allow it to run (`chmod +x Blackbox.AppImage`) and open it. Without FUSE take the plain [blackbox](https://github.com/Djxxr/blackbox/raw/download/blackbox) file. Both need systemd.
 
 Windows may warn about an unknown publisher, because the file isn't signed with a paid certificate. The window needs Chrome, Chromium, Edge or Brave.
 

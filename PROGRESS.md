@@ -2,6 +2,7 @@
 
 ## Versions
 
+- **1.8.1.** An AppImage with an icon for Linux.
 - **1.8.0.** Replay: the minute (or 10) before an issue plays on the Overview diagram and ends where the recording does. Parts, issues and sensor charts grow into their own view and fold back.
 - **1.7.1.** Icons in the menus. Settings, Look: icons and names, only icons with the name on hover, or only names. In a narrow window the names give way by themselves.
 - **1.7.0.** A livelier Overview: case fans at their real pace, heat on parts, the power the CPU and GPU draw. An opening animation. Settings, Look with a color of your own.
@@ -21,7 +22,7 @@
 
 1. The number in `main.go` and `assets/resources.rc`, what's new in `packaging/news.json` in three languages.
 2. `packaging/release.sh` with the private key.
-3. The files from `dist/release` go to the `download` branch: into a folder named after the version, plus `blackbox.exe`, `blackbox` and `release.json` at the top. Installed copies read `release.json` from there.
+3. The files from `dist/release` go to the `download` branch: into a folder named after the version, plus `blackbox.exe`, `blackbox`, `Blackbox.AppImage` and `release.json` at the top. Installed copies read `release.json` from there.
 
 ## Decisions
 
