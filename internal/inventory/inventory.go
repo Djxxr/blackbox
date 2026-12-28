@@ -25,7 +25,6 @@ const (
 	Hardware  Category = "hardware"
 )
 
-// Categories in the order in which they are worth reading when something broke.
 var Categories = []struct {
 	ID    Category `json:"id"`
 	Title string   `json:"title"`
@@ -41,35 +40,30 @@ var Categories = []struct {
 	{Hardware, "Hardware"},
 }
 
-// Item is one thing in the system. Its identity comes from the category and key, and Value reveals a change.
 type Item struct {
 	Category Category `json:"category"`
 	Key      string   `json:"key"`
 	Name     string   `json:"name"`
-	Value    string   `json:"value"`          // a version, a command or a state
-	Note     string   `json:"note,omitempty"` // an explanation whose change means nothing
+	Value    string   `json:"value"`
+	Note     string   `json:"note,omitempty"`
 }
 
 type Snapshot struct {
-	Time  time.Time `json:"time"`
-	Form  int       `json:"form,omitempty"` // 0 is the time when the sources were in Polish
-	Items []Item    `json:"items"`
-	// Failed is the categories that couldn't be read. Comparing skips them,
-	// because otherwise a momentary error would look like removing everything.
+	Time   time.Time  `json:"time"`
+	Form   int        `json:"form,omitempty"`
+	Items  []Item     `json:"items"`
 	Failed []Category `json:"failed,omitempty"`
 }
 
-// Change describes a difference: no Before is something new, no After is something removed.
 type Change struct {
 	Category Category `json:"category"`
 	Name     string   `json:"name"`
-	Kind     string   `json:"kind"` // added, removed albo changed
+	Kind     string   `json:"kind"`
 	Before   string   `json:"before,omitempty"`
 	After    string   `json:"after,omitempty"`
 	Note     string   `json:"note,omitempty"`
 }
 
-// collector reads one category.
 type collector struct {
 	category Category
 	collect  func() ([]Item, error)
@@ -94,7 +88,6 @@ func Take() Snapshot {
 	return snapshot
 }
 
-// tidy sorts the list and removes repeats that the system gives in several places.
 func tidy(items []Item) []Item {
 	slices.SortStableFunc(items, func(a, b Item) int {
 		return cmp.Or(cmp.Compare(a.Category, b.Category), cmp.Compare(a.Key, b.Key), cmp.Compare(a.Value, b.Value))
@@ -153,10 +146,8 @@ func Diff(before, after Snapshot) []Change {
 	return changes
 }
 
-// Form is the current way of writing snapshots.
 const Form = 1
 
-// Modern turns an old snapshot into today's form, so that a change of words in Blackbox doesn't look like a change in the system.
 func (s *Snapshot) Modern() {
 	if s.Form >= Form {
 		return
@@ -179,7 +170,6 @@ func (s *Snapshot) Modern() {
 		item.Key = strings.Join(parts, ":")
 		item.Name = oldWords.Replace(language.Original(item.Name))
 		item.Note = oldWords.Replace(language.Original(item.Note))
-		// The value is often a command, so only the words Blackbox put in front of it change.
 		for _, word := range oldStates {
 			if rest, ok := strings.CutPrefix(item.Value, word[0]); ok {
 				item.Value = word[1] + rest

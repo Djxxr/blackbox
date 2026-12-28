@@ -40,7 +40,6 @@ func powerLossAt(at time.Time) events.Event {
 	return events.Event{Time: at, Kind: events.Power, Type: events.PowerLoss, Title: "power-off"}
 }
 
-// Every rule must give a full set: description, facts, limits of knowledge and steps, and the window can't get null instead of a list.
 func TestEveryRuleExplainsItself(t *testing.T) {
 	for kind := range rules {
 		issue := only(t, Evidence{Windows: true, Events: []events.Event{{Time: evening, Type: kind, Program: "game.exe", Code: "0x1"}}})
@@ -78,7 +77,6 @@ func TestPowerLossWithoutEvidenceNamesNoStrongCause(t *testing.T) {
 	}
 }
 
-// The sample from before a sudden power-off lies between two boots, not right before the entry.
 func TestPowerLossLooksAtTheSessionThatEnded(t *testing.T) {
 	before, after := evening.Add(-5*time.Hour), evening.Add(-10*time.Second)
 	var earliest, latest time.Time

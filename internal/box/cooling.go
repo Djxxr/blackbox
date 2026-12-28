@@ -10,8 +10,6 @@ import (
 
 const samplesKept = 2 * time.Minute
 
-// Temperatures returns recorded temperatures from the given time. They stay in memory for a while, because while a curve is being drawn
-// the window asks for them after every change.
 func (b *Box) Temperatures(from, to int64) ([]cooling.Sample, error) {
 	b.coolMutex.Lock()
 	defer b.coolMutex.Unlock()
@@ -38,7 +36,7 @@ func (b *Box) Temperatures(from, to int64) ([]cooling.Sample, error) {
 	})
 	if err == nil {
 		b.coolSamples, b.coolRead = samples, time.Now()
-		time.AfterFunc(samplesKept, func() { // a week of recordings has no business in memory when nobody is looking at it
+		time.AfterFunc(samplesKept, func() {
 			b.coolMutex.Lock()
 			defer b.coolMutex.Unlock()
 			if time.Since(b.coolRead) >= samplesKept {

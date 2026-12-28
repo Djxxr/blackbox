@@ -99,7 +99,6 @@ func TestMarksMatch(t *testing.T) {
 	}
 }
 
-// The window and Go have their own copies of the same rules. This test makes sure they don't drift apart.
 func TestWindowAgrees(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -142,15 +141,12 @@ var (
 	letters = regexp.MustCompile(`\pL{3,}`)
 	verb    = regexp.MustCompile(`%[-+#0]*[0-9*]*(\.[0-9]+)?[a-zA-Z]`)
 	polish  = regexp.MustCompile(`[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]`)
-	// Polish on purpose: words from the Polish Windows, the language's own name, a system file.
-	// A sentence: starts with a capital letter, has at least three words and ends like a sentence.
 	visible = regexp.MustCompile(`^\p{Lu}\pL*['’]?\pL* [^{}<>\\/]*\pL{2,} .*\pL{2,}.*[.?]$`)
 	exempt  = regexp.MustCompile(`^\(\?i\)|^\^|^\[(Unit|Desktop Entry)\]|^#version|^Polski$`)
 )
 
 func fill(text string) string { return strings.ReplaceAll(text, "{}", "X7") }
 
-// TestSourcesAreInEnglish finds sentences that would stay in Polish in every language.
 func TestSourcesAreInEnglish(t *testing.T) {
 	for _, text := range everything(t) {
 		if polish.MatchString(text) && !exempt.MatchString(text) && !old[text] {
@@ -159,7 +155,6 @@ func TestSourcesAreInEnglish(t *testing.T) {
 	}
 }
 
-// TestNothingMissing checks that every sentence known in one language is known in the others.
 func TestNothingMissing(t *testing.T) {
 	all := dictionaries(t)
 	for key := range all["pl"] {
@@ -181,7 +176,6 @@ func TestNothingMissing(t *testing.T) {
 	}
 }
 
-// literals gives the texts the window and terminal may show: whole sentences and those the dictionaries know.
 func literals(t *testing.T) []string {
 	known := dictionaries(t)["pl"]
 	return collect(t, func(text string) bool {
@@ -258,7 +252,6 @@ func fromGo(file *ast.File, add func(string)) {
 	})
 }
 
-// fromScript takes texts out of JS together with templates inside templates. It is enough for the files of this window.
 func fromScript(source string, add func(string)) {
 	var code func(i int, end byte) int
 	code = func(i int, end byte) int {
@@ -308,13 +301,11 @@ func fromScript(source string, add func(string)) {
 	code(0, 0)
 }
 
-// same holds texts that need no entry: month names are translated together with the day, and one is a quote from Windows.
 var same = map[string]bool{
 	"January": true, "February": true, "March": true, "April": true, "May": true, "June": true, "July": true, "August": true, "September": true,
 	"October": true, "November": true, "December": true, "The IO operation at logical block address 0x2a4c10 for Disk 0 was retried.": true,
 }
 
-// old holds the Polish words by which Blackbox recognizes its own recordings from before version 1.4, and the name of the language.
 var old = map[string]bool{
 	"wyłączony: ": true, "wyłączone: ": true, "Włączona": true, "Włączony": true, "Wyłączona": true, "Wyłączony": true,
 	"Pobór mocy": true, "Średni zegar": true, "Napięcie": true, "Wybierz język": true,

@@ -1,17 +1,13 @@
-// The opening: the line from the logo runs through the window and turns into the diagram of the computer.
-// The first half is pure CSS and covers the time the window needs anyway. The second one starts only when the content is ready.
-
 import { animate } from "./motion.js";
 import { element } from "./words.js";
 
-const AT_LEAST = 620; // the line has to reach the logo first
-const AT_MOST = 2600; // the content can come later, but nobody waits for the animation
+const AT_LEAST = 620;
+const AT_MOST = 2600;
 const root = document.documentElement;
 const began = performance.now();
 
 export const opening = root.classList.contains("opening");
 
-/** `ready` is a promise of the first view. */
 export async function introduce(ready) {
   if (!opening) return;
   const skip = new Promise((resolve) => ["pointerdown", "keydown"].forEach((name) => addEventListener(name, resolve, { once: true })));
@@ -29,7 +25,6 @@ export async function introduce(ready) {
   unfold();
 }
 
-/** The case and the wires draw themselves, and the parts come out from the middle one after another. */
 function unfold() {
   const wires = element("wires");
   for (const line of wires.querySelectorAll(".case, .track path")) {

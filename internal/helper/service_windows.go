@@ -18,15 +18,14 @@ import (
 
 const (
 	readEvery  = 5 * time.Second
-	guardTime  = time.Minute // this much calm work is enough to accept that reading doesn't hang the computer
+	guardTime  = time.Minute
 	openAgain  = time.Minute
 	disksEvery = 6 * time.Hour
 	firstDelay = 2 * time.Second
 
 	pageReadWrite = 4
 	mapWrite      = 2
-	// The system and the administrator may do everything, signed-in users may only read.
-	readable = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;AU)"
+	readable      = "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;AU)"
 
 	biosKey      = `HARDWARE\DESCRIPTION\System\BIOS`
 	processorKey = `HARDWARE\DESCRIPTION\System\CentralProcessor\0`
@@ -37,13 +36,11 @@ var (
 	createMapping = kernel32.NewProc("CreateFileMappingW")
 )
 
-// Serve runs as a Windows service until it is stopped.
 func Serve(version string) error {
 	return service.Serve(definition, service.Events{}, func(stop <-chan struct{}) error { return publish(version, stop) },
 		func(err error) { definition.Remember(failureValue, err.Error()) })
 }
 
-// publish reads the sensors and publishes them in shared memory until `stop` is closed.
 func publish(version string, stop <-chan struct{}) error {
 	memory, closeMemory, err := openMemory()
 	if err != nil {
@@ -69,8 +66,6 @@ func publish(version string, stop <-chan struct{}) error {
 		}
 	}
 
-	// If the computer stopped in the first minute of reading last time, the service doesn't try again by itself.
-	// Without this a bad reading could bring the computer down at every start.
 	if definition.Remembered(guardValue) != "" {
 		for ok := true; ok; ok = pause(readEvery) {
 			show("last time the computer turned off right after readings started, so the service is waiting for your decision", nil)
@@ -82,7 +77,6 @@ func publish(version string, stop <-chan struct{}) error {
 		return nil
 	}
 
-	// Disks don't need the PawnIO driver, so they go at their own, much slower pace.
 	var disksRead time.Time
 	readDisks := func(now time.Time) {
 		if disksRead.IsZero() || now.Sub(disksRead) > disksEvery {
@@ -167,7 +161,6 @@ func openMemory() ([]byte, func(), error) {
 	}, nil
 }
 
-// Identify reads the names of the board and processor from the registry.
 func Identify() probe.Identity {
 	var identity probe.Identity
 	if key, err := winreg.Open(winreg.Machine, processorKey, winreg.View64); err == nil {

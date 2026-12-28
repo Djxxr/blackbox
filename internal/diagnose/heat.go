@@ -9,7 +9,6 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// heat turns periods at the temperature limit into issues, one for each part.
 func heat(found []sensors.Hot) []Issue {
 	var issues []Issue
 	for _, part := range []sensors.Part{sensors.CPU, sensors.GPU, sensors.Disk} {

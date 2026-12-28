@@ -9,9 +9,8 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// fake pretends to be the chip on the board and the processor. It also records every write to sensor registers.
 type fake struct {
-	family    string // "ite", "nuvoton" albo "paged"
+	family    string
 	id        uint16
 	base      uint16
 	lock      byte
@@ -26,9 +25,9 @@ type fake struct {
 	runtime, bank  byte
 	page           byte
 	allowed        bool
-	driven         bool // writes stay, as in a real chip
+	driven         bool
 	written        []uint16
-	strange        []uint16 // ports nobody should touch
+	strange        []uint16
 }
 
 func (f *fake) Exclusive(_ Bus, do func()) bool { do(); return true }
@@ -74,7 +73,7 @@ func (f *fake) Out(port uint16, value byte) error {
 		default:
 			f.written = append(f.written, uint16(f.index))
 		}
-	case port == 0x4e || port == 0x4f || port == 0x2e || port == 0x2f: // the second socket is empty
+	case port == 0x4e || port == 0x4f || port == 0x2e || port == 0x2f:
 	case f.allowed && port == f.base+pagePort && f.family == "paged":
 		f.page = value
 	case f.allowed && port == f.base+indexPort:
@@ -87,7 +86,7 @@ func (f *fake) Out(port uint16, value byte) error {
 			if f.family == "nuvoton" {
 				address |= uint16(f.bank) << 8
 				if address&0xff == 0x09 && f.registers[address-7]&nuvotonByItself != 0 {
-					return nil // in control by itself, the chip ignores speeds from a program
+					return nil
 				}
 			}
 			f.written = append(f.written, address)
@@ -176,7 +175,7 @@ func expect(t *testing.T, got, want map[string]float64) {
 
 func TestGigabyteWithRyzen(t *testing.T) {
 	hardware := &fake{
-		family: "ite", id: 0x8688, base: 0x0a40, smn: 498 << 21, // 62.25 degrees
+		family: "ite", id: 0x8688, base: 0x0a40, smn: 498 << 21,
 		msr: map[uint32]uint64{amdUnit: 16 << 8, amdEnergy: 1000},
 		registers: map[uint16]byte{
 			0x58: 0x90, 0x00: 0x11, 0x0c: 1 << 4,
@@ -188,7 +187,7 @@ func TestGigabyteWithRyzen(t *testing.T) {
 	probe := New(hardware, Identity{Vendor: "AuthenticAMD", CPU: "AMD Ryzen 7 5800X 8-Core Processor", Maker: "Gigabyte Technology Co., Ltd.", Board: "B550 AORUS ELITE V2"})
 	start := time.Now()
 	probe.Read(start)
-	hardware.msr[amdEnergy] = 1000 + 65536*100 // a hundred joules in two seconds
+	hardware.msr[amdEnergy] = 1000 + 65536*100
 	got := probe.Read(start.Add(2 * time.Second))
 	expect(t, values(got), map[string]float64{
 		"cpu Tctl/Tdie": 62.25, "cpu Package": 50,
@@ -223,7 +222,7 @@ func TestNuvotonIsUnlockedOnlyForReading(t *testing.T) {
 	}
 	hardware.check(t)
 
-	delete(hardware.registers, 0x804f) // after sleep the chip stopped answering
+	delete(hardware.registers, 0x804f)
 	hardware.lock = 0x10
 	probe.Read(time.Now())
 	hardware.registers[0x804f] = 0x5c

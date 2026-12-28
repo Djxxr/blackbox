@@ -8,23 +8,21 @@ import (
 	"blackbox/internal/service"
 )
 
-// Manager sets up and removes the control service when the window asks.
 type Manager struct {
 	Version       string
 	Elevate       func(arguments ...string) error
 	Declined      error
-	DriverReady   func() bool  // whether the hardware driver is there
-	DriverInstall func() error // installs it when it's missing
+	DriverReady   func() bool
+	DriverInstall func() error
 
 	mutex   sync.Mutex
 	step    string
 	failure string
 }
 
-// Overview is everything the window knows about control.
 type Overview struct {
 	Service  service.Status `json:"service"`
-	Outdated bool           `json:"outdated"` // the service is from another version of Blackbox
+	Outdated bool           `json:"outdated"`
 	State    *State         `json:"state"`
 	Problem  string         `json:"problem"`
 	Step     string         `json:"step"`
@@ -81,7 +79,6 @@ func (m *Manager) run(work func(say func(string)) error) error {
 	return nil
 }
 
-// Install sets up the service. Control stays off until a person turns it on in the window.
 func (m *Manager) Install() error {
 	user, err := User()
 	if err != nil {
@@ -126,7 +123,6 @@ func (m *Manager) Remove() error {
 	})
 }
 
-// Follower tells the service what is being played now. It asks rarely, because a profile change isn't urgent.
 type Follower struct {
 	games map[string]Profile
 	asked time.Time
@@ -139,7 +135,6 @@ const (
 	tellEvery = 15 * time.Second
 )
 
-// Tick gets the names of running programs.
 func (f *Follower) Tick(running func(names map[string]bool) map[string]bool, now time.Time) {
 	if now.Sub(f.asked) >= askEvery || f.asked.IsZero() {
 		f.asked, f.games = now, nil

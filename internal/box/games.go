@@ -25,17 +25,16 @@ const (
 	aroundFrame  = 2500 * time.Millisecond
 	knownFor     = time.Hour
 	tryAgain     = 10 * time.Minute
-	leastInFront = 0.3 // a program has to be in the foreground this long to count as a game
+	leastInFront = 0.3
 	loudProgram  = 150 // per mille of CPU
 )
 
-// Played keeps measured games and looks after measuring in the background.
 type Played struct {
 	mutex    sync.Mutex
 	sessions []*frames.Session
 	loaded   bool
 
-	names   map[string]bool // games that turn measuring on
+	names   map[string]bool
 	namedAt time.Time
 	running bool
 	denied  bool
@@ -43,7 +42,6 @@ type Played struct {
 	stop    chan struct{}
 }
 
-// GamesPlayed returns measured games from the newest.
 func (b *Box) GamesPlayed() []*frames.Session {
 	b.played.mutex.Lock()
 	defer b.played.mutex.Unlock()
@@ -61,21 +59,19 @@ func (b *Box) loadGames() {
 	}
 }
 
-// Measuring says whether background measuring works and whether Windows forbade it.
 func (b *Box) Measuring() (running, denied bool) {
 	b.played.mutex.Lock()
 	defer b.played.mutex.Unlock()
 	return b.played.running, b.played.denied
 }
 
-// KeepGame saves a game if it really was a game, and adds the reasons for stutters from Blackbox's recordings.
 func (b *Box) KeepGame(session *frames.Session) error {
 	if session == nil || b.keptGame(session) || session.Game == "" || strings.ContainsAny(session.Game, `/\\`) || !b.wasGame(session) {
 		return nil
 	}
 	margin := aroundFrame.Milliseconds()
 	samples := []record.Sample{}
-	b.samples.Read(session.From-margin, session.To+margin, func(sample record.Sample) bool { // once, because each reading goes through a whole day
+	b.samples.Read(session.From-margin, session.To+margin, func(sample record.Sample) bool {
 		sample.Procs = slices.Clone(sample.Procs)
 		samples = append(samples, sample)
 		return true
@@ -114,12 +110,10 @@ func (b *Box) keptGame(session *frames.Session) bool {
 	return slices.ContainsFunc(b.GamesPlayed(), func(old *frames.Session) bool { return old.Game == session.Game && old.From == session.From })
 }
 
-// sameProgram compares names without the extension, because MangoHud doesn't write it.
 func sameProgram(a, b string) bool {
 	return strings.EqualFold(strings.TrimSuffix(strings.ToLower(a), ".exe"), strings.TrimSuffix(strings.ToLower(b), ".exe"))
 }
 
-// wasGame filters out browsers, recorders and windows that only stood in the background.
 func (b *Box) wasGame(session *frames.Session) bool {
 	if b.Boost != nil && slices.Contains(b.Boost.Config().Games, session.Game) || session.Source == "MangoHud" {
 		return true
@@ -138,7 +132,6 @@ func (b *Box) wasGame(session *frames.Session) bool {
 	return all > 0 && float64(front)/float64(all) >= leastInFront
 }
 
-// stutterCause looks at what was happening around a stutter. It gives only what was measured.
 func stutterCause(game string, around []record.Sample) (string, bool) {
 	var worst record.Sample
 	known := false
@@ -170,7 +163,6 @@ func stutterCause(game string, around []record.Sample) (string, bool) {
 	return "", true
 }
 
-// followGames turns measuring on when a known game runs and off after it.
 func (b *Box) followGames(running func(map[string]bool) map[string]bool, now time.Time) {
 	if !frames.Supported {
 		return
@@ -221,7 +213,7 @@ func (b *Box) followGames(running func(map[string]bool) map[string]bool, now tim
 			if err := b.KeepGame(session); err != nil {
 				log.Print("FPS: ", err)
 			}
-		}, func() bool { // after the last game there is no reason to keep listening
+		}, func() bool {
 			if watch(names) {
 				quiet = 0
 			} else {
@@ -240,7 +232,6 @@ func (b *Box) followGames(running func(map[string]bool) map[string]bool, now tim
 	}()
 }
 
-// newRunning returns a question whether any of the programs is still running.
 func newRunning() func(map[string]bool) bool {
 	watch := meter.NewWatch()
 	return func(names map[string]bool) bool {
@@ -259,7 +250,6 @@ func newRunning() func(map[string]bool) bool {
 
 var errNoGame = errors.New("this game isn't on the list")
 
-// ForgetGame removes one measurement.
 func (b *Box) ForgetGame(game string, from int64) error {
 	b.played.mutex.Lock()
 	defer b.played.mutex.Unlock()

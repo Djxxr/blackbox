@@ -25,13 +25,11 @@ const (
 	icmpTimedOut        = 11010
 )
 
-// forwardRow is MIB_IPFORWARDROW.
 type forwardRow struct {
 	destination, mask, policy, next, index, kind, protocol, age, nextAS uint32
 	metrics                                                             [5]uint32
 }
 
-// interfaceRow to MIB_IF_ROW2.
 type interfaceRow struct {
 	luid                                     uint64
 	index                                    uint32
@@ -70,11 +68,11 @@ func route() Route {
 				found.Link = record.Cable
 			}
 		}
-		if speed := adapter.receiveSpeed / 1_000_000; speed < 1_000_000 { // no data is all ones
+		if speed := adapter.receiveSpeed / 1_000_000; speed < 1_000_000 {
 			found.Speed = int(speed)
 		}
 	}
-	if row.next != 0 && row.kind == 4 { // 4 is a route through a router, not straight to the network
+	if row.next != 0 && row.kind == 4 {
 		var bytes [4]byte
 		binary.LittleEndian.PutUint32(bytes[:], row.next)
 		found.Router = netip.AddrFrom4(bytes)
@@ -82,7 +80,6 @@ func route() Route {
 	return found
 }
 
-// echoReply is ICMP_ECHO_REPLY.
 type echoReply struct {
 	address, status, roundTrip uint32
 	size, reserved             uint16

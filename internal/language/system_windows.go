@@ -2,7 +2,6 @@ package language
 
 import "syscall"
 
-// system gives the language of the system, e.g. "pl".
 func system() string {
 	const primary = 0x3ff
 	language, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()

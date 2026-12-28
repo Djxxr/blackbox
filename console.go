@@ -38,7 +38,6 @@ var help = `Blackbox ` + version + `
 
 PERIOD is for example 12h, 7d or a date like 2026-12-20. Without it: the last day.`
 
-// out to the terminal, but in the chosen language.
 var out = language.Through(os.Stdout)
 
 var reasons = map[slow.Reason]string{

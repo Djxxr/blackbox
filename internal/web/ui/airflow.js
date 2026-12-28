@@ -1,24 +1,20 @@
-// A map of the airflow. The computer from the side: cool air comes in on the left, warm air leaves on the right.
-// Every motion is real RPM. Without RPM nothing moves, and a hidden window doesn't draw at all.
-
 import { t } from "./language.js";
 import { calm } from "./motion.js";
 import { asIs, count, make } from "./words.js";
 
-const WIDTH = 1000; // coordinates of the scene, scaled to the width of the window
-const HEIGHT = 240; // without the bottom row
+const WIDTH = 1000;
+const HEIGHT = 240;
 const FULL_HEIGHT = 292;
 const WALLS = { left: 184, right: 816, top: 18, bottom: 218 };
-const TURNS = 1 / 25; // a turn on the screen per turn of the fan; at natural speed only a blur would be visible
+const TURNS = 1 / 25;
 const FRAME_MS = 33;
-const DRIFT = 0.055; // points per second for one turn per minute
+const DRIFT = 0.055;
 const MOST_STREAKS = 60;
 const RADIUS = 34;
 const NAMES = { cpu: "CPU", gpu: "GPU", intake: "Intake", exhaust: "Exhaust", pump: "Pump", other: "No space" };
 
 const spread = (n, i, from, to) => from + ((to - from) * (i + 0.5)) / n;
 
-/** Places the fans. The place comes from the role a person has chosen. */
 export function arrange(fans) {
   const by = (role) => fans.filter((fan) => fan.role === role);
   const places = new Map();
@@ -52,7 +48,6 @@ export class Airflow {
     document.addEventListener("visibilitychange", this.seen);
   }
 
-  /** `fans`: id, name, role, rpm, turns, duty, chosen, problem, found */
   update(fans, degrees) {
     this.fans = fans;
     this.degrees = degrees;
@@ -133,7 +128,6 @@ export class Airflow {
     document.removeEventListener("visibilitychange", this.seen);
   }
 
-  /** Paths of the air: from every intake through the middle to every exhaust. Without one of the sides it goes in or out through the gaps. */
   paths() {
     const at = (role) => this.fans.filter((fan) => fan.role === role).map((fan) => ({ ...this.places.get(fan.id), rpm: fan.turns ? fan.rpm : 0 }));
     const { left, right, top, bottom } = WALLS;
@@ -173,7 +167,6 @@ export class Airflow {
     c.beginPath();
     c.roundRect(left, top - 14, right - left, bottom - top + 28, 10);
     c.stroke();
-    // The wall has an opening where a fan is.
     c.fillStyle = "#000";
     for (const fan of this.fans) {
       if (fan.role !== "intake" && fan.role !== "exhaust") continue;
@@ -185,7 +178,7 @@ export class Airflow {
   air(c, seconds) {
     const paths = this.paths();
     const total = paths.reduce((sum, { rpm }) => sum + rpm, 0);
-    if (calm()) { // without motion only the paths stay, so that the direction is still visible
+    if (calm()) {
       c.strokeStyle = "#4a4540";
       c.lineWidth = 1.5;
       for (const path of paths) {
@@ -224,7 +217,6 @@ export class Airflow {
     c.globalAlpha = 1;
   }
 
-  /** The CPU and GPU as places of heat, with the temperature the curve really sees. */
   parts(c) {
     const has = (role) => this.fans.some((fan) => fan.role === role);
     c.font = "500 15px Archivo, sans-serif";
@@ -253,7 +245,7 @@ export class Airflow {
     c.lineWidth = fan.chosen ? 3 : 2;
     c.strokeStyle = ink;
     c.fillStyle = "#000";
-    if (fan.role === "pump") { // a pump isn't a fan: a square block, an impeller and water instead of blades
+    if (fan.role === "pump") {
       c.beginPath();
       c.roundRect(-r, -r, 2 * r, 2 * r, 9);
       c.fill();
@@ -291,7 +283,6 @@ export class Airflow {
     }
     c.restore();
     if (fan.role === "pump" && this.fans.some(({ role }) => role === "cpu" || role === "pump")) {
-      // The water loop to the CPU. The dashes flow as fast as the pump spins.
       c.save();
       c.strokeStyle = "#6a645c";
       c.lineWidth = 3;
@@ -300,7 +291,7 @@ export class Airflow {
       c.lineDashOffset = -this.water;
       c.beginPath();
       const block = 470 + 14;
-      for (const [from, to, height] of [[x + 9, block, 14], [block + 18, x - 9, 26]]) { // there and back
+      for (const [from, to, height] of [[x + 9, block, 14], [block + 18, x - 9, 26]]) {
         c.moveTo(from, from === x + 9 ? y - r - 2 : 48);
         c.arcTo(from, height, (from + to) / 2, height, 10);
         c.arcTo(to, height, to, 60, 10);
@@ -312,7 +303,6 @@ export class Airflow {
   }
 }
 
-/** A point on the path of the air. `lane` from -1 to 1 is the place in the stream. */
 function point({ from, to }, t, lane) {
   const middle = (WALLS.top + WALLS.bottom) / 2;
   const [start, end] = [from.x - 96, to.x + 96];

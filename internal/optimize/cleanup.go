@@ -14,10 +14,9 @@ const (
 	trashID = "trash"
 )
 
-// place is the only places where Blackbox deletes anything.
 type place struct {
 	id, title, note, path string
-	older                 time.Duration // newer files stay, because someone may be using them
+	older                 time.Duration
 }
 
 type Cleanup struct {
@@ -32,10 +31,9 @@ type Cleanup struct {
 type Cleaned struct {
 	Freed int64 `json:"freed"`
 	Count int64 `json:"count"`
-	Kept  int64 `json:"kept"` // files held by running programs
+	Kept  int64 `json:"kept"`
 }
 
-// Cleanups counts how much could be regained. It deletes nothing.
 func Cleanups() []Cleanup {
 	found := []Cleanup{}
 	if size, count, known := trash(); known {
@@ -48,7 +46,6 @@ func Cleanups() []Cleanup {
 	return found
 }
 
-// Clean deletes the content of one place from the list.
 func Clean(id string) (Cleaned, error) {
 	if id == trashID {
 		size, count, _ := trash()
@@ -73,7 +70,6 @@ func clean(place place) Cleaned {
 		result.Count++
 		emptied = append(emptied, filepath.Dir(path))
 	})
-	// Folders that have just become empty. Remove refuses if something is left in them.
 	slices.SortFunc(emptied, func(a, b string) int { return len(b) - len(a) })
 	for _, directory := range slices.Compact(emptied) {
 		for directory != place.path && len(directory) > len(place.path) && os.Remove(directory) == nil {
@@ -91,7 +87,6 @@ func measure(place place) (size, count int64) {
 	return size, count
 }
 
-// each gives ordinary files that meet the conditions. It doesn't open links, so it won't leave its place.
 func (p place) each(visit func(path string, info fs.FileInfo)) {
 	if !filepath.IsAbs(p.path) || p.path == filepath.VolumeName(p.path)+string(filepath.Separator) {
 		return

@@ -8,7 +8,6 @@ import (
 	"blackbox/internal/deep"
 )
 
-// Crashes compares minidumps with each other. One Blue Screen says little, a repeating file says a lot.
 type Crashes struct {
 	Dumps []deep.Dump `json:"dumps"`
 	Title string      `json:"title"`

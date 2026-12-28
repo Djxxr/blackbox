@@ -11,8 +11,6 @@ import (
 
 const muchSlower = 15_000 // milliseconds
 
-// slowerStart turns starts that began to take longer into an issue. What takes more since then is measured, but whether
-// it is to blame for the rest stays a lead.
 func slowerStart(evidence Evidence) []Issue {
 	trend := evidence.Starts
 	if trend == nil {
@@ -92,7 +90,6 @@ func slowerStart(evidence Evidence) []Issue {
 	return []Issue{issue.complete()}
 }
 
-// brief is for a value that may be too small to notice.
 func brief(milliseconds int64) string {
 	if milliseconds < 1000 {
 		return "less than a second"

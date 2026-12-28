@@ -5,7 +5,6 @@ import (
 	"unsafe"
 )
 
-// The layout of the structures must match to the byte, because Windows writes into them itself.
 func TestLayouts(t *testing.T) {
 	var file logfile
 	var one record

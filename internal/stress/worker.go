@@ -13,29 +13,26 @@ import (
 	"time"
 )
 
-// Command is the command with which Blackbox starts itself to load the computer.
 const Command = "stress"
 
-// Kinds of work of the separate process.
 const (
-	workAll    = "all"   // all cores at once
-	workEach   = "each"  // cores one by one, because a single one clocks the highest
-	workMemory = "ram"   // all free RAM
-	workMixed  = "mixed" // CPU i RAM naraz
-	workAwake  = "awake" // only makes sure that the computer doesn't fall asleep during the GPU test
+	workAll    = "all"
+	workEach   = "each"
+	workMemory = "ram"
+	workMixed  = "mixed"
+	workAwake  = "awake"
 )
 
 const (
 	tellEvery  = time.Second
-	stepWords  = 1 << 17 // 1 MB, the longest piece of work between asking whether it is over
+	stepWords  = 1 << 17
 	mostFaults = 50
 )
 
-// report is one line from the process with the load.
 type report struct {
-	Checks int64  `json:"checks,omitempty"` // how many comparisons matched
-	MB     int64  `json:"mb,omitempty"`     // how much RAM was checked in total
-	Core   int    `json:"core"`             // which core is being worked on, -1 when all of them
+	Checks int64  `json:"checks,omitempty"`
+	MB     int64  `json:"mb,omitempty"`
+	Core   int    `json:"core"`
 	Fault  string `json:"fault,omitempty"`
 }
 
@@ -49,7 +46,6 @@ type worker struct {
 	output *json.Encoder
 }
 
-// Work runs in a separate process until the parent closes the input or disappears itself.
 func Work(arguments []string, input io.Reader, output io.Writer) error {
 	if len(arguments) != 3 {
 		return fmt.Errorf("Blackbox runs this command by itself")
@@ -69,7 +65,7 @@ func Work(arguments []string, input io.Reader, output io.Writer) error {
 		io.Copy(io.Discard, input)
 		w.stop.Store(true)
 		time.Sleep(3 * time.Second)
-		os.Exit(0) // the work didn't finish in time
+		os.Exit(0)
 	}()
 	expected, scratch := make([]uint64, len(kernels)), make([]byte, hashSize)
 	for i, kernel := range kernels {
@@ -114,7 +110,7 @@ func Work(arguments []string, input io.Reader, output io.Writer) error {
 func (w *worker) tell(line report) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	if w.output.Encode(line) != nil { // the parent is gone
+	if w.output.Encode(line) != nil {
 		w.stop.Store(true)
 	}
 }
@@ -125,7 +121,6 @@ func (w *worker) fault(core int, text string) {
 	}
 }
 
-// compute calculates the same thing over and over on one core and compares the results.
 func (w *worker) compute(core int, expected []uint64, goOn func() bool) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -148,7 +143,6 @@ func (w *worker) inTurn(each time.Duration, expected []uint64) {
 	}
 }
 
-// remember fills RAM with a pattern, reads it, flips every bit and reads it once more.
 func (w *worker) remember(core, words int) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -171,7 +165,6 @@ func (w *worker) remember(core, words int) {
 	}
 }
 
-// Every place gets a different number, so it also comes to light when RAM mixes up an address.
 const spread = 0x9e3779b97f4a7c15
 
 func fill(part []uint64, from int, seed uint64) int {

@@ -1,7 +1,4 @@
 // Package apps installs, updates and removes programs through the system's package manager.
-//
-// Blackbox has no catalog of programs or server of its own. On Windows winget does the work, on Linux the distribution's
-// manager and Flatpak, so files come straight from them, together with checksum verification.
 package apps
 
 import (
@@ -13,22 +10,20 @@ import (
 	"time"
 )
 
-// App is one installed or found program.
 type App struct {
-	ID        string `json:"id"` // the package name, on Windows the winget identifier
+	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Version   string `json:"version"`
-	Available string `json:"available"` // a newer version, empty when there is none
-	Source    string `json:"source"`    // where it can be installed from again, empty when nowhere
+	Available string `json:"available"`
+	Source    string `json:"source"`
 	Publisher string `json:"publisher"`
 	Size      int64  `json:"size"` // bytes, zero when the system doesn't say
 	Installed string `json:"installed"`
-	System    bool   `json:"system"` // a part of the system, better left alone
+	System    bool   `json:"system"`
 
 	Location string `json:"-"`
 }
 
-// Operation is a kind of work for a package manager.
 type Operation string
 
 const (
@@ -38,7 +33,6 @@ const (
 )
 
 const (
-	// Command is the command of the administrator process that does the whole list with one approval.
 	Command = "apps"
 
 	listLimit   = 90 * time.Second
@@ -55,21 +49,16 @@ var (
 	properQ  = regexp.MustCompile(`^[\pL\pN][\pL\pN .,+#_-]{0,79}$`)
 )
 
-// Proper says whether this can be a package name.
 func Proper(id string) bool { return properID.MatchString(id) }
 
-// manager is one package manager.
 type manager interface {
 	name() string
 	installed(ctx context.Context) ([]App, error)
 	search(ctx context.Context, text string) ([]App, error)
-	// run does one thing to one package. An empty identifier with Update means the whole system.
 	run(ctx context.Context, operation Operation, app App) error
-	// whole means that only everything at once may be updated.
 	whole() bool
 }
 
-// Managers returns the names of the managers that work here.
 func Managers() []string {
 	names := []string{}
 	for _, manager := range managers() {
@@ -78,7 +67,6 @@ func Managers() []string {
 	return names
 }
 
-// List returns installed programs from all managers.
 func List() ([]App, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), listLimit)
 	defer cancel()
@@ -102,7 +90,6 @@ func List() ([]App, error) {
 	return all, failure
 }
 
-// Search asks the manager for programs matching the text.
 func Search(text string) ([]App, error) {
 	text = strings.TrimSpace(text)
 	if !properQ.MatchString(text) {
@@ -127,7 +114,6 @@ func Search(text string) ([]App, error) {
 	return best(all, text), failure
 }
 
-// best puts first those whose name really matches. Managers search descriptions too.
 func best(all []App, text string) []App {
 	text = strings.ToLower(text)
 	rank := func(app App) int {
@@ -146,7 +132,6 @@ func best(all []App, text string) []App {
 	return all[:min(len(all), mostFound)]
 }
 
-// pick chooses the manager by the program's source.
 func pick(source string) (manager, error) {
 	found := managers()
 	for _, manager := range found {
@@ -160,17 +145,14 @@ func pick(source string) (manager, error) {
 	return found[0], nil
 }
 
-// Trust switches the administrator process to programs from system folders.
 func Trust() { trusted = true }
 
-// Do does one thing and waits until it ends.
 func Do(operation Operation, app App) error {
 	ctx, cancel := context.WithTimeout(context.Background(), workLimit)
 	defer cancel()
 	return do(ctx, operation, app)
 }
 
-// Parse reads what App.String wrote.
 func Parse(text string) (App, error) {
 	source, id, found := strings.Cut(text, ":")
 	if !found || id != "" && !Proper(id) && !removable(id) {

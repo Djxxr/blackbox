@@ -12,7 +12,6 @@ import (
 	"unsafe"
 )
 
-// Speed measures the disk on its own file, bypassing the system cache.
 type Speed struct {
 	mutex  sync.Mutex
 	state  Test
@@ -31,9 +30,9 @@ type Test struct {
 
 type Result struct {
 	Name    string  `json:"name"`
-	MB      float64 `json:"mb"`      // MB/s
-	Per     float64 `json:"per"`     // operations per second, only for small blocks
-	Latency float64 `json:"latency"` // mikrosekundy
+	MB      float64 `json:"mb"` // MB/s
+	Per     float64 `json:"per"`
+	Latency float64 `json:"latency"`
 }
 
 const (
@@ -41,8 +40,8 @@ const (
 	bigBlock  = 1 << 20
 	tinyBlock = 4 << 10
 	phaseTime = 5 * time.Second
-	spareRoom = 5 << 30 // this much has to stay free after the file is made
-	queue     = 8       // this many large blocks at once, as when copying
+	spareRoom = 5 << 30
+	queue     = 8
 	testName  = "blackbox-speed.tmp"
 )
 
@@ -54,7 +53,6 @@ func (s *Speed) State() Test {
 	return state
 }
 
-// Start measures the disk the given folder is on. The folder must already exist and be writable.
 func (s *Speed) Start(volume, directory string) error {
 	free, err := freeSpace(directory)
 	if err != nil {
@@ -101,7 +99,6 @@ func (s *Speed) set(change func(*Test)) {
 	change(&s.state)
 }
 
-// aligned returns memory aligned the way writes that bypass the cache require.
 func aligned(size int) []byte {
 	raw := make([]byte, size+4096)
 	shift := (4096 - int(uintptr(unsafe.Pointer(&raw[0]))&4095)) & 4095
@@ -117,7 +114,7 @@ func (s *Speed) run(ctx context.Context, path string, size int64, length time.Du
 	}
 	defer file.Close()
 	block := aligned(bigBlock)
-	rand.Read(block) // some disks only pretend to write zeros
+	rand.Read(block)
 	s.set(func(state *Test) { state.Phase = "Preparing the file" })
 	for at := int64(0); at < size; at += bigBlock {
 		if ctx.Err() != nil {

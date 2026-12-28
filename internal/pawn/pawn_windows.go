@@ -1,7 +1,4 @@
 // Package pawn rozmawia ze sterownikiem PawnIO.
-//
-// PawnIO doesn't give access to the whole hardware. It runs small modules signed by the author of the driver,
-// and each of them knows only its own registers. The .bin files in the modules folder are those modules, without any changes.
 package pawn
 
 import (
@@ -32,8 +29,7 @@ const (
 	busWait       = 200 * time.Millisecond
 	waitDone      = 0
 	waitAbandoned = 0x80
-	// Other monitoring programs use the same names, and thanks to that they don't get in each other's way.
-	everyone = "D:(A;;GA;;;WD)"
+	everyone      = "D:(A;;GA;;;WD)"
 )
 
 var (
@@ -44,7 +40,6 @@ var (
 	describe     = advapi32.NewProc("ConvertStringSecurityDescriptorToSecurityDescriptorW")
 )
 
-// Version gives the version of the installed driver or empty text.
 func Version() string {
 	for _, view := range []uint32{winreg.View64, winreg.View32} {
 		if key, err := winreg.Open(winreg.Machine, uninstall, view); err == nil {
@@ -58,7 +53,6 @@ func Version() string {
 	return ""
 }
 
-// module is one loaded module. Each has its own connection to the driver.
 type module struct{ handle syscall.Handle }
 
 func load(name string) (*module, error) {
@@ -101,14 +95,12 @@ func (m *module) call(function string, results int, arguments ...uint64) (uint64
 	return answer, err
 }
 
-// Driver satisfies probe.Hardware.
 type Driver struct {
 	processor, board *module
 	amd              bool
 	mutexes          map[probe.Bus]uintptr
 }
 
-// Open loads the modules for this processor and for the board. It is enough that one of them works.
 func Open(vendor string) (*Driver, error) {
 	driver := &Driver{amd: vendor == "AuthenticAMD", mutexes: map[probe.Bus]uintptr{}}
 	name := "IntelMSR.bin"
@@ -157,7 +149,6 @@ func openMutex(name string) (uintptr, error) {
 	return mutex, nil
 }
 
-// Security turns SDDL permissions into the form Windows expects.
 func Security(sddl string) (*syscall.SecurityAttributes, func(), error) {
 	text, _ := syscall.UTF16PtrFromString(sddl)
 	var descriptor uintptr
@@ -170,7 +161,7 @@ func Security(sddl string) (*syscall.SecurityAttributes, func(), error) {
 }
 
 func (d *Driver) Exclusive(bus probe.Bus, do func()) bool {
-	runtime.LockOSThread() // a Windows mutex belongs to the thread that took it
+	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	mutex := d.mutexes[bus]
 	if got, _ := syscall.WaitForSingleObject(syscall.Handle(mutex), uint32(busWait.Milliseconds())); got != waitDone && got != waitAbandoned {

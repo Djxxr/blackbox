@@ -14,7 +14,6 @@ import (
 	"blackbox/internal/etw"
 )
 
-// NeedsAdmin: Windows gives kernel events only to the administrator.
 const NeedsAdmin = true
 
 const (
@@ -33,7 +32,7 @@ const (
 	opDiskFlush   = 14
 
 	beat         = 5 * time.Millisecond
-	longestEvent = time.Minute // a longer one is a reading error, not an event
+	longestEvent = time.Minute
 )
 
 var (
@@ -58,7 +57,6 @@ type area struct {
 	name string
 }
 
-// drivers says at which address each driver begins. Newer versions of Windows show addresses only with the debug privilege.
 func drivers() []area {
 	allowDebug()
 	bases := make([]uintptr, 2048)
@@ -119,13 +117,12 @@ func allowDebug() {
 	}
 }
 
-// decoder turns kernel events into actions. Separate, because it can be checked without Windows.
 type decoder struct {
 	collector interface {
 		driver(name string, end time.Time, length time.Duration)
 		disk(name, program string, end time.Time, length time.Duration)
 	}
-	least   time.Duration // shorter driver routines aren't even looked up, because there are thousands of them every second
+	least   time.Duration
 	areas   []area
 	clock   etw.Clock
 	disks   map[uint32]string
@@ -158,7 +155,6 @@ func (d *decoder) add(provider syscall.GUID, op uint8, stamp int64, data []byte)
 	}
 }
 
-// Run records for the given time or until `stop` is closed.
 func Run(length time.Duration, stop <-chan struct{}, progress func(percent int)) (Report, error) {
 	clock := etw.NewClock()
 	c := newCollector(clock.Start)
@@ -171,7 +167,7 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 	}
 	stalls := watchStalls(length, stop, progress)
 	lost, err := session.Stop()
-	if err != nil { // the event thread is still writing, so the gathered data can't be read
+	if err != nil {
 		return Report{}, err
 	}
 	for _, stall := range stalls {
@@ -185,7 +181,6 @@ func Run(length time.Duration, stop <-chan struct{}, progress func(percent int))
 	return report, nil
 }
 
-// watchStalls wakes up every few milliseconds with high priority. When even that is late, the whole computer stands still.
 func watchStalls(length time.Duration, stop <-chan struct{}, progress func(int)) [][2]time.Time {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -219,7 +214,6 @@ func watchStalls(length time.Duration, stop <-chan struct{}, progress func(int))
 	}
 }
 
-// threadOwner says which program a thread belongs to.
 func threadOwner(thread uint32) string {
 	const queryLimited = 0x800
 	handle, _, _ := kernel32.NewProc("OpenThread").Call(queryLimited, 0, uintptr(thread))
@@ -228,7 +222,7 @@ func threadOwner(thread uint32) string {
 	}
 	defer syscall.CloseHandle(syscall.Handle(handle))
 	process, _, _ := kernel32.NewProc("GetProcessIdOfThread").Call(handle)
-	opened, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, process) // only the name, without access to the memory
+	opened, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, process)
 	if opened == 0 {
 		return ""
 	}

@@ -37,7 +37,7 @@ func TestSmartTable(t *testing.T) {
 		copy(row[5:], raw)
 	}
 	put(0, 5, 1, 100, 4)
-	put(1, 9, 0, 90, 0x10, 0x27, 0, 0, 0xff, 0xff) // garbage in the higher bytes
+	put(1, 9, 0, 90, 0x10, 0x27, 0, 0, 0xff, 0xff)
 	put(2, 194, 0, 60, 36, 0, 20, 0, 50)
 	put(3, 197, 0, 100, 2)
 	put(4, 202, 0, 88)
@@ -84,7 +84,6 @@ func TestHistoryWarnsAboutChangeOnce(t *testing.T) {
 	}
 }
 
-// An ordinary reading can't see SATA disks and mustn't hide what the administrator read.
 func TestEmptyReadingHidesNothing(t *testing.T) {
 	directory := t.TempDir()
 	book := Open(directory)

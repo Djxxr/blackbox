@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// Put moves a file or folder to the bin by the freedesktop.org standard, so it shows up in the file manager.
 func Put(path string) error {
 	if !filepath.IsAbs(path) {
 		return errors.New("a full path is needed")
@@ -38,7 +37,6 @@ func Put(path string) error {
 		if try > 1 {
 			name = fmt.Sprintf("%s.%d", filepath.Base(path), try)
 		}
-		// The file with the description is made first and takes the name, as the standard says.
 		info, err := os.OpenFile(filepath.Join(bin, "info", name+".trashinfo"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if errors.Is(err, os.ErrExist) && try < 1000 {
 			continue

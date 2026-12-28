@@ -8,9 +8,6 @@ import (
 	"time"
 )
 
-// Talking to the service: one connection is one question and one answer. The service checks each question anew,
-// because any program on the account that turned control on may ask it.
-
 type request struct {
 	Do     string  `json:"do"`
 	Fan    string  `json:"fan"`
@@ -64,7 +61,6 @@ func (c *Controller) answer(ask request) answer {
 	return reply
 }
 
-// serveOne handles one connection.
 func (c *Controller) serveOne(connection io.ReadWriter) {
 	line, err := bufio.NewReader(io.LimitReader(connection, mostRequest)).ReadBytes('\n')
 	if err != nil {
@@ -82,7 +78,6 @@ func (c *Controller) serveOne(connection io.ReadWriter) {
 	connection.Write(append(content, '\n'))
 }
 
-// ErrMissing means that the control service doesn't exist or isn't running.
 var ErrMissing = errors.New("fan control isn't installed")
 
 func talk(ask request) (State, error) {
@@ -90,7 +85,6 @@ func talk(ask request) (State, error) {
 	return reply.State, err
 }
 
-// AskTrail asks for the last minutes.
 func AskTrail() ([]Trace, error) {
 	reply, err := converse(request{Do: "trail"})
 	return append([]Trace{}, reply.Trail...), err
@@ -116,7 +110,6 @@ func converse(ask request) (answer, error) {
 	return reply, nil
 }
 
-// Ask asks the service for its state.
 func Ask() (State, error)                   { return talk(request{Do: "state"}) }
 func Send(config Config) (State, error)     { return talk(request{Do: "config", Config: &config}) }
 func FindFan(id string) (State, error)      { return talk(request{Do: "find", Fan: id}) }

@@ -35,7 +35,7 @@ var (
 const (
 	processInformation = 5
 	lengthMismatch     = 0xc0000004
-	diskPerformance    = 0x70020 // IOCTL_DISK_PERFORMANCE
+	diskPerformance    = 0x70020
 	maxDisks           = 16
 	operationalUp      = 1
 	hardwareInterface  = 1
@@ -43,7 +43,6 @@ const (
 	diskSearchEvery    = 5 * time.Minute
 )
 
-// Volumes returns built-in disks, from the system one. USB sticks and network drives are skipped.
 func Volumes() []Volume {
 	var volumes []Volume
 	system := filepath.VolumeName(system32()) + `\`
@@ -75,10 +74,9 @@ type source struct {
 	buffer   []byte
 	disks    map[string]syscall.Handle
 	searched time.Time
-	card     *graphics.Reader // nil when only programs are needed
+	card     *graphics.Reader
 }
 
-// programsOnly is a source for the list of programs: without disks, network and the graphics card.
 func programsOnly() *source { return &source{buffer: make([]byte, 1<<19)} }
 
 func newSource() *source { return &source{card: graphics.NewReader(), buffer: make([]byte, 1<<19)} }
@@ -123,8 +121,6 @@ type memoryStatus struct {
 	totalVirtual, freeVirtual, freeExtendedVirtual   uint64
 }
 
-// processEntry is SYSTEM_PROCESS_INFORMATION. One call gives the counters of all processes,
-// other people's too, without opening each one. That is why measuring costs almost nothing.
 type processEntry struct {
 	next, threads                            uint32
 	privateWorkingSet                        int64
@@ -216,7 +212,6 @@ func (s *source) readDisks(result *reading) {
 	}
 }
 
-// interfaceRow to MIB_IF_ROW2.
 type interfaceRow struct {
 	luid                                                             uint64
 	index                                                            uint32

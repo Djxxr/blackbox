@@ -11,8 +11,6 @@ import (
 
 const longRollback = 10 * time.Minute
 
-// Going back to the previous driver, but only the one Blackbox itself offered next to an issue.
-
 func (s *Server) rollback(w http.ResponseWriter, _ *http.Request) {
 	s.back.mutex.Lock()
 	running, failure, token, quiet := s.back.running, s.back.failure, s.back.token, time.Since(s.back.pulse)
@@ -68,19 +66,18 @@ func (s *Server) receiveRollback(w http.ResponseWriter, r *http.Request) {
 		s.mutex.Unlock()
 		err = s.box.KeepRollback(issue, result)
 	}
-	if result.Device != "" { // the first message is only a sign that the approval was given
+	if result.Device != "" {
 		s.back.end(token, result.Failure)
 	}
 	reply(w, true, err)
 }
 
-// RunRollback runs in the administrator process.
 func RunRollback(port int, token, device string) error {
 	name, err := drivers.Unpack(device)
 	if err != nil {
 		return err
 	}
-	if err := hand(port, token, "driver", drivers.Result{}); err != nil { // without the right token nothing begins
+	if err := hand(port, token, "driver", drivers.Result{}); err != nil {
 		return err
 	}
 	return hand(port, token, "driver", drivers.Rollback(name))

@@ -28,7 +28,7 @@ func TestSettingsSurviveRestartAndRefuseNonsense(t *testing.T) {
 		t.Fatal("a value from outside the list was accepted")
 	}
 	next = store.Get()
-	for _, wrong := range []string{"", "red", "#FFF", "#ffffff;}body{", "url(x)"} { // it ends up in the style of the window
+	for _, wrong := range []string{"", "red", "#FFF", "#ffffff;}body{", "url(x)"} {
 		if next.Accent = wrong; store.Set(next) == nil {
 			t.Errorf("%q was accepted as a color", wrong)
 		}

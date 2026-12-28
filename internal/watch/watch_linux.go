@@ -7,7 +7,6 @@ import (
 	"blackbox/internal/deep"
 )
 
-// inside is watching in the program itself.
 type inside struct {
 	mutex   sync.Mutex
 	stop    chan struct{}
@@ -32,7 +31,6 @@ func (m *Manager) Set(on bool) error {
 	return nil
 }
 
-// Follow starts or stops watching to match the settings.
 func (m *Manager) Follow(on bool) {
 	m.inside.mutex.Lock()
 	defer m.inside.mutex.Unlock()
@@ -61,5 +59,4 @@ func Known(string) bool    { return false }
 func Command(string) error { return errLinux }
 func Serve(string) error   { return errLinux }
 
-// followBoots has nothing to do here, because systemd tells every account.
 func followBoots(<-chan struct{}, func([]deep.BootRun)) {}

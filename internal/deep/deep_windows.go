@@ -18,7 +18,7 @@ import (
 
 const (
 	mostDumps   = 10
-	largestDump = 16 << 20 // a minidump is usually under 5 MB, a larger one is a full memory dump
+	largestDump = 16 << 20
 	diskScript  = `$env:PSModulePath = "$PSHOME\Modules"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Get-PhysicalDisk | ForEach-Object {
@@ -31,9 +31,6 @@ Get-PhysicalDisk | ForEach-Object {
 
 var getWindowsDirectory = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemWindowsDirectoryW")
 
-// windowsPath asks the system for the folder, not the environment variables. Any program of the user can set those,
-// and a process with administrator rights can't trust them. For the same reason the script below sets
-// the place PowerShell takes modules from by itself.
 func windowsPath(parts ...string) string {
 	var buffer [syscall.MAX_PATH]uint16
 	size, _, _ := getWindowsDirectory.Call(uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
@@ -93,7 +90,7 @@ func readDumps(report *Report) error {
 	directory := windowsPath("Minidump")
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil // Windows hasn't written any yet
+		return nil
 	}
 	if err != nil {
 		return err
@@ -125,7 +122,6 @@ func readBoots(report *Report) error {
 	return err
 }
 
-// BootLog reads what Windows wrote about its starts. Only the administrator and system services can see it.
 func BootLog() ([]BootRun, error) {
 	output, err := run.Output(windowsPath("System32", "wevtutil.exe"), "qe", "Microsoft-Windows-Diagnostics-Performance/Operational",
 		"/q:*[System[(EventID >= 100 and EventID <= 110)]]", "/f:xml", "/rd:true", "/c:1500", "/uni:true")

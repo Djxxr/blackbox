@@ -11,16 +11,15 @@ import (
 	"blackbox/internal/etw"
 )
 
-// Supported: Windows gives the frames of every game.
 const Supported = true
 
 const (
 	sessionName  = "Blackbox FPS"
-	presentStart = 42  // DXGI Present
-	presentMPO   = 55  // the same on the newer path
-	present9     = 1   // Direct3D 9
+	presentStart = 42
+	presentMPO   = 55
+	present9     = 1
 	presentInfo  = 184 // the graphics kernel, for Vulkan and OpenGL
-	presentTest  = 1   // a try without showing the frame
+	presentTest  = 1
 	keepFrames   = 4_000_000
 	lookEvery    = 3 * time.Second
 	endedAfter   = 8 * time.Second
@@ -35,7 +34,6 @@ var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 )
 
-// key is one window of one game, because a program may draw in several at once.
 type key struct {
 	process uint32
 	chain   uint64 // zero for the kernel and Direct3D 9
@@ -44,7 +42,7 @@ type key struct {
 
 type stream struct {
 	name    string
-	moments []int64 // ticks
+	moments []int64
 	last    time.Time
 }
 
@@ -82,8 +80,6 @@ func (c *counter) hear(event etw.Event) {
 	found.last = time.Now()
 }
 
-// take takes out programs that stopped drawing, or all of them. For each one the richest stream stays,
-// and the one from the kernel only when the game doesn't use DXGI or Direct3D 9.
 func (c *counter) take(all bool, clock etw.Clock) []*Session {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -123,7 +119,6 @@ func (c *counter) take(all bool, clock etw.Clock) []*Session {
 	return sessions
 }
 
-// Run listens until `stop` is closed and hands over each finished game. `alive` is called every few seconds, false ends the work.
 func Run(stop <-chan struct{}, done func(*Session), alive func() bool) error {
 	clock := etw.NewClock()
 	counter := &counter{streams: map[key]*stream{}, name: processName}
@@ -157,7 +152,7 @@ func Run(stop <-chan struct{}, done func(*Session), alive func() bool) error {
 }
 
 func processName(id uint32) string {
-	handle, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, uintptr(id)) // only the name, without access to the game's memory
+	handle, _, _ := kernel32.NewProc("OpenProcess").Call(0x1000, 0, uintptr(id))
 	if handle == 0 {
 		return ""
 	}
@@ -171,14 +166,12 @@ func processName(id uint32) string {
 	return full[strings.LastIndexByte(full, '\\')+1:]
 }
 
-// Denied says whether the error means missing rights.
 func Denied(err error) bool { return err == etw.ErrDenied }
 
-const groupSID = "S-1-5-32-559" // Performance Log Users
+const groupSID = "S-1-5-32-559"
 
 var netapi = syscall.NewLazyDLL("netapi32.dll")
 
-// Allow adds the account to the group that Windows lets listen to such events without an administrator. It works after signing in again.
 func Allow(user string, on bool) error {
 	own, err := syscall.StringToSid(user)
 	if err != nil {

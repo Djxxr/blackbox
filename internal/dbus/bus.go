@@ -22,7 +22,7 @@ const (
 	answer   = 2
 	failure  = 3
 	signal   = 4
-	silent   = 1 // the caller doesn't wait for an answer
+	silent   = 1
 	mostBody = 1 << 27
 	patience = 5 * time.Second
 
@@ -39,7 +39,6 @@ const (
 	daemonPath = "/org/freedesktop/DBus"
 )
 
-// Message is a call or signal that came from another program.
 type Message struct {
 	Path, Interface, Member, Sender string
 	Body                            []any
@@ -48,10 +47,8 @@ type Message struct {
 	failed                          string
 }
 
-// Handler answers calls. An empty error text means success.
 type Handler func(call Message) (types string, values []any, problem string)
 
-// Bus is a connection with the user's bus.
 type Bus struct {
 	connection net.Conn
 	handler    Handler
@@ -62,7 +59,6 @@ type Bus struct {
 	Closed     chan struct{}
 }
 
-// Open connects with the bus of the desktop.
 func Open(handler Handler, signals func(Message)) (*Bus, error) {
 	address := os.Getenv("DBUS_SESSION_BUS_ADDRESS")
 	if address == "" {
@@ -168,7 +164,6 @@ func (b *Bus) send(kind, flags byte, fields []field, types string, values []any,
 	return err
 }
 
-// Call asks another program and waits for the answer.
 func (b *Bus) Call(target, path, face, member, types string, values ...any) ([]any, error) {
 	expect := make(chan Message, 1)
 	if err := b.send(call, 0, []field{{fieldPath, "o", path}, {fieldTarget, "s", target}, {fieldInterface, "s", face}, {fieldMember, "s", member}}, types, values, expect); err != nil {
@@ -187,7 +182,6 @@ func (b *Bus) Call(target, path, face, member, types string, values ...any) ([]a
 	}
 }
 
-// Emit sends a signal to everyone who listens.
 func (b *Bus) Emit(path, face, member, types string, values ...any) error {
 	return b.send(signal, silent, []field{{fieldPath, "o", path}, {fieldInterface, "s", face}, {fieldMember, "s", member}}, types, values, nil)
 }

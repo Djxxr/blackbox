@@ -9,20 +9,18 @@ import (
 	"time"
 )
 
-// Commands with which Blackbox starts itself.
 const (
 	CommandInstall = "cooling-install"
 	CommandRemove  = "cooling-remove"
 	CommandService = "cooling-service"
 
 	configName = "cooling.json"
-	firstPause = 5 * time.Second // right after the system starts, drivers are only getting up
-	calmTime   = time.Minute     // this much calm work means that control doesn't hang the computer
+	firstPause = 5 * time.Second
+	calmTime   = time.Minute
 	wakePause  = 4 * time.Second
 	boardAgain = 30 * time.Second
 )
 
-// Known says whether this is a command of a process with administrator rights.
 func Known(command string) bool { return command == CommandInstall || command == CommandRemove }
 
 func loadConfig(directory string) Config {
@@ -46,13 +44,12 @@ func saveConfig(directory string, config Config) error {
 	return os.Rename(path+".new", path)
 }
 
-// host is what differs between systems.
 type host struct {
-	directory  string // only the administrator writes here
+	directory  string
 	program    string
 	listen     func(serve func(connection readWriter)) (func(), error)
-	mark       func(on bool) // a trace that control is on; it survives a sudden power-off
-	marked     bool          // the trace was left last time
+	mark       func(on bool)
+	marked     bool
 	log        func(string)
 	controller chan *Controller
 }
@@ -62,7 +59,6 @@ type readWriter interface {
 	Write([]byte) (int, error)
 }
 
-// serve runs the service until `stop` is closed.
 func (h *host) serve(version string, stop <-chan struct{}) error {
 	pause := func(length time.Duration) bool {
 		select {
@@ -76,7 +72,7 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 		return nil
 	}
 	board, err := openBoard()
-	for err != nil { // the driver may not be up yet
+	for err != nil {
 		h.log(err.Error())
 		if errors.Is(err, errNever) || !pause(boardAgain) {
 			return err
@@ -85,7 +81,7 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 	}
 	config := loadConfig(h.directory)
 	wanted := config.On
-	config.On = false // taking control always goes the same way as clicking Enable
+	config.On = false
 	controller := NewController(board, config)
 	controller.Version, controller.Log = version, h.log
 	controller.Keep = func(config Config) error { return saveConfig(h.directory, config) }
@@ -138,12 +134,10 @@ func (h *host) serve(version string, stop <-chan struct{}) error {
 	}
 }
 
-// Stand leaves control to the BIOS and says why. The user's settings don't change.
 func (c *Controller) Stand(problem string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.phase, c.problem = Halted, problem
 }
 
-// errNever means that waiting won't help.
 var errNever = errors.New("this hardware isn't supported")

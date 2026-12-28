@@ -44,12 +44,10 @@ var (
 	sidShape       = regexp.MustCompile(`^S-1-(5-21|12-1)(-\d{1,10}){4}$`)
 )
 
-// Status says whether the service exists and whether it is running.
 func Status() service.Status { return definition.Status() }
 
 func LastFailure() string { return definition.Remembered(failure) }
 
-// User gives the SID of this account. Only it will get access to the service.
 func User() (string, error) {
 	var token syscall.Token
 	process, _ := syscall.GetCurrentProcess()
@@ -64,7 +62,6 @@ func User() (string, error) {
 	return user.User.Sid.String()
 }
 
-// Command runs as administrator.
 func Command(name string, arguments []string) error {
 	definition.Forget(failure)
 	err := command(name, arguments)
@@ -89,7 +86,6 @@ func command(name string, arguments []string) error {
 	return definition.Install()
 }
 
-// Serve runs as a service.
 func Serve(version string) error {
 	directory, err := service.Folder()
 	if err != nil {
@@ -125,7 +121,6 @@ func Serve(version string) error {
 	}, func(stop <-chan struct{}) error { return h.serve(version, stop) }, func(err error) { h.log(err.Error()) })
 }
 
-// Guard is the guard process. Its parent is the service, and that is the only thing it may end.
 func Guard() error {
 	parent, err := syscall.OpenProcess(processKill|syscall.SYNCHRONIZE, false, uint32(os.Getppid()))
 	if err != nil {
@@ -149,7 +144,6 @@ func (p pipe) Read(into []byte) (int, error) {
 func (p pipe) Write(from []byte) (int, error) { return syscall.Write(p.handle, from) }
 func (p pipe) Close() error                   { return syscall.CloseHandle(p.handle) }
 
-// listen exposes a pipe that only the system and one account can reach. Connections from the network are rejected.
 func listen(serve func(readWriter)) (func(), error) {
 	user := definition.Remembered(userValue)
 	if !sidShape.MatchString(user) {
@@ -187,7 +181,7 @@ func listen(serve func(readWriter)) (func(), error) {
 			}
 			handle = next
 			go func() {
-				done := time.AfterFunc(talkLimit, func() { disconnectPipe.Call(uintptr(busy)) }) // a silent client won't take the place forever
+				done := time.AfterFunc(talkLimit, func() { disconnectPipe.Call(uintptr(busy)) })
 				serve(pipe{busy})
 				syscall.FlushFileBuffers(busy)
 				done.Stop()
@@ -196,13 +190,13 @@ func listen(serve func(readWriter)) (func(), error) {
 			}()
 		}
 	}()
-	return func() {}, nil // the pipe disappears together with the service process
+	return func() {}, nil
 }
 
 func dial() (io.ReadWriteCloser, error) {
 	name, _ := syscall.UTF16PtrFromString(pipePath)
 	for deadline := time.Now().Add(time.Second); ; time.Sleep(30 * time.Millisecond) {
-		const anonymous = 0x00100000 // the service can't act on behalf of this account
+		const anonymous = 0x00100000
 		handle, err := syscall.CreateFile(name, syscall.GENERIC_READ|syscall.GENERIC_WRITE, 0, nil, syscall.OPEN_EXISTING, anonymous, 0)
 		if err == nil {
 			return pipe{handle}, nil

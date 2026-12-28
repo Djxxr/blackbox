@@ -73,7 +73,6 @@ func parseSmartctl(output []byte) (Disk, bool) {
 	return disk, true
 }
 
-// readDumps has nothing to read on Linux: program crashes are in the journal, and the kernel leaves no minidumps.
 func readDumps(*Report) error { return nil }
 
 func readBoots(report *Report) error {

@@ -9,17 +9,15 @@ const (
 	cpuLimit    = 920 // per mille
 	memoryLimit = 940
 	diskLimit   = 950
-	joinGap     = 12_000 // milliseconds, a shorter gap doesn't end the episode
+	joinGap     = 12_000
 )
 
-// Limits says where a freeze begins. Everything in milliseconds.
 type Limits struct {
-	Lag      int64 // a delay of a sample that means something
-	Shortest int64 // shorter bursts are ordinary work
-	Stutter  int64 // a delay this long counts even on its own
+	Lag      int64
+	Shortest int64
+	Stutter  int64
 }
 
-// For turns the sensitivity from settings into thresholds.
 func For(sensitivity string) Limits {
 	switch sensitivity {
 	case "low":
@@ -39,19 +37,16 @@ const (
 	Lag    Reason = "lag"
 )
 
-// Episode is one slow period. Culprit is the program that used most of what was in short supply.
-// It is a measurement, not a verdict: it may just have been doing its job when something else was to blame.
 type Episode struct {
 	From    int64  `json:"from"`
 	To      int64  `json:"to"`
 	Reason  Reason `json:"reason"`
 	Culprit string `json:"culprit,omitempty"`
-	Share   uint32 `json:"share,omitempty"` // per mille of the processor, MB of memory or KB/s of the disk
-	Front   string `json:"front,omitempty"` // what was on the screen then
-	Lag     int64  `json:"lag"`             // the longest delay of a sample in milliseconds
+	Share   uint32 `json:"share,omitempty"`
+	Front   string `json:"front,omitempty"`
+	Lag     int64  `json:"lag"`
 }
 
-// Finder looks at samples one by one. Without given thresholds it uses the ordinary ones.
 type Finder struct {
 	Limits  Limits
 	found   []Episode
@@ -98,7 +93,6 @@ func (f *Finder) Add(sample record.Sample) {
 	}
 }
 
-// Episodes ends the search and returns the result, possibly empty but never nil: the window reads it as a list.
 func (f *Finder) Episodes() []Episode {
 	f.close()
 	return append([]Episode{}, f.found...)
@@ -135,7 +129,6 @@ func reasonsOf(sample record.Sample, lag int64) []Reason {
 	return reasons
 }
 
-// most picks the most frequent reason, and in a tie the one earlier on the list.
 func most(order []Reason, counts map[Reason]int) Reason {
 	best := order[0]
 	for _, reason := range order {

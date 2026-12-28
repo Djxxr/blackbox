@@ -16,26 +16,24 @@ import (
 )
 
 const (
-	changesOlder = 45 * 24 * time.Hour // a change from before the period could have started something too, and an older one of the same kind is an argument against
+	changesOlder = 45 * 24 * time.Hour
 	lastMinute   = time.Minute
-	longestGap   = 15 * time.Second // a longer gap between samples means that nothing was recording
+	longestGap   = 15 * time.Second
 )
 
 type Diagnosis struct {
-	From     int64             `json:"from"`
-	To       int64             `json:"to"`
-	Since    int64             `json:"since"`    // start of recordings
-	Recorded int64             `json:"recorded"` // how much of this period was really recorded
-	Ready    bool              `json:"ready"`    // whether the system log has been read already
-	Off      bool              `json:"off"`      // the user turned off reading the log
-	Blind    bool              `json:"blind"`    // it can't be read, so no crashes prove nothing
-	Issues   []diagnose.Issue  `json:"issues"`
-	Crashes  *diagnose.Crashes `json:"crashes,omitempty"` // comparison of minidumps, nil without a Deep scan
-	// Rollbacks says, for the address of an issue, which driver can be rolled back or what happened after one was.
+	From      int64               `json:"from"`
+	To        int64               `json:"to"`
+	Since     int64               `json:"since"`
+	Recorded  int64               `json:"recorded"`
+	Ready     bool                `json:"ready"`
+	Off       bool                `json:"off"`
+	Blind     bool                `json:"blind"`
+	Issues    []diagnose.Issue    `json:"issues"`
+	Crashes   *diagnose.Crashes   `json:"crashes,omitempty"`
 	Rollbacks map[string]Rollback `json:"rollbacks"`
 }
 
-// Diagnose gathers issues from the given period together with what explains them.
 func (b *Box) Diagnose(from, to time.Time) (Diagnosis, error) {
 	b.mutex.Lock()
 	known, ready, blind := b.events, b.readOnce, b.blind
@@ -77,8 +75,6 @@ func (b *Box) Diagnose(from, to time.Time) (Diagnosis, error) {
 	return result, err
 }
 
-// slowTime returns moments of load and overheating, and the total recorded time. A month is over a million samples,
-// so days that have already passed are counted only once.
 func (b *Box) slowTime(from, to time.Time) (busyTime, error) {
 	var total busyTime
 	limits := slow.For(b.settings.Get().Slow)
@@ -135,15 +131,12 @@ func (b *Box) slowTime(from, to time.Time) (busyTime, error) {
 	return total, nil
 }
 
-// busyTime returns the moments when the computer was struggling and the total recorded time.
 type busyTime struct {
 	episodes []slow.Episode
 	heat     []sensors.Hot
 	recorded int64
 }
 
-// warmth takes only the readings that tell about overheating. It reads each name once,
-// because a month is over a quarter of a million readings.
 type warmth map[string]*sensors.Reading
 
 func (w warmth) of(values []record.Value) []sensors.Reading {
@@ -176,10 +169,8 @@ func parsed(values []record.Value) []sensors.Reading {
 	return readings
 }
 
-// before sums up the last measured minute of the given range.
 func (b *Box) before(earliest, at time.Time) (diagnose.Reading, bool) {
 	var last []record.Sample
-	// The search starts just before the event and goes back further and further, because the first step is usually enough.
 	for _, back := range []time.Duration{10 * time.Minute, 2 * time.Hour, 24 * time.Hour, eventsBack} {
 		start := later(at.Add(-back), earliest)
 		b.samples.Read(start.UnixMilli(), at.UnixMilli(), func(sample record.Sample) bool {
@@ -217,13 +208,12 @@ func (b *Box) before(earliest, at time.Time) (diagnose.Reading, bool) {
 		reading.GPU = gpu / gpus
 	}
 	b.samples.ReadAll(newest.Time-lastMinute.Milliseconds(), at.UnixMilli(), nil, func(_ int64, values []record.Value) bool {
-		reading.Sensors = parsed(values) // the last reading stays
+		reading.Sensors = parsed(values)
 		return true
 	})
 	return reading, true
 }
 
-// Report prepares a description of one issue to send to someone. It sends nothing by itself.
 func (b *Box) Report(id string, from, to time.Time) (string, bool, error) {
 	diagnosis, err := b.Diagnose(from, to)
 	if err != nil {
@@ -239,12 +229,11 @@ func (b *Box) Report(id string, from, to time.Time) (string, bool, error) {
 	return "", false, nil
 }
 
-// system gives the name and version of the system from the snapshot.
 func (b *Box) system() string {
 	for _, item := range b.Inventory().Items {
 		if item.Category == inventory.System && (item.Key == "windows" || item.Key == "release") {
 			if version, _, _ := strings.Cut(item.Value, " "); strings.Contains(item.Name, version) {
-				return item.Name // Linux usually has the version in its name already
+				return item.Name
 			}
 			return item.Name + " " + item.Value
 		}

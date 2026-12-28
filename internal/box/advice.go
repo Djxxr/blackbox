@@ -19,15 +19,14 @@ import (
 const (
 	stableBack  = 14 * 24 * time.Hour
 	weekBack    = 7 * 24 * time.Hour
-	effectBack  = 3 * 24 * time.Hour // this much before and after the change is compared by Effect
-	effectLeast = 900                // samples on each side, about half an hour
-	heavyItem   = 150                // MB from which a needless startup program is worth attention
+	effectBack  = 3 * 24 * time.Hour
+	effectLeast = 900
+	heavyItem   = 150
 	mostGames   = 8
-	gamingGPU   = 500 // per mille: this much GPU is usually taken by a game, not a browser
-	gamingTime  = 150 // samples in the foreground with such GPU use, about 5 minutes
+	gamingGPU   = 500
+	gamingTime  = 150
 )
 
-// Check looks for what is worth improving. It joins system settings with what the recordings show.
 func (b *Box) Check() ([]tune.Finding, error) {
 	now := time.Now()
 	facts := tune.Gather()
@@ -70,7 +69,7 @@ func (b *Box) Check() ([]tune.Finding, error) {
 		if err != nil {
 			return nil, err
 		}
-		if b.settings.Get().Window { // without this we don't know what someone uses
+		if b.settings.Get().Window {
 			facts.KnownStartup = true
 			facts.IdleStartup, facts.IdleMemory = idle(optimize.Startup(), usage)
 		}
@@ -78,7 +77,6 @@ func (b *Box) Check() ([]tune.Finding, error) {
 	return facts.Check(), nil
 }
 
-// idle picks startup programs that take RAM but weren't in the foreground even once in the last week.
 func idle(items []optimize.StartupItem, usage []Usage) (names []string, memory int) {
 	for _, item := range items {
 		for _, used := range usage {
@@ -92,16 +90,14 @@ func idle(items []optimize.StartupItem, usage []Usage) (names []string, memory i
 	return names, memory
 }
 
-// Average is the average state of the computer over some time. Shares are per mille.
 type Average struct {
 	Samples int     `json:"samples"`
 	CPU     int     `json:"cpu"`
 	Mem     int     `json:"mem"`
 	Disk    int     `json:"disk"`
-	Freezes float64 `json:"freezes"` // freezes per 10 hours of recording
+	Freezes float64 `json:"freezes"`
 }
 
-// Effect compares the time before and after a change. It doesn't prove that the change did it, because the computer may simply have been doing something else.
 func (b *Box) Effect(at time.Time) (before, after Average, ready bool, err error) {
 	limit := slow.For(b.settings.Get().Slow).Lag
 	average := func(from, to time.Time) (Average, error) {
@@ -144,10 +140,8 @@ func (b *Box) Effect(at time.Time) (before, after Average, ready bool, err error
 	return before, after, before.Samples >= effectLeast && after.Samples >= effectLeast, err
 }
 
-// notGames can load the GPU heavily in the foreground too.
 var notGames = []string{"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "explorer", "dwm", "obs64", "vlc", "mpv", "blender", "photoshop", "adobe premiere pro", "resolve", "afterfx", "discord", "steamwebhelper", "blackbox"}
 
-// Games guesses games from recordings: a program long in the foreground with a busy GPU. It's only a hint.
 func (b *Box) Games() ([]string, error) {
 	front := map[string]int{}
 	now := time.Now()
@@ -167,7 +161,6 @@ func (b *Box) Games() ([]string, error) {
 	return games[:min(len(games), mostGames)], err
 }
 
-// tick tells the fans, the FPS measurement and Game boost what is running now.
 func (b *Box) tick(meter *meter.Meter) {
 	running := func(names map[string]bool) map[string]bool {
 		found := map[string]bool{}
@@ -188,7 +181,6 @@ func (b *Box) tick(meter *meter.Meter) {
 	}
 }
 
-// lastUpdate gives the date of the last Windows update. Defender definitions come every day, so they don't count.
 func (b *Box) lastUpdate() time.Time {
 	const defender = "KB2267602"
 	b.mutex.Lock()

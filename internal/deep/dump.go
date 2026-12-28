@@ -10,21 +10,16 @@ import (
 	"unicode/utf16"
 )
 
-// Dump is a summary of one minidump after a Blue Screen.
 type Dump struct {
 	File   string    `json:"file"`
 	Time   time.Time `json:"time"`
 	Code   string    `json:"code"`
 	Params []string  `json:"params"`
-	// Module is the driver whose code holds the address of the error. Empty when the file doesn't allow it.
-	Module string `json:"module"`
-	// Kernel says that this is part of Windows itself, and such an address doesn't point to the culprit.
-	Kernel bool `json:"kernel"`
-	// Stack is the drivers from outside Windows whose addresses are on the stack, from the nearest. They were working just before the error, but that isn't guilt yet.
-	Stack []string `json:"stack"`
+	Module string    `json:"module"`
+	Kernel bool      `json:"kernel"`
+	Stack  []string  `json:"stack"`
 }
 
-// Where the fields are in a 64-bit Windows kernel dump.
 const (
 	dumpSignature  = "PAGEDU64"
 	atCode         = 0x38
@@ -37,7 +32,7 @@ const (
 	mostOnStack    = 6
 	triageDrivers  = atTriage + 0x30
 	triageCount    = atTriage + 0x34
-	entryModule    = 0x08 // the position of the module's name stands before its description
+	entryModule    = 0x08
 	moduleBase     = entryModule + 0x30
 	moduleSize     = entryModule + 0x40
 	kernelSpace    = 0xffff800000000000
@@ -46,7 +41,6 @@ const (
 	filetimeToUnix = 116444736000000000
 )
 
-// Which parameter of the stop code is the address of the error. Other codes give no address or something else.
 var faultParameter = map[uint32]int{
 	0x0a: 3, 0xd1: 3, 0x1e: 1, 0x3b: 1, 0x50: 2, 0x7e: 1, 0x8e: 1, 0x1000007e: 1, 0x1000008e: 1,
 }
@@ -87,12 +81,10 @@ func parseDump(name string, data []byte) (Dump, error) {
 	return dump, nil
 }
 
-// Windows says whether this is a file of Windows itself. Almost every error goes through those, so they prove nothing.
 func Windows(name string) bool {
 	return slices.ContainsFunc(windowsModules, func(own string) bool { return strings.EqualFold(own, name) })
 }
 
-// stackOf looks on the stack for addresses that lie in the code of drivers from outside Windows.
 func stackOf(data []byte, modules []module) []string {
 	found := []string{}
 	start, size := int(binary.LittleEndian.Uint32(data[triageStack:])), int(binary.LittleEndian.Uint32(data[triageStacked:]))
@@ -113,9 +105,6 @@ func stackOf(data []byte, modules []module) []string {
 	return found
 }
 
-// modulesOf reads the list of drivers. The size of one entry depends on the version of Windows and isn't
-// written anywhere, so only the one with which every entry has a sensible name, address and size fits.
-// If none fits, the list is empty: better not to know than to point to the wrong driver.
 func modulesOf(data []byte) []module {
 	if len(data) < triageCount+4 {
 		return nil
@@ -149,7 +138,6 @@ func modulesOf(data []byte) []module {
 	return nil
 }
 
-// dumpText reads a file name: length in characters, then UTF-16. It returns empty text when it doesn't look like a name.
 func dumpText(data []byte, at int) string {
 	if at < atTriage || at+4 > len(data) {
 		return ""
@@ -158,7 +146,7 @@ func dumpText(data []byte, at int) string {
 	if name := dumpName(data, at, length); name != "" {
 		return name
 	}
-	return dumpName(data, at, length/2) // some versions give the length in bytes
+	return dumpName(data, at, length/2)
 }
 
 func dumpName(data []byte, at, length int) string {

@@ -9,7 +9,6 @@ import (
 	"testing"
 )
 
-// fakeWindows puts the layout of Windows folders on the disk, so that it can be checked on any system.
 func fakeWindows(t *testing.T) (windowsLayout, func(path string, megabytes int)) {
 	root := t.TempDir()
 	in := func(parts ...string) string { return filepath.Join(append([]string{root}, parts...)...) }
@@ -57,7 +56,7 @@ func TestLabelsKnowWhoseItIs(t *testing.T) {
 		full := filepath.Join(layout.root, filepath.FromSlash(path))
 		var above Label
 		steps := strings.Split(path, "/")
-		for i := range steps { // the scan goes down the same way
+		for i := range steps {
 			above, _ = known.of(filepath.Join(layout.root, filepath.Join(steps[:i+1]...)), above)
 		}
 		if above.Kind != want {
@@ -124,7 +123,6 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 		t.Error("an unknown cache was accepted")
 	}
 
-	// FiveM is running, so it stays. NVIDIA goes.
 	result, err := storage.Free([]string{"fivem", "nvidia-shaders"}, func() map[string]bool { return map[string]bool{"fivem": true} }, bin)
 	if err != nil || result.Freed>>20 != 130 || len(result.Failures) != 1 || !strings.Contains(result.Failures[0], "close") {
 		t.Fatalf("%+v %v", result, err)
@@ -136,7 +134,6 @@ func TestFreeingTakesOnlyCache(t *testing.T) {
 		t.Error("the cache of a running program was touched")
 	}
 
-	// The bin refuses, so everything goes back to its place.
 	refuse = true
 	if result, _ := storage.Free([]string{"fivem"}, func() map[string]bool { return nil }, bin); result.Freed != 0 || len(result.Failures) == 0 {
 		t.Errorf("%+v", result)

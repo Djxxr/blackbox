@@ -1,8 +1,4 @@
 // Package record writes samples to daily files, only appending at the end.
-//
-// Every frame has a length and a checksum. After a sudden power loss at most the last frame is lost,
-// and the whole rest of the day can be read. Names of programs are written once per file, so a sample
-// takes a few dozen bytes.
 package record
 
 import (
@@ -34,7 +30,6 @@ const (
 	syncEvery  = 10 * time.Second
 )
 
-// Proc is the use of one program, summed over all its processes.
 type Proc struct {
 	Name string `json:"name"`
 	CPU  uint16 `json:"cpu"`  // per mille of the whole processor
@@ -42,7 +37,6 @@ type Proc struct {
 	Disk uint32 `json:"disk"` // KB/s, reads and writes together
 }
 
-// Sample is the state of the computer at one moment. Shares are per mille.
 type Sample struct {
 	Time    int64 // milliseconds since 1970
 	CPU     uint16
@@ -52,12 +46,11 @@ type Sample struct {
 	GPUTemp uint8
 	NetIn   uint32 // KB/s
 	NetOut  uint32
-	Lag     uint16 // by how many milliseconds the sample itself was late
-	Front   string // the program in the foreground, without the window title
+	Lag     uint16
+	Front   string
 	Procs   []Proc
 }
 
-// NoGPU means that the graphics card wasn't measured.
 const NoGPU = 0xffff
 
 type Log struct {
@@ -76,15 +69,13 @@ func Open(directory string) (*Log, error) {
 	return &Log{directory: directory}, nil
 }
 
-// Value is the reading of one sensor. The ID describes it completely, so no separate dictionary is needed.
 type Value struct {
 	ID    string
 	Value float32
 }
 
-const mostValues = 400 // this many surely fit in one frame
+const mostValues = 400
 
-// AppendSensors writes the readings from one moment.
 func (l *Log) AppendSensors(at int64, values []Value) error {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -125,7 +116,6 @@ func (l *Log) Append(sample Sample) error {
 	return l.write(frame(buffer, encode(sample, front, ids)))
 }
 
-// ready opens the file of the right day.
 func (l *Log) ready(at int64) error {
 	if day := dayOf(at); l.file == nil || l.day != day {
 		return l.turnTo(day)
@@ -159,7 +149,6 @@ func (l *Log) close() {
 	}
 }
 
-// turnTo opens the file of a day and cuts off a broken end if the previous write didn't manage to finish.
 func (l *Log) turnTo(day string) error {
 	l.close()
 	file, err := os.OpenFile(l.path(day), os.O_RDWR|os.O_CREATE, 0o600)
@@ -206,22 +195,18 @@ func (l *Log) name(buffer []byte, name string) (uint16, []byte, error) {
 	return id, frame(buffer, append([]byte{frameName}, name...)), nil
 }
 
-// Read gives the samples from the range [from, to] one by one. Returning false ends the reading.
 func (l *Log) Read(from, to int64, visit func(Sample) bool) error {
 	return l.ReadAll(from, to, visit, nil)
 }
 
-// ReadAll gives samples and sensor readings in the order they were written. A function that isn't needed can be left out.
 func (l *Log) ReadAll(from, to int64, visit func(Sample) bool, sense func(at int64, values []Value) bool) error {
 	return l.read(from, to, visitor{sample: visit, sense: sense})
 }
 
-// ReadNet gives the attempts to connect from the range [from, to] one by one.
 func (l *Log) ReadNet(from, to int64, visit func(Net) bool) error {
 	return l.read(from, to, visitor{net: visit})
 }
 
-// visitor is functions that get the frames. An empty one skips its kind of frames.
 type visitor struct {
 	sample func(Sample) bool
 	sense  func(at int64, values []Value) bool
@@ -284,7 +269,6 @@ func (l *Log) read(from, to int64, visit visitor) error {
 	return nil
 }
 
-// First returns the time of the oldest sample or 0.
 func (l *Log) First() int64 {
 	var first int64
 	l.Read(0, time.Now().UnixMilli(), func(sample Sample) bool {
@@ -294,7 +278,6 @@ func (l *Log) First() int64 {
 	return first
 }
 
-// Forget removes files of days older than the given date.
 func (l *Log) Forget(before time.Time) error {
 	days, err := l.days()
 	if err != nil {
@@ -309,7 +292,6 @@ func (l *Log) Forget(before time.Time) error {
 	return err
 }
 
-// Erase removes all recordings. The next sample will start a new file.
 func (l *Log) Erase() error {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -342,7 +324,6 @@ func (l *Log) path(day string) string {
 	return filepath.Join(l.directory, day+extension)
 }
 
-// scan reads frames up to the first damaged one and returns the place where the good ones end.
 func scan(file *os.File, names *[]string, visit visitor) (int64, error) {
 	reader := bufio.NewReaderSize(file, 1<<16)
 	head := make([]byte, len(magic))

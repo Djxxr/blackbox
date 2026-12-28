@@ -1,4 +1,4 @@
-import { t } from "./language.js"; // first, because the rest waits for the dictionary
+import { t } from "./language.js";
 import { countIssues, showIssues } from "./issues.js";
 import { grow, grows } from "./grow.js";
 import { introduce } from "./intro.js";
@@ -16,7 +16,7 @@ import { refreshTimeline, showTimeline } from "./timeline.js";
 import { arrive, offerRelease, openRelease } from "./update.js";
 import { ask, element } from "./words.js";
 
-arrive(); // first, so that the end of an update is seen before anything else
+arrive();
 
 const REFRESH_MS = 5000;
 const STARTING_MS = 500;
@@ -29,13 +29,12 @@ const VIEWS = {
 
 let shown = "";
 let shownTab = "";
-let address = ""; // what is on the screen, so that the next view knows where it grows from
-const last = {}; // the last place in each tab
-const scrolled = new Map(); // scroll position of every place one can come back from
+let address = "";
+const last = {};
+const scrolled = new Map();
 let back = false;
-let depth = 0; // how many steps can be taken back without leaving the window
+let depth = 0;
 
-/** Names give way to icons when they don't fit, for example in a narrow window or next to the button with a new version. */
 function fitMenu() {
   const header = document.querySelector("header");
   const recorder = element("recorder");
@@ -43,7 +42,6 @@ function fitMenu() {
   header.classList.toggle("tight", header.scrollWidth > header.clientWidth + 1 || recorder.scrollWidth > recorder.clientWidth + 1);
 }
 
-/** The line under the tab slides to the chosen one. Settings stands aside, so then it disappears. */
 function moveTab() {
   fitMenu();
   const link = document.querySelector("header nav a[aria-current]");
@@ -72,7 +70,6 @@ async function change(growing) {
   for (const link of document.querySelectorAll("header a")) {
     const here = link.dataset.tab === tab;
     link.toggleAttribute("aria-current", here);
-    // A tab comes back to where it was left, and a second click leads to its beginning.
     link.href = here ? `#${tab}` : last[link.dataset.tab] || `#${link.dataset.tab}`;
   }
   moveTab();
@@ -83,7 +80,7 @@ async function change(growing) {
   [shown, shownTab] = [view, tab];
   const place = spot();
   await guarded(() => VIEWS[view](target));
-  if (place !== spot()) return; // someone has already gone further
+  if (place !== spot()) return;
   const marks = back ? scrolled.get(place) : null;
   for (const [id, top] of marks ?? []) if (element(id)) element(id).scrollTop = top;
 }
@@ -98,13 +95,11 @@ function say(text, off = false) {
 async function status() {
   const now = await ask("now");
   const late = now.time > 0 && Date.now() - now.time > STALE_MS;
-  // Right after the start there is no sample yet, and that isn't a failure.
   if (!now.time) setTimeout(() => guarded(status), STARTING_MS);
   say(late ? "Measurements have stopped" : now.time ? "Recording" : "Starting to record", late);
   element("recorder").title = `Measured every ${now.interval} s. The data stays on this computer.`;
 }
 
-/** A new version should be visible everywhere in the window, not only in Settings. */
 async function news() {
   const { fresh, skipped } = await ask("setup");
   element("news").hidden = !fresh || skipped;
@@ -112,7 +107,6 @@ async function news() {
   moveTab();
 }
 
-/** A closed Blackbox isn't an error to hide: the window has to say that nothing is being recorded any more. */
 async function guarded(action) {
   try {
     await action();
@@ -145,7 +139,6 @@ document.addEventListener("scroll", ({ target }) => {
   if (!scrolled.has(spot())) scrolled.set(spot(), new Map());
   scrolled.get(spot()).set(target.id, target.scrollTop);
 }, { capture: true, passive: true });
-// Every history entry remembers its depth, so the button knows whether there is a place to go back to, also after Alt+←.
 addEventListener("hashchange", () => {
   back = history.state?.depth !== undefined;
   if (!back) history.replaceState({ depth: ++depth }, "");
@@ -154,7 +147,7 @@ addEventListener("hashchange", () => {
   open();
 });
 addEventListener("resize", moveTab);
-new ResizeObserver(moveTab).observe(document.querySelector("header nav")); // the counter next to Issues moves the rest
+new ResizeObserver(moveTab).observe(document.querySelector("header nav"));
 document.fonts.ready.then(moveTab);
 
 setInterval(() => {
@@ -170,13 +163,12 @@ guarded(status);
 guarded(news);
 setInterval(() => document.hidden || guarded(news), NEWS_MS);
 addEventListener("news", () => guarded(news));
-guarded(watchStability); // the GPU test runs in the window, also after it is opened again
+guarded(watchStability);
 guarded(async () => {
   const { settings } = await ask("settings");
   applyLook(settings);
-  // The start view works only when the address doesn't point to any, e.g. from a notification.
   if (!location.hash && settings.start !== "overview") history.replaceState({ depth: 0 }, "", `#${settings.start}`);
-  if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues); // Overview counts them itself
+  if (location.hash && !location.hash.startsWith("#overview")) guarded(countIssues);
   const first = open();
   await introduce(first);
   await first;

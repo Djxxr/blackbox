@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// What the drivers that come up most often in such measurements belong to.
 var known = []struct{ prefix, what, step string }{
 	{"nvlddmkm", "NVIDIA graphics driver", "Install the latest graphics driver, or go back to the previous one if the trouble started after an update."},
 	{"amdkmdag", "AMD graphics driver", "Install the latest graphics driver, or go back to the previous one if the trouble started after an update."},
@@ -24,7 +23,6 @@ var known = []struct{ prefix, what, step string }{
 	{"ntoskrnl", "the Windows kernel", "It's rarely to blame itself. Look at the next one on the list."},
 }
 
-// Describe says what a driver is. Empty text when it isn't known.
 func Describe(driver string) string { return about(driver).what }
 
 func about(driver string) (found struct{ prefix, what, step string }) {

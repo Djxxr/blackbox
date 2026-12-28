@@ -10,7 +10,6 @@ import (
 	"blackbox/internal/trace"
 )
 
-// frozen turns freezes caught in the act into issues, one for each driver or disk that was working during them.
 func frozen(caught []trace.Caught, evidence Evidence) []Issue {
 	groups := map[string][]trace.Caught{}
 	for _, one := range caught {
@@ -98,7 +97,6 @@ func explainFrozen(found []trace.Caught) Issue {
 	return issue.complete()
 }
 
-// covers says whether something was caught in the act during the given time, so that the same freeze isn't listed twice.
 func covers(caught []trace.Caught, from, to int64) bool {
 	const around = int64(5 * time.Second / time.Millisecond)
 	return slices.ContainsFunc(caught, func(one trace.Caught) bool {

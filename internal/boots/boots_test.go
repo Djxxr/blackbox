@@ -26,7 +26,7 @@ func samples(from int64, cpu ...uint16) []record.Sample {
 func TestSettling(t *testing.T) {
 	calm := []uint16{100, 90, 80, 70, 60, 50}
 	settled, busy := Settle(1000*second, samples(1010*second, append([]uint16{900, 900, 900, 100, 900}, calm...)...))
-	if settled != 20*second || len(busy) != 1 || busy[0].Name != "Teams.exe" || busy[0].CPU != 4800 || busy[0].Disk != 300 { // the first sample has nothing before it
+	if settled != 20*second || len(busy) != 1 || busy[0].Name != "Teams.exe" || busy[0].CPU != 4800 || busy[0].Disk != 300 {
 		t.Fatal(settled, busy)
 	}
 	if settled, _ := Settle(1000*second, samples(1005*second, calm...)); settled != 5*second {
@@ -54,7 +54,7 @@ var now = time.Date(2026, 12, 27, 20, 0, 0, 0, time.UTC)
 
 func TestSlowerSinceADay(t *testing.T) {
 	teams, sync := deep.Slow{Kind: "program", Name: "Teams", Took: 9000}, deep.Slow{Kind: "service", Name: "Sync", Took: 2000}
-	list := []Boot{boot(-20, 31, sync), boot(-18, 29, sync), boot(-15, 33, sync), boot(-12, 30, sync), boot(-10, 55, sync), boot(-8, 30, sync), // one bad day isn't a trend
+	list := []Boot{boot(-20, 31, sync), boot(-18, 29, sync), boot(-15, 33, sync), boot(-12, 30, sync), boot(-10, 55, sync), boot(-8, 30, sync),
 		boot(-5, 44, teams, sync), boot(-3, 46, sync, teams), boot(-2, 43, teams), boot(-1, 45, teams, sync)}
 	trend := Slower(list, now)
 	if trend == nil || trend.Since != list[6].At || trend.Before != 31000 || trend.After != 45000 || trend.Counts != [2]int{6, 4} || len(trend.Times) != 4 {
@@ -74,7 +74,7 @@ func TestSlowerSinceADay(t *testing.T) {
 			t.Errorf("%s: %+v", name, trend)
 		}
 	}
-	for i := range list[6:] { // starts after an update don't count
+	for i := range list[6:] {
 		list[6+i].Update = true
 	}
 	if Slower(list, now) != nil {
@@ -136,16 +136,15 @@ func TestWindowsLog(t *testing.T) {
 	}
 	const boot, general, winlogon = "Microsoft-Windows-Kernel-Boot", "Microsoft-Windows-Kernel-General", "Microsoft-Windows-Winlogon"
 	kind := func(value string) string { return `<Data Name='BootType'>` + value + `</Data>` }
-	starts := parseStarts([]byte(entry(winlogon, "2026-12-27T08:00:40Z", "") + entry(boot, "2026-12-27T08:00:01Z", kind("1")) + // from the newest
-		entry(boot, "2026-12-26T21:00:00Z", kind("2")) + // waking up isn't a start
-		entry(winlogon, "2026-12-26T18:00:00Z", "") + // Windows 11 without an entry about Fast Startup
+	starts := parseStarts([]byte(entry(winlogon, "2026-12-27T08:00:40Z", "") + entry(boot, "2026-12-27T08:00:01Z", kind("1")) +
+		entry(boot, "2026-12-26T21:00:00Z", kind("2")) +
+		entry(winlogon, "2026-12-26T18:00:00Z", "") +
 		entry(winlogon, "2026-12-26T08:01:00Z", "") + entry(boot, "2026-12-26T08:00:02Z", kind("0")) + entry(general, "2026-12-26T08:00:01Z", "")))
 	if len(starts) != 3 || starts[0].Kind != Full || starts[0].SignIn-starts[0].At != 59*second || starts[1].Kind != Other || starts[1].SignIn != starts[1].At || starts[2].Kind != Fast || starts[2].SignIn-starts[2].At != 39*second {
 		t.Fatalf("%+v", starts)
 	}
 }
 
-// Many starts with ordinary noise: a real step is found on the right day, and noise alone never is.
 func TestNoise(t *testing.T) {
 	missed := 0
 	for seed := range uint64(300) {

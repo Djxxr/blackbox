@@ -13,13 +13,12 @@ var (
 
 const (
 	inet4, inet6        = 2, 23
-	tcpOwners           = 5 // TCP_TABLE_OWNER_PID_ALL
-	udpOwners           = 1 // UDP_TABLE_OWNER_PID
+	tcpOwners           = 5
+	udpOwners           = 1
 	tableTries          = 5
-	firstPort    uint16 = 49152 // the ordinary range of Windows
+	firstPort    uint16 = 49152
 )
 
-// sockets reads the tables of Windows. The sizes and places of fields come from iprtrmib.h.
 func sockets() (list []socket, first, last uint16, err error) {
 	for _, table := range []struct {
 		call            *syscall.LazyProc
@@ -58,7 +57,7 @@ func sockets() (list []socket, first, last uint16, err error) {
 
 func readTable(call *syscall.LazyProc, family, class uintptr) ([]byte, error) {
 	size := uint32(1 << 16)
-	for range tableTries { // the table may grow between questions
+	for range tableTries {
 		data := make([]byte, size)
 		code, _, _ := call.Call(uintptr(unsafe.Pointer(&data[0])), uintptr(unsafe.Pointer(&size)), 0, family, class, 0)
 		switch syscall.Errno(code) {

@@ -58,7 +58,7 @@ func serve(t *testing.T) (*Server, string) {
 	go server.Serve()
 	t.Cleanup(func() {
 		server.listener.Close()
-		http.DefaultClient.CloseIdleConnections() // the next test will get the same port
+		http.DefaultClient.CloseIdleConnections()
 	})
 	return server, "http://127.0.0.1:" + strconv.Itoa(server.Port)
 }
@@ -98,7 +98,6 @@ func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 	if code, _ := get(t, stranger, address+"/enter?ticket="+ticket, nil); code != http.StatusForbidden {
 		t.Fatal("the ticket worked a second time")
 	}
-	// A page from the internet that swapped its address for 127.0.0.1.
 	if code, _ := get(t, window, address+"/api/now", func(r *http.Request) { r.Host = "bad.site:" + strconv.Itoa(server.Port) }); code == 200 {
 		t.Fatal("a foreign address was let in")
 	}
@@ -112,7 +111,6 @@ func TestOnlyTheOwnWindowGetsIn(t *testing.T) {
 	}
 }
 
-// A fresh Blackbox has nothing yet. The window then gets empty lists, because on null it would stop drawing.
 func TestEmptyBoxAnswersWithEmptyLists(t *testing.T) {
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
@@ -212,7 +210,6 @@ func TestDeepScanNeedsConsentAndItsOwnToken(t *testing.T) {
 	}
 }
 
-// The whole way: the window asks, the "administrator" process reads and returns the result.
 func TestDeepScanEndToEnd(t *testing.T) {
 	server, address := serve(t)
 	jar, _ := cookiejar.New(nil)
@@ -235,7 +232,6 @@ func TestDeepScanEndToEnd(t *testing.T) {
 	}
 }
 
-// The whole way of a Maintenance task: one at a time, a sign of life, and a result only with the right token.
 func TestMaintenanceEndToEnd(t *testing.T) {
 	jobs := maintain.Jobs()
 	if len(jobs) == 0 {

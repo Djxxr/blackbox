@@ -14,7 +14,6 @@ type inside struct{}
 
 var definition = service.Definition{
 	Name: "BlackboxWatch", Title: "Blackbox Watch", Program: "blackbox-watch.exe", Command: CommandService, Key: `SOFTWARE\Blackbox Watch`, Delayed: true,
-	// The first one lets the service hear the kernel, the second one shows where each driver lies in memory.
 	Privileges: []string{"SeSystemProfilePrivilege", "SeDebugPrivilege"},
 	Note:       "Listens for freezes and notes which driver or disk was working then. Also reads how long Windows takes to start. It changes nothing.",
 }
@@ -53,13 +52,10 @@ func (m *Manager) Set(on bool) error {
 		func(state State) bool { return !state.On })
 }
 
-// Follow has nothing to do on Windows, where the service watches.
 func (m *Manager) Follow(bool) {}
 
-// Known says whether this is a command for a process with administrator rights.
 func Known(name string) bool { return name == CommandInstall || name == CommandRemove }
 
-// Command does one thing as administrator.
 func Command(name string) error {
 	definition.Forget(failureValue)
 	var err error
@@ -78,18 +74,16 @@ func Command(name string) error {
 	return err
 }
 
-// Serve runs as a Windows service until it is stopped.
 func Serve(version string) error {
 	return service.Serve(definition, service.Events{}, func(stop <-chan struct{}) error { return follow(version, path(), stop, func(bool) {}) },
 		func(err error) { definition.Remember(failureValue, err.Error()) })
 }
 
 const (
-	bootsFirst = 5 * time.Minute // Windows writes about a start only when it is over
-	bootsAgain = 2 * time.Hour   // after Fast Startup the service goes on as if nothing had happened
+	bootsFirst = 5 * time.Minute
+	bootsAgain = 2 * time.Hour
 )
 
-// followBoots reads the boot log from time to time, because a standard account can't see it.
 func followBoots(stop <-chan struct{}, keep func([]deep.BootRun)) {
 	for wait := bootsFirst; ; wait = bootsAgain {
 		select {

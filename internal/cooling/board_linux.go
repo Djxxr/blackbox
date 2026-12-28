@@ -14,16 +14,14 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// On Linux the kernel recognizes the chip. The list is closed, because not every pwm file controls a fan:
-// amdgpu has its own way, and in laptops pwm may belong to the firmware.
 var driven = regexp.MustCompile(`^(nct6\d{3}|it8\d{3,4}|f718\d{2}[a-z]*|nzxtsmart2|corsaircpro|corsairpsu|d5next|quadro|octo|w836\d{2}[a-z]*)$`)
 
 type sysfs struct {
 	root     string
 	reader   func() []sensors.Reading
-	chips    map[string]string // chip name → folder
+	chips    map[string]string
 	channels []Channel
-	origin   map[string][2]string // header → original pwm_enable and pwm
+	origin   map[string][2]string
 }
 
 func openBoard() (Board, error) { return openSysfs("/sys/class/hwmon", nativeReadings) }
@@ -63,7 +61,7 @@ func openSysfs(root string, reader func() []sensors.Reading) (*sysfs, error) {
 			}
 			id := name + ":pwm" + match[1]
 			role := guess(label)
-			if role == RoleOther && match[1] == "2" && strings.HasPrefix(name, "nct6") { // manufacturers usually connect the CPU here
+			if role == RoleOther && match[1] == "2" && strings.HasPrefix(name, "nct6") {
 				role = RoleCPU
 			}
 			s.channels = append(s.channels, Channel{ID: id, Name: label, Role: role, Graphics: hasCard})
@@ -91,7 +89,6 @@ func (s *sysfs) Name() string {
 }
 func (s *sysfs) Channels() []Channel { return s.channels }
 
-// file leads to the header's file. The identifier comes from a list made by the same process.
 func (s *sysfs) file(id, suffix string) (string, error) {
 	name, pwm, _ := strings.Cut(id, ":")
 	if _, known := s.origin[id]; !known {
@@ -143,7 +140,6 @@ func (s *sysfs) Memory() []byte {
 	return text
 }
 
-// restoreSysfs looks chips up by name, because the hwmon number may have changed in the meantime.
 func restoreSysfs(root string, origin map[string][2]string) error {
 	chips, _ := filepath.Glob(root + "/hwmon*")
 	var errs []error
@@ -160,11 +156,10 @@ func restoreSysfs(root string, origin map[string][2]string) error {
 		}
 		path := chips[at] + "/" + pwm
 		if content(path+"_enable") == state[0] && state[0] != "1" {
-			continue // untouched
+			continue
 		}
 		os.WriteFile(path, []byte(state[1]), 0)
 		if err := os.WriteFile(path+"_enable", []byte(state[0]), 0); err != nil {
-			// A howling fan is better than a stopped one.
 			errs = append(errs, err, os.WriteFile(path, []byte("255"), 0))
 		}
 	}

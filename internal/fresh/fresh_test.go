@@ -143,7 +143,7 @@ func TestWholeWayThroughFormat(t *testing.T) {
 	}
 	all := []int{}
 	for i := range steps {
-		all = append(all, i) // locked ones too, which it won't touch anyway
+		all = append(all, i)
 	}
 	if err := runner.Start(all); err != nil {
 		t.Fatal(err)

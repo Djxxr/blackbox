@@ -21,7 +21,7 @@ func TestValuesComeBackTheSame(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, values) {
 		t.Fatalf("%v\n%#v\n%#v", err, got, values)
 	}
-	for cut := range w.data { // a cut message can't bring the program down
+	for cut := range w.data {
 		(&reader{data: w.data[:cut], order: binary.LittleEndian}).read(types)
 	}
 	for _, bad := range []string{"(", "a", "z", "a{", "((i)"} {

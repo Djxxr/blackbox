@@ -27,7 +27,7 @@ func TestCleaningTouchesOnlyOldFilesInItsPlace(t *testing.T) {
 	write(t, filepath.Join(inside, "mixed/new.tmp"), time.Hour)
 	write(t, filepath.Join(outside, "important.txt"), 100*week)
 	os.Symlink(outside, filepath.Join(inside, "link"))
-	_, missing := os.Lstat(filepath.Join(inside, "link")) // Wine and Windows without rights don't make links
+	_, missing := os.Lstat(filepath.Join(inside, "link"))
 
 	place := place{path: inside, older: week}
 	if _, count := measure(place); count != 2 {

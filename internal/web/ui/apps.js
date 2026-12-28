@@ -1,5 +1,3 @@
-// Apps: programs on this computer. Installing, updating and removing together with leftovers.
-
 import { asIs, ask, button, bytes, confirm, count, group, make, plural, send } from "./words.js";
 
 const POLL_MS = 700;
@@ -18,7 +16,6 @@ export function hideApps() {
 
 const key = ({ source, id }) => `${source}:${id}`;
 
-/** A row with a checkbox. The selection is in `chosen`, so a filter or refresh doesn't lose it. */
 export function pickRow(title, note, side, on, change, blocked = "") {
   const row = make("label", "", blocked ? "pick blocked" : "pick");
   const box = make("input");
@@ -30,14 +27,12 @@ export function pickRow(title, note, side, on, change, blocked = "") {
   return row;
 }
 
-/** A bar with the number of selected items and the action. It sticks to the bottom when the list is long. */
 export function bar(...parts) {
   const node = make("div", "", "pending");
   node.append(...parts);
   return node;
 }
 
-/** The work queue with progress. Returns null when nothing has happened since Blackbox was opened. */
 function queueBox({ tasks, busy }, again) {
   if (!tasks.length) return null;
   const done = tasks.filter(({ status }) => status === "done").length;
@@ -88,7 +83,6 @@ function leftovers(left, again) {
   return box;
 }
 
-/** The common beginning: the queue and refreshing it. When the work is done, the list is read again. */
 async function withQueue(alive, draw) {
   clearTimeout(polling);
   const queue = await ask("apps/queue");
@@ -174,7 +168,6 @@ export async function updates(show, alive) {
     const { apps, managers, failure } = await ask("apps");
     if (!alive()) return;
     const list = apps.filter(({ available }) => available);
-    // pacman can't stand updating package by package, so it has one item: the whole system.
     const whole = managers.includes("pacman") ? list.filter(({ source }) => source === "pacman") : [];
     const single = list.filter((app) => !whole.includes(app));
     const chosen = new Set(single.map(key));

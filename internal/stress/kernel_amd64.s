@@ -19,8 +19,7 @@ TEXT ·xgetbv(SB), NOSPLIT, $0-4
 	RET
 
 // func squares(state *[lanes]float64, offset *[4]float64, rounds int)
-// Każdy krok to x = x*x + c na 12 rejestrach AVX naraz. Ciąg jest chaotyczny,
-// więc nawet jeden przekłamany bit po chwili zmienia cały wynik.
+// x = x*x + c in 12 AVX registers at once.
 TEXT ·squares(SB), NOSPLIT, $0-24
 	MOVQ state+0(FP), DI
 	MOVQ offset+8(FP), SI

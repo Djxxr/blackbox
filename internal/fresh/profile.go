@@ -1,7 +1,4 @@
-// Package fresh carries the computer through a format: it saves programs and settings to one file,
-// and on a fresh system puts them back.
-//
-// The file is an ordinary ZIP archive with the .blackbox extension, so it can be opened and checked without Blackbox.
+// Package fresh carries the computer through a format: it saves programs and settings to one file, and on a fresh system puts them back.
 package fresh
 
 import (
@@ -36,17 +33,16 @@ const (
 	sniffLimit   = 512 << 10
 )
 
-// Profile is the description of the computer, that is everything except files from folders.
 type Profile struct {
 	Format   int                        `json:"format"`
 	Made     time.Time                  `json:"made"`
 	Computer string                     `json:"computer"`
-	System   string                     `json:"system"` // windows albo linux
+	System   string                     `json:"system"`
 	Apps     []apps.App                 `json:"apps"`
 	Tuning   []Setting                  `json:"tuning"`
 	Startup  []Entry                    `json:"startup"`
 	Folders  []Folder                   `json:"folders"`
-	Settings map[string]json.RawMessage `json:"settings"` // settings of Blackbox itself, each file separately
+	Settings map[string]json.RawMessage `json:"settings"`
 }
 
 type Setting struct {
@@ -56,40 +52,33 @@ type Setting struct {
 	Label string `json:"label"`
 }
 
-// Entry to program ze startupu.
 type Entry struct {
 	Name string `json:"name"`
 	On   bool   `json:"on"`
 }
 
-// Folder is a folder with settings. The path starts with the name of a place, e.g. {Roaming}, because the account name may change.
 type Folder struct {
 	Place   string `json:"place"`
 	Name    string `json:"name"`
 	Files   int    `json:"files"`
 	Size    int64  `json:"size"`
-	Skipped int    `json:"skipped"` // files skipped because they might have held passwords or keys
+	Skipped int    `json:"skipped"`
 }
 
 var (
-	// Such files are never in a profile, even when someone points to their folder.
 	secretFile = regexp.MustCompile(`(?i)(^|[._-])(id_(rsa|dsa|ecdsa|ed25519)|passw(or)?ds?|secrets?|tokens?|credentials?|cookies?|wallet|keystore|keychain|vault)([._-]|$)|` +
 		`\.(pem|key|pfx|p12|kdbx?|ppk|jks|keystore|asc|gpg|ovpn|rdp)$|^(login data|web data|local state|cookies|logins\.json|key[34]\.db|signons\.sqlite|\.env.*|\.netrc|\.pgpass|\.git-credentials|auth\.json|accounts?\.json|launcher_accounts.*|sitemanager\.xml|recentservers\.xml|hosts\.yml)$`)
 	secretFolder = regexp.MustCompile(`(?i)^(\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.docker|\.password-store|session storage|local storage|indexeddb|leveldb|cookies|keyrings|credentials|protect|vault|crypto)$`)
 	secretText   = regexp.MustCompile(`(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----|["']?(api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|token)["']?\s*[:=]\s*["']?[^\s"',;<>{}]{8,}`)
 	bulkyFolder  = regexp.MustCompile(`(?i)^(cache|cache_data|code cache|gpucache|dawncache|shadercache|cacheddata|crashpad|logs?|temp|tmp|node_modules|__pycache__|blob_storage|service worker|crashes|backups?)$`)
-	// Whole browser profiles are mostly passwords, cookies and sessions.
-	// The system runs programs from these places by itself, so a file from outside can't put anything there.
-	launchers = regexp.MustCompile(`(?i)(^|/)(autostart|systemd|start menu|startup|environment\.d|plasma-workspace)(/|$)`)
-	browsers  = regexp.MustCompile(`(?i)(google.chrome|chromium|brave|microsoft.edge|mozilla|firefox|opera|vivaldi|discord|telegram|signal|bitwarden|1password|keepass|exodus|electrum|metamask)`)
+	launchers    = regexp.MustCompile(`(?i)(^|/)(autostart|systemd|start menu|startup|environment\.d|plasma-workspace)(/|$)`)
+	browsers     = regexp.MustCompile(`(?i)(google.chrome|chromium|brave|microsoft.edge|mozilla|firefox|opera|vivaldi|discord|telegram|signal|bitwarden|1password|keepass|exodus|electrum|metamask)`)
 )
 
 var errSecret = errors.New("this folder holds passwords or sessions, so Blackbox doesn't save it. Browsers and messengers have their own sync")
 
-// Place is a place that means the same on every computer.
 type Place struct{ Name, Path string }
 
-// locate turns a full path into a place and the rest.
 func locate(path string) (Folder, error) {
 	path = filepath.Clean(path)
 	if !filepath.IsAbs(path) {
@@ -128,7 +117,6 @@ func (f Folder) path() (string, error) {
 	return "", fmt.Errorf("this system has no place called %s", f.Place)
 }
 
-// Suggest gives the folders with settings of known programs that are here.
 func Suggest() []string {
 	found := []string{}
 	for _, known := range knownFolders {
@@ -145,13 +133,11 @@ func Suggest() []string {
 	return found
 }
 
-// Skip is a file that isn't in the profile, and the reason.
 type Skip struct {
 	Path string `json:"path"`
 	Why  string `json:"why"`
 }
 
-// Save writes the profile and folders to a file. A temporary file comes first, so the previous profile survives a failed save.
 func Save(target string, profile Profile, folders []string, progress func(string)) (Profile, []Skip, error) {
 	profile.Format, profile.Made, profile.System = format, time.Now(), runtime.GOOS
 	profile.Computer, _ = os.Hostname()
@@ -195,7 +181,7 @@ func Save(target string, profile Profile, folders []string, progress func(string
 					folder.Skipped++
 					skipped = append(skipped, Skip{at, "passwords or sessions"})
 					return filepath.SkipDir
-				case bulkyFolder.MatchString(name): // will be made again by itself
+				case bulkyFolder.MatchString(name):
 					return filepath.SkipDir
 				}
 				return nil
@@ -227,7 +213,7 @@ func Save(target string, profile Profile, folders []string, progress func(string
 		if err != nil {
 			return profile, skipped, err
 		}
-		folder.Name = fmt.Sprintf("%d:%s", i, folder.Name) // the number joins the description with the files in the archive
+		folder.Name = fmt.Sprintf("%d:%s", i, folder.Name)
 		profile.Folders = append(profile.Folders, folder)
 	}
 	content, err := json.MarshalIndent(profile, "", "  ")
@@ -244,7 +230,6 @@ func Save(target string, profile Profile, folders []string, progress func(string
 	return profile, skipped, os.Rename(temporary, target)
 }
 
-// risky says why a file can't be saved. Empty text means that it can.
 func risky(path, name string, size int64) string {
 	if secretFile.MatchString(name) {
 		return "the name suggests passwords or keys"
@@ -266,7 +251,7 @@ func risky(path, name string, size int64) string {
 }
 
 func pack(archive *zip.Writer, path, name string, info fs.FileInfo) error {
-	source, err := os.Open(path) // open first, so that a busy file doesn't leave an empty entry
+	source, err := os.Open(path)
 	if err != nil {
 		return err
 	}
@@ -284,7 +269,6 @@ func pack(archive *zip.Writer, path, name string, info fs.FileInfo) error {
 	return err
 }
 
-// Read reads the description from the file. The file may have come from anywhere, so nothing in it is certain.
 func Read(path string) (Profile, error) {
 	var profile Profile
 	archive, err := zip.OpenReader(path)
@@ -307,7 +291,6 @@ func Read(path string) (Profile, error) {
 	return profile, nil
 }
 
-// unpack restores one folder. The one that is already here goes to the bin first.
 func unpack(path string, folder Folder, put func(string) error) error {
 	number, name, found := strings.Cut(folder.Name, ":")
 	if !found {
@@ -355,7 +338,6 @@ func unpack(path string, folder Folder, put func(string) error) error {
 	return nil
 }
 
-// locateName checks the description from the file by the same rules as a path given when saving.
 func locateName(folder Folder) (Folder, error) {
 	path, err := folder.path()
 	if err != nil {
@@ -384,7 +366,6 @@ func extract(entry *zip.File, target string) error {
 	return err
 }
 
-// Settings describes system settings in words, so that the plan can be read also without Blackbox.
 func Settings(items []tune.Item) []Setting {
 	settings := []Setting{}
 	for _, item := range items {

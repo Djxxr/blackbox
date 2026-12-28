@@ -1,8 +1,4 @@
 // Package cooling steruje wentylatorami i pompami.
-//
-// The order of importance is fixed: safety first, then silence. A hot or silent sensor means full speed,
-// and an error, a hang, sleep and closing hand control back to the BIOS. A separate process (guard) watches over this.
-// The same engine computes the preview of a curve on recorded temperatures, so the preview can't promise something else than the control does.
 package cooling
 
 import (
@@ -47,25 +43,23 @@ const (
 	warmLeast = 20
 
 	hysteresis  = 3.0 // °C, the temperature has to drop by this much for the fan to slow down
-	riseTime    = 4.0 // seconds over which a rise in temperature is smoothed
+	riseTime    = 4.0
 	fallTime    = 12.0
 	rampUp      = 8.0 // percent per second
 	rampDown    = 2.0
-	kickTime    = 2 * time.Second // the stronger kick at the start lasts this long
+	kickTime    = 2 * time.Second
 	kickMore    = 15
-	Audible     = 5 // a change of this many percent can already be heard
+	Audible     = 5
 	mostPoints  = 12
 	mostSources = 6
 	mostFans    = 24
 )
 
-// Point is a point of the curve: what speed at what temperature.
 type Point struct {
 	T float64 `json:"t"` // °C
 	P float64 `json:"p"` // percent
 }
 
-// Mix says what to do with several sensors.
 type Mix string
 
 const (
@@ -73,12 +67,11 @@ const (
 	Average Mix = "mean"
 )
 
-// Fan is the settings of one header.
 type Fan struct {
 	ID          string              `json:"id"`
 	Name        string              `json:"name"`
 	Role        Role                `json:"role"`
-	On          bool                `json:"on"` // Blackbox controls only these, the BIOS still controls the rest
+	On          bool                `json:"on"`
 	Sources     []string            `json:"sources"`
 	Mix         Mix                 `json:"mix"`
 	Curves      map[Profile][]Point `json:"curves"`
@@ -86,13 +79,12 @@ type Fan struct {
 	Calibration *Calibration        `json:"calibration"`
 }
 
-// Calibration is what the fan was measured to be capable of.
 type Calibration struct {
 	At    time.Time `json:"at"`
-	Steps []Step    `json:"steps"` // from the slowest
-	Start int       `json:"start"` // the percentage at which it starts
-	Stall int       `json:"stall"` // the percentage at which it stalls, zero when it didn't
-	Most  int       `json:"most"`  // highest RPM
+	Steps []Step    `json:"steps"`
+	Start int       `json:"start"`
+	Stall int       `json:"stall"`
+	Most  int       `json:"most"`
 }
 
 type Step struct {
@@ -100,13 +92,12 @@ type Step struct {
 	RPM int `json:"rpm"`
 }
 
-// Config is everything the user chooses.
 type Config struct {
 	On      bool               `json:"on"`
 	Profile Profile            `json:"profile"`
 	Fans    []Fan              `json:"fans"`
-	Games   map[string]Profile `json:"games"` // program file → profile while it runs
-	Trial   bool               `json:"trial"` // a person agreed to try control on a board nobody has confirmed yet
+	Games   map[string]Profile `json:"games"`
+	Trial   bool               `json:"trial"`
 }
 
 var (
@@ -115,7 +106,6 @@ var (
 	gameName = regexp.MustCompile(`^[^\x00-\x1f/\\]{1,120}$`)
 )
 
-// Check rejects settings that must not be used. The window calls it, but what counts is that the service calls it too.
 func (c Config) Check() error {
 	if !slices.Contains(Profiles, c.Profile) {
 		return errors.New("unknown profile")
@@ -160,7 +150,7 @@ func (f Fan) check() error {
 			return errors.New("a curve needs 2 to 12 points")
 		}
 		for i, point := range curve {
-			if !(point.T >= 0 && point.T <= 110 && point.P >= 0 && point.P <= 100) { // this drops NaN as well
+			if !(point.T >= 0 && point.T <= 110 && point.P >= 0 && point.P <= 100) {
 				return errors.New("a curve point is out of range")
 			}
 			if i > 0 && (point.T <= curve[i-1].T || point.P < curve[i-1].P) {
@@ -176,7 +166,6 @@ func (f Fan) check() error {
 	return nil
 }
 
-// Least is the lowest speed at which this fan may spin.
 func (f Fan) Least() float64 {
 	least := 0.0
 	if f.Calibration != nil {
@@ -189,12 +178,11 @@ func (f Fan) Least() float64 {
 		return max(least, CPUFloor)
 	}
 	if f.Calibration == nil && !f.MayStop {
-		return CPUFloor // without calibration it isn't known when it stalls, so it goes no lower
+		return CPUFloor
 	}
 	return least
 }
 
-// Floor is the minimum forced by temperature, whatever the curve says.
 func Floor(degrees float64) float64 {
 	switch {
 	case degrees >= HotFull:
@@ -207,7 +195,6 @@ func Floor(degrees float64) float64 {
 	return 0
 }
 
-// At reads the curve. It is flat before the first point and after the last one.
 func At(curve []Point, degrees float64) float64 {
 	if len(curve) == 0 {
 		return 100
@@ -224,20 +211,18 @@ func At(curve []Point, degrees float64) float64 {
 	return curve[len(curve)-1].P
 }
 
-// Target is the speed for a steady temperature, after all the safeguards.
 func (f Fan) Target(profile Profile, degrees float64) float64 {
 	wanted := max(At(f.Curves[profile], degrees), Floor(degrees))
 	least := f.Least()
 	if wanted >= least {
 		return min(wanted, 100)
 	}
-	if f.MayStop && wanted < least/2+0.5 && degrees < warmFrom { // below the starting point there are only two honest options
+	if f.MayStop && wanted < least/2+0.5 && degrees < warmFrom {
 		return 0
 	}
 	return least
 }
 
-// Engine remembers what hysteresis and gentle changes need.
 type Engine struct {
 	smooth  float64
 	held    float64
@@ -247,7 +232,6 @@ type Engine struct {
 	started bool
 }
 
-// Next computes the speed for this moment. Always full without a known temperature.
 func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64, now time.Time) float64 {
 	degrees, known := mix(fan, temperatures)
 	seconds := now.Sub(e.last).Seconds()
@@ -273,14 +257,14 @@ func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64,
 	e.held = min(e.held, e.smooth+hysteresis)
 
 	target := fan.Target(profile, e.held)
-	if degrees >= HotFull { // no time for smoothing here
+	if degrees >= HotFull {
 		e.speed = 100
 		return 100
 	}
 	if e.speed == 0 && target > 0 {
 		e.kick = now.Add(kickTime)
 	}
-	if now.Before(e.kick) { // a standing fan needs more than a spinning one
+	if now.Before(e.kick) {
 		e.speed = min(100, max(target, fan.Least()+kickMore))
 		return e.speed
 	}
@@ -299,10 +283,8 @@ func (e *Engine) Next(fan Fan, profile Profile, temperatures map[string]float64,
 	return e.speed
 }
 
-// Degrees gives the temperature the fan is looking at now.
 func Degrees(fan Fan, temperatures map[string]float64) (float64, bool) { return mix(fan, temperatures) }
 
-// mix joins the sensors. If any is missing, the whole is missing, because an average without the hot sensor would be a lie.
 func mix(fan Fan, temperatures map[string]float64) (float64, bool) {
 	total, hottest := 0.0, math.Inf(-1)
 	for _, source := range fan.Sources {
@@ -316,13 +298,12 @@ func mix(fan Fan, temperatures map[string]float64) (float64, bool) {
 	if len(fan.Sources) == 0 {
 		return 0, false
 	}
-	if fan.Mix == Average && hottest < HotFrom { // a hot sensor can't hide behind a cool one
+	if fan.Mix == Average && hottest < HotFrom {
 		return total / float64(len(fan.Sources)), true
 	}
 	return hottest, true
 }
 
-// RPM estimates the speed from calibration.
 func (c *Calibration) RPM(percent float64) int {
 	if c == nil || len(c.Steps) == 0 {
 		return 0
@@ -342,7 +323,6 @@ func (c *Calibration) RPM(percent float64) int {
 	return c.Steps[len(c.Steps)-1].RPM
 }
 
-// Usual gives curves to start with. `calm` from 0 (silent) to 1 (cool) shifts the whole.
 func Usual(role Role, calm float64) []Point {
 	calm = min(1, max(0, calm))
 	least := 25 + 20*calm
@@ -359,7 +339,6 @@ func Usual(role Role, calm float64) []Point {
 	}
 }
 
-// Fresh is the settings of a new fan: not controlled yet, but the curves are ready.
 func Fresh(channel Channel) Fan {
 	fan := Fan{ID: channel.ID, Name: channel.Name, Role: channel.Role, Mix: Hottest, Sources: []string{"cpu"}, Curves: map[Profile][]Point{}}
 	switch channel.Role {

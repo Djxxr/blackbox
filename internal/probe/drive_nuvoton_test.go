@@ -8,7 +8,7 @@ import (
 func asus(id uint16) (*fake, *Probe) {
 	hardware := &fake{family: "nuvoton", id: id, base: 0x0290, lock: 0x10, driven: true, registers: map[uint16]byte{0x804f: 0x5c, 0x004f: 0xa3}}
 	for index := range nuvotonMode {
-		hardware.registers[nuvotonMode[index]], hardware.registers[nuvotonDuty[index]] = 0x43, byte(100+index) // Smart Fan IV, as the BIOS leaves it
+		hardware.registers[nuvotonMode[index]], hardware.registers[nuvotonDuty[index]] = 0x43, byte(100+index)
 	}
 	return hardware, New(hardware, Identity{Vendor: "AuthenticAMD", Maker: "ASUSTeK COMPUTER INC.", Board: "PRIME B650-PLUS"})
 }
@@ -43,7 +43,7 @@ func TestNuvotonChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 		}
 		drive.Set(0, 100)
 		memory := drive.Origin()
-		if err := New(hardware, probe.identity).Restore(memory); err != nil { // the way the guard does it
+		if err := New(hardware, probe.identity).Restore(memory); err != nil {
 			t.Fatal(err)
 		}
 		if !maps.Equal(before, hardware.registers) {

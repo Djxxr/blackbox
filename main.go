@@ -1,4 +1,3 @@
-// Blackbox remembers what was happening with the computer and helps to find out why something went wrong.
 package main
 
 import (
@@ -43,18 +42,16 @@ import (
 var version = "1.8.0" // a variable, so that a test can build two versions
 
 const (
-	instanceFile = "instance.json"
-	logFile      = "log.txt"
-	maxLog       = 1 << 20
-	// The installed program starts itself with this after an update: only recording, because the window is already open.
+	instanceFile    = "instance.json"
+	logFile         = "log.txt"
+	maxLog          = 1 << 20
 	continueCommand = "continue"
-	startLimit      = 25 * time.Second // the start may wait until the previous version closes
+	startLimit      = 25 * time.Second
 )
 
 //go:embed assets/icon.svg
 var icon []byte
 
-// instance is the calling card of a running Blackbox. Only its user can read the file.
 type instance struct {
 	Port   int    `json:"port"`
 	Secret string `json:"secret"`
@@ -64,7 +61,7 @@ type instance struct {
 func main() {
 	shell.Harden()
 	setup.Icon = icon
-	language.Use("en") // until the settings are read
+	language.Use("en")
 	arguments := os.Args[1:]
 	command := ""
 	if len(arguments) > 0 {
@@ -106,7 +103,6 @@ func main() {
 	}
 }
 
-// elevated runs the commands of helper processes, mainly those with administrator rights. They don't touch the user's folder.
 func elevated(command string, arguments []string) (bool, error) {
 	if command == "deep" || setup.Known(command) || command == trace.Command || command == frames.Command || command == maintain.Command || command == tune.Command || helper.Known(command) || cooling.Known(command) || watch.Known(command) || command == drivers.Command {
 		shell.CleanEnvironment()
@@ -122,7 +118,7 @@ func elevated(command string, arguments []string) (bool, error) {
 		return true, web.RunFrames(arguments)
 	case command == trace.Command:
 		return true, traceFreeze(arguments)
-	case command == apps.Command: // installers need the ordinary environment of the account, so it stays
+	case command == apps.Command:
 		return true, appsAsAdmin(arguments)
 	case command == cooling.CommandService:
 		return true, cooling.Serve(version)
@@ -132,7 +128,7 @@ func elevated(command string, arguments []string) (bool, error) {
 		return true, cooling.Command(command, arguments)
 	case command == tune.Command:
 		return true, tuneAsAdmin(arguments)
-	case command == stress.Command: // a standard account, only in a separate process
+	case command == stress.Command:
 		return true, stress.Work(arguments, os.Stdin, os.Stdout)
 	case command == drivers.Command:
 		return true, driverBack(arguments)
@@ -148,10 +144,9 @@ func elevated(command string, arguments []string) (bool, error) {
 	return false, nil
 }
 
-// open shows the window, and if Blackbox isn't running yet, starts it first.
 func open(directory string) error {
 	installed := setup.Now()
-	if !installed.Here && update.Newer(installed.Version, version) { // an old file can't push out a newer, installed version
+	if !installed.Here && update.Newer(installed.Version, version) {
 		return startInstalled("")
 	}
 	running, err := background(directory)
@@ -165,9 +160,8 @@ func open(directory string) error {
 	return shell.OpenWindow(windowAddress(running.Port, answer.Ticket), directory)
 }
 
-// background makes sure that exactly this program is recording, and returns the way to reach it.
 func background(directory string) (instance, error) {
-	if setup.Now().Here { // autostart may still have pointed to the file from before installing
+	if setup.Now().Here {
 		shell.MoveAutostart()
 	}
 	running, err := connect(directory)
@@ -175,7 +169,7 @@ func background(directory string) (instance, error) {
 	if err == nil && !outdated {
 		return running, nil
 	}
-	if outdated { // another version of the program is running in the background, so this one replaces it
+	if outdated {
 		if err := running.stop(filepath.Join(directory, instanceFile)); err != nil {
 			return running, err
 		}
@@ -199,7 +193,6 @@ func background(directory string) (instance, error) {
 	}
 }
 
-// record records in the background until the program ends.
 func record(directory string) error {
 	if _, err := connect(directory); err == nil {
 		return errors.New("Blackbox is already running")
@@ -257,7 +250,7 @@ func record(directory string) error {
 		close(stop)
 		select {
 		case <-stopped:
-		case <-time.After(3 * time.Second): // a snapshot in progress can't hold up shutting the system down
+		case <-time.After(3 * time.Second):
 		}
 		os.Remove(path)
 		log.Print("Recording ended")
@@ -294,7 +287,6 @@ func record(directory string) error {
 	return nil
 }
 
-// work prepares a separate process that loads the computer during a stability test.
 func work(kind string, megabytes, seconds int) *exec.Cmd {
 	program, err := os.Executable()
 	if err != nil {
@@ -303,7 +295,6 @@ func work(kind string, megabytes, seconds int) *exec.Cmd {
 	return run.Hidden(context.Background(), program, stress.Command, kind, strconv.Itoa(megabytes), strconv.Itoa(seconds))
 }
 
-// deepScan reads the sources that need an administrator and hands them to the running Blackbox.
 func deepScan(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -315,7 +306,6 @@ func deepScan(arguments []string) error {
 	return web.SendDeep(port, arguments[1], strings.Split(arguments[2], ","))
 }
 
-// maintenance does one task from a closed list.
 func maintenance(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -327,7 +317,6 @@ func maintenance(arguments []string) error {
 	return web.RunMaintenance(port, arguments[1], arguments[2])
 }
 
-// traceFreeze listens to kernel events for a few minutes.
 func traceFreeze(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -343,7 +332,6 @@ func traceFreeze(arguments []string) error {
 	return web.RunTrace(port, arguments[1], minutes)
 }
 
-// driverBack goes back to the previous driver of one device.
 func driverBack(arguments []string) error {
 	if len(arguments) != 3 {
 		return errors.New("Blackbox runs this command by itself")
@@ -355,7 +343,6 @@ func driverBack(arguments []string) error {
 	return web.RunRollback(port, arguments[1], arguments[2])
 }
 
-// appsAsAdmin installs or removes the chosen programs with one approval.
 func appsAsAdmin(arguments []string) error {
 	if len(arguments) < 4 {
 		return errors.New("Blackbox runs this command by itself")
@@ -367,7 +354,6 @@ func appsAsAdmin(arguments []string) error {
 	return web.RunApps(port, arguments[1], arguments[2], arguments[3:])
 }
 
-// tuneAsAdmin saves settings from a closed list that a standard account has no rights to.
 func tuneAsAdmin(arguments []string) error {
 	var changes []tune.Change
 	for _, argument := range arguments {
@@ -380,7 +366,6 @@ func tuneAsAdmin(arguments []string) error {
 	return tune.Write(changes, true)
 }
 
-// build tells builds apart, also those with the same version number.
 func build() string {
 	program, err := os.Executable()
 	if err != nil {
@@ -393,7 +378,6 @@ func build() string {
 	return fmt.Sprintf("%s-%d-%d", version, info.Size(), info.ModTime().Unix())
 }
 
-// stop ends recording and waits until the program really closes.
 func (i instance) stop(card string) error {
 	var done bool
 	if err := i.call("stop", &done); err != nil {

@@ -9,10 +9,8 @@ import (
 	"blackbox/internal/run"
 )
 
-// A shutdown leaves a trace at the very end of the journal. When a boot has none, the computer went out without shutting down.
-
 const (
-	shuttingDown   = "98268866d1d54a499c4e98921d93bc40" // logind: the system is going down
+	shuttingDown   = "98268866d1d54a499c4e98921d93bc40"
 	journalStopped = "d93fb3c9c24d451a97cea615ce59c00b"
 	tailLines      = "60"
 	afterStart     = time.Second
@@ -30,7 +28,6 @@ type boot struct {
 	Last  int64  `json:"last_entry"`
 }
 
-// ending says how a boot ended. The past doesn't change, so each one is read once.
 type ending struct {
 	known, clean, asleep bool
 	last                 string
@@ -54,7 +51,6 @@ func boots(from time.Time) []Event {
 		if known, ok := endings.boots[id]; ok {
 			return known
 		}
-		// A standard account outside the systemd-journal group sees only its own entries, and those always break off suddenly.
 		system, err := run.Output("journalctl", "-o", "json", "--no-pager", "-b", id, "-n", "1", "_PID=1")
 		result := ending{}
 		if err == nil && len(journal(system)) > 0 {
@@ -70,7 +66,6 @@ func boots(from time.Time) []Event {
 	})
 }
 
-// between turns boots into events. Like Windows, it puts a sudden power-off right after the next start, because only then is it known.
 func between(list []boot, from time.Time, end func(id string) ending) []Event {
 	var found []Event
 	for i, one := range list {

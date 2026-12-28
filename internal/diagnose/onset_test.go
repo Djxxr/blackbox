@@ -21,7 +21,6 @@ func TestOnsetWeighsBothSides(t *testing.T) {
 		t.Fatalf("%+v", result)
 	}
 
-	// The same, but with arguments against: the driver had changed before, and something else was added that day.
 	changes := []Change{{at(5, 10), "New version of the driver", "NVIDIA GeForce 8180"}, driver, {at(20, 12), "Installed", "Discord"}, {at(27, 10), "New version of the driver", "NVIDIA GeForce 9200"}}
 	result = onset(times, known, changes, GPU, "", now)
 	if len(result.Suspects) != 2 || result.Suspects[0].Strength == Strong || len(result.Suspects[0].Against) != 3 || result.Suspects[1].Strength != Weak {

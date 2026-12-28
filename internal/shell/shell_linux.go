@@ -16,7 +16,7 @@ import (
 
 const (
 	desktopFile = "blackbox.desktop"
-	oldName     = "czarna-skrzynka" // the name up to version 0.3
+	oldName     = "czarna-skrzynka"
 )
 
 func browsers() []string {
@@ -31,7 +31,6 @@ func browsers() []string {
 
 func openAnywhere(address string) error { return exec.Command("xdg-open", address).Run() }
 
-// Directory is the place for recordings.
 func Directory() (string, error) {
 	if base := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(base) {
 		return filepath.Join(base, "blackbox"), nil
@@ -40,13 +39,11 @@ func Directory() (string, error) {
 	return filepath.Join(home, ".local/share/blackbox"), err
 }
 
-// OldDirectory is the place for recordings from when the program was called Czarna skrzynka.
 func OldDirectory() string {
 	directory, _ := Directory()
 	return filepath.Join(filepath.Dir(directory), oldName)
 }
 
-// AdoptAutostart changes the entry of the old version to the new one, but only if that one existed.
 func AdoptAutostart() error {
 	path, err := autostartPath()
 	if err != nil {
@@ -59,7 +56,6 @@ func AdoptAutostart() error {
 	return errors.Join(SetAutostart(true), os.Remove(old))
 }
 
-// Elevate runs the same program through pkexec. The password is typed in the system's window, Blackbox doesn't see it.
 func Elevate(arguments ...string) error {
 	program, err := os.Executable()
 	if err != nil {
@@ -77,10 +73,8 @@ func Elevate(arguments ...string) error {
 	return err
 }
 
-// ElevateAndWait is here because of Windows. Here Elevate waits too.
 func ElevateAndWait(arguments ...string) error { return Elevate(arguments...) }
 
-// Notify shows a desktop notification. Only newer versions of notify-send support clicking.
 func Notify(title, text string, open func()) {
 	title, text = language.T(title), language.T(text)
 	go func() {
@@ -95,12 +89,10 @@ func Notify(title, text string, open func()) {
 	}()
 }
 
-// OpenPath shows a folder in the file manager.
 func OpenPath(path string) error { return exec.Command("xdg-open", path).Start() }
 
 var errWindowsOnly = errors.New("this only works on Windows")
 
-// OpenWeb opens a page in the ordinary browser.
 func OpenWeb(address string) error { return openAnywhere(address) }
 
 func OpenDriverSite() error { return errWindowsOnly }
@@ -113,7 +105,6 @@ func OpenStartupSettings() error {
 	return errors.New("on Linux all entries can be changed in Blackbox")
 }
 
-// Run shows the icon next to the clock, if the desktop has a place for it, and waits for the end.
 func Run(tray Tray) {
 	stop := make(chan struct{})
 	defer close(stop)
@@ -156,7 +147,6 @@ func SetAutostart(on bool) error {
 	return writeLauncher(path, " run")
 }
 
-// AddToMenu adds the program to the program menu.
 func AddToMenu(icon []byte) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -180,7 +170,6 @@ func writeLauncher(path, arguments string) error {
 	return errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(entry), 0o644))
 }
 
-// MoveAutostart points autostart to this program if it was on for another Blackbox file.
 func MoveAutostart() error {
 	if !Autostart() {
 		return nil

@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-// The guard is a second process with its own connection to the hardware. The service speaks to it every second.
-// When it goes silent or disappears, the guard kills it, so that it writes nothing more, and gives the fans back to the BIOS.
-
 const (
 	CommandGuard = "cooling-guard"
 	Silence      = 5 * time.Second
@@ -28,12 +25,11 @@ const (
 type guard struct {
 	command *exec.Cmd
 	input   io.WriteCloser
-	heard   atomic.Int64 // when the guard last confirmed
+	heard   atomic.Int64
 	gone    chan struct{}
 	send    chan string
 }
 
-// StartGuard starts the guard and waits until it confirms that it can restore the given state.
 func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 	input, err := command.StdinPipe()
 	if err != nil {
@@ -112,7 +108,6 @@ func (g *guard) Close() {
 	}
 }
 
-// Watch is the guard's work. `prepare` opens the hardware and returns the action that hands control back, and `kill` ends the service.
 func Watch(input io.Reader, output io.Writer, prepare func(memory []byte) (func() error, error), kill func()) error {
 	return watch(input, output, prepare, kill, Silence)
 }

@@ -19,7 +19,6 @@ const (
 	mostNetFall = 200
 )
 
-// connect asks the router, the internet and DNS. It works only when turned on in the window.
 func (b *Box) connect(stop <-chan struct{}) {
 	prober := network.Prober{}
 	due := time.Now()
@@ -55,12 +54,11 @@ func (b *Box) connect(stop <-chan struct{}) {
 	}
 }
 
-// NetPoint is a piece of the chart. Times are in tenths of a millisecond, and -1 means no answer in the whole piece.
 type NetPoint struct {
 	Router   int `json:"router"`
 	Internet int `json:"internet"`
 	Worst    int `json:"worst"`
-	Lost     int `json:"lost"` // percent of attempts without an answer from the internet
+	Lost     int `json:"lost"`
 }
 
 type Network struct {
@@ -68,12 +66,11 @@ type Network struct {
 	State    network.State     `json:"state"`
 	Verdict  network.Verdict   `json:"verdict"`
 	Base     network.Base      `json:"base"`
-	Points   []*NetPoint       `json:"points"` // null where nothing was measuring
+	Points   []*NetPoint       `json:"points"`
 	Episodes []network.Episode `json:"episodes"`
-	Measured int64             `json:"measured"` // how much of this period was measured
+	Measured int64             `json:"measured"`
 }
 
-// Network answers whether the network or the computer is failing, and when the network failed before.
 func (b *Box) Network(from, to int64) (Network, error) {
 	now := time.Now()
 	result := Network{On: b.settings.Get().Network, Points: make([]*NetPoint, netBuckets)}
@@ -114,14 +111,13 @@ func (b *Box) Network(from, to int64) (Network, error) {
 		}
 	}
 	result.Verdict = result.State.Verdict(context)
-	for i, j := 0, len(result.Episodes)-1; i < j; i, j = i+1, j-1 { // the window shows them from the newest
+	for i, j := 0, len(result.Episodes)-1; i < j; i, j = i+1, j-1 {
 		result.Episodes[i], result.Episodes[j] = result.Episodes[j], result.Episodes[i]
 	}
 	result.Episodes = result.Episodes[:min(len(result.Episodes), mostNetFall)]
 	return result, nil
 }
 
-// traffic adds to outages how much this computer was transferring then, and says whether it is filling the link itself now.
 func (b *Box) traffic(episodes []network.Episode, from, to int64, now time.Time) (busy bool, own int, err error) {
 	peak, at := 0, 0
 	sums, counts := make([]int, len(episodes)), make([]int, len(episodes))
@@ -200,7 +196,6 @@ func netPoints(nets []record.Net, from, to int64) []*NetPoint {
 	return points
 }
 
-// Connections counts the connections of programs at this moment.
 func (b *Box) Connections() (network.Connections, error) {
 	b.mutex.Lock()
 	if b.programs == nil {

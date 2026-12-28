@@ -24,7 +24,6 @@ func documents() string {
 	return home
 }
 
-// otherDrives gives what the desktop mounted for this account.
 func otherDrives() []string {
 	drives := []string{}
 	name := filepath.Base(os.Getenv("HOME"))

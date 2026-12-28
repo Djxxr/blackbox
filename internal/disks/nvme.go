@@ -2,7 +2,6 @@ package disks
 
 import "encoding/binary"
 
-// parseHealth reads the SMART / Health Information page from the NVMe specification.
 func parseHealth(page []byte, disk *Health) {
 	if len(page) < 192 {
 		return
@@ -25,7 +24,6 @@ func parseHealth(page []byte, disk *Health) {
 	disk.Hours, disk.Unsafe, disk.Errors = long(128), long(144), long(160)
 }
 
-// parseSmart reads the table of ATA attributes. It takes only those that mean the same for all manufacturers.
 func parseSmart(values, limits []byte, disk *Health) {
 	const first, size, count = 2, 12, 30
 	if len(values) < first+size*count {
@@ -48,7 +46,7 @@ func parseSmart(values, limits []byte, disk *Health) {
 		if id == 0 {
 			continue
 		}
-		raw := int64(binary.LittleEndian.Uint32(row[5:])) // the higher bytes may hold something else
+		raw := int64(binary.LittleEndian.Uint32(row[5:]))
 		if lowest := limit[id]; flags&1 != 0 && lowest > 0 && value > 0 && value <= lowest {
 			disk.Failing = true
 		}
@@ -69,11 +67,11 @@ func parseSmart(values, limits []byte, disk *Health) {
 			if degrees := int(row[5]); degrees > 0 && degrees < 100 && (disk.Temperature == nil || id == 194) {
 				disk.Temperature = &degrees
 			}
-		case 202, 231, 233: // this percentage of the SSD's life is left
+		case 202, 231, 233:
 			if wear := 100 - int(value); disk.Kind != "HDD" && wear >= 0 && (disk.Wear == nil || wear > *disk.Wear) {
 				disk.Wear = &wear
 			}
-		case 246: // Micron i Crucial, w sektorach
+		case 246:
 			written := float64(binary.LittleEndian.Uint64(append(append([]byte{}, row[5:11]...), 0, 0))) * 512 / 1e12
 			disk.Written = &written
 		}

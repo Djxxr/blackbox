@@ -1,23 +1,20 @@
-// The last minute before an event, played back sample by sample. The line runs like a pulse and ends where the recording does.
-
 import { animate, calm } from "./motion.js";
 import { t } from "./language.js";
 import { ask, element, exactClock, share } from "./words.js";
 
-const PLAYS = { 60: 13_000, 600: 24_000 }; // how long playing a minute and ten minutes takes
+const PLAYS = { 60: 13_000, 600: 24_000 };
 const SMALLEST_SCALE = 250;
 const [TOP, LOW, EDGE] = [20, 8, 7];
-const BREAK = 0.93; // when the recording broke off, some empty tape is left after it
+const BREAK = 0.93;
 const RING_MS = 900;
 const NAMES = { cpu: "CPU", mem: "RAM", gpu: "GPU", disk: "Disk" };
 
 const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(`--${name}`).trim();
-const answers = new Map(); // whether there is anything to play, because it is asked with every look at an issue
+const answers = new Map();
 
 const fetchReplay = (time, until, seconds) => ask("replay", { from: time, to: Math.max(time, until), seconds });
 
-/** Whether the moment before the newest occurrence of an issue was recorded. */
 export function playable({ id, times, until }) {
   const key = `${id} ${times[0]}`;
   if (!answers.has(key)) answers.set(key, fetchReplay(times[0], until, 60).then(({ steps }) => steps.length > 2, () => false));
@@ -31,7 +28,6 @@ export class Film {
   at = 0;
   playing = false;
 
-  /** @param {(moved: boolean) => void} onStep called with every new sample, and `onEnd` when the tape has run out. */
   constructor({ onStep, onEnd }) {
     Object.assign(this, { onStep, onEnd });
     this.canvas = element("film").querySelector("canvas");
@@ -63,7 +59,6 @@ export class Film {
     new ResizeObserver(() => this.draw()).observe(this.canvas);
   }
 
-  /** Puts in the tape of one event and stops at that event. Returns false when a newer one was asked for in the meantime. */
   async load(event) {
     this.event = event;
     const data = await fetchReplay(event.time, event.until, this.length);
@@ -97,7 +92,6 @@ export class Film {
     return (this.data?.senses.findLast(({ time }) => time <= this.at) ?? this.data?.senses[0])?.readings ?? [];
   }
 
-  /** The end of a recording that broke off: from here on nothing is known. */
   get over() {
     return this.data.stopped && this.at >= this.data.to;
   }
@@ -178,7 +172,6 @@ export class Film {
     this.onStep();
   }
 
-  /** The line shows the chosen part, and for one that isn't measured, the processor. */
   follow(key) {
     this.key = key ?? "cpu";
     if (this.steps.length) this.draw();
@@ -220,7 +213,6 @@ export class Film {
     const head = x(this.at);
     Object.assign(c, { lineWidth: 2, lineJoin: "round", strokeStyle: color("edge") });
     c.stroke(line);
-    // The event itself, unless the tape simply ends there.
     if (!data.stopped || data.at < data.to) {
       c.fillStyle = color("alarm");
       c.fillRect(x(data.at) - 1, TOP - 4, 2, bottom - TOP + 4);
@@ -252,7 +244,6 @@ export class Film {
   }
 }
 
-/** The height of the smoothed line at a given moment, so the point runs exactly along it. */
 function heightAt(steps, key, time, y) {
   const last = Math.max(0, steps.findLastIndex((step) => step.time <= time));
   const next = steps[last + 1];
@@ -268,5 +259,4 @@ function heightAt(steps, key, time, y) {
   return from + (to - from) * (3 * low ** 2 - 2 * low ** 3);
 }
 
-/** The bar comes up from below when a past moment is opened. */
 export const rise = () => animate(element("film"), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 320 });

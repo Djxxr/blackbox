@@ -1,5 +1,3 @@
-// Overview: a live diagram of the computer. Parts show how hard they work and where something happened.
-
 import { Film, playable, rise } from "./film.js";
 import { countIssues, fetchIssues } from "./issues.js";
 import { Trace } from "./live.js";
@@ -22,10 +20,9 @@ const TOP_PROGRAMS = 5;
 const TIGHT = 0.1;
 const MOST_SENSORS = 8;
 const RAIL = /^\+?12 ?v$/i;
-// From the first temperature a part begins to glow, at the second it is at its limit and as orange as an issue.
 const HEAT = { cpu: [45, 95], gpu: [45, 87], disk: [42, 70] };
 const MOST_FANS = 7;
-const ROOMY = 4; // with more fans than this there is no place for numbers
+const ROOMY = 4;
 const HINT = "Pick a day to see what happened.";
 const PARTS = {
   cpu: { title: "CPU", key: "cpu", by: "cpu", unit: share },
@@ -42,19 +39,18 @@ const trace = new Trace();
 const flows = [...document.querySelectorAll("#wires .flow")];
 
 let timers = [];
-let data = null;     // issues from the last 30 days
+let data = null;
 let hardware = {};
 let now = null;
 let sensed = { readings: [], source: "" };
 let selected = "";
-let past = null;     // the chosen day: { start, end, issue }, and the film has its measurements
-let rewinding = null; // the newest request to go back, because an earlier answer can come later
-const turning = new Set(); // fans that have moved at least once, because an empty header on the board also says 0
-let painted = "";    // what is in the panel, so that refreshing doesn't repeat the entrance
+let past = null;
+let rewinding = null;
+const turning = new Set();
+let painted = "";
 let played = "";
 const film = new Film({ onStep: renderFilm, onEnd: renderFilm });
 
-/** The address says what is on the field: nothing the diagram, "cpu" one part, and "replay/…" the minute before an issue. */
 export async function showOverview(target) {
   const wanted = target in PARTS ? target : "";
   const replay = target.startsWith("replay/") ? target.slice(7) : "";
@@ -79,10 +75,8 @@ export async function showOverview(target) {
   await start;
 }
 
-/** Without a load or sensors a part has nothing to fill the field with, so it is only described on the right. */
 const measured = (part) => Boolean(PARTS[part].key) || part === "system" || sensed.readings.some((reading) => reading.part === part || (part === "power" && reading.kind === "power"));
 
-/** A part on the whole field, or the diagram when there is none. */
 function show(part) {
   const other = part !== partOpen();
   if (part) selected = part;
@@ -102,7 +96,6 @@ export function hideOverview() {
   trace.stop();
 }
 
-/** The diagram has a fixed layout, so it fits the window as a whole, text included. */
 function fit() {
   const stage = element("stage");
   if (!stage.clientWidth) return;
@@ -145,7 +138,7 @@ async function measure() {
   try {
     [now, sensed] = await Promise.all([ask("now"), ask("parts")]);
   } catch {
-    return; // the header already says that Blackbox is closed
+    return;
   }
   if (!now.time) return;
   trace.add(now);
@@ -158,7 +151,6 @@ async function measure() {
 const issuesOf = (part) => data?.diagnosis.issues.filter((issue) => issue.part === part) ?? [];
 const important = ({ weight }) => weight !== "minor";
 
-/** The part with the most important issue of this week, and when all is quiet, simply the CPU. */
 function worstPart() {
   const weekAgo = Date.now() - WEEK * DAY;
   return data.diagnosis.issues.find((issue) => important(issue) && issue.times[0] >= weekAgo)?.part ?? "cpu";
@@ -188,7 +180,6 @@ function renderHeadline() {
   element("why").hidden = Boolean(past);
 }
 
-/** Where in the film we are. The system doesn't know when exactly the power went out, so the end of the recording counts then. */
 function told() {
   if (!film.steps.length) return `${when(past.issue.time)}, no measurements`;
   if (film.over) return `${exactClock(film.at)}, the recording breaks off here`;
@@ -214,13 +205,11 @@ function renderMachine() {
     cpu: [value("cpu"), [hardware.cpu, degrees("cpu")].filter(Boolean).join(", ")],
     ram: [value("mem"), hardware.ram && `of ${hardware.ram}`],
     gpu: [shown?.gpu >= 0 ? share(shown.gpu) : "", [hardware.gpu, shown?.gpuTemp ? `${shown.gpuTemp}°C` : degrees("gpu"), shown && shown.gpu < 0 ? "no reading" : ""].filter(Boolean).join(", ")],
-    // How full the disk was back then isn't recorded, but how busy it was is.
     disk: past ? [value("disk"), "busy"] : [space?.total ? (space.free < 1000 * 1024 ** 3 ? `${count(space.free / 1024 ** 3)} GB` : bytes(space.free)) : "–", space?.total ? "free" : ""],
     board: ["", hardware.board],
     system: ["", hardware.system],
     power: ["", battery ? `Battery ${amount(battery)}` : draw(readings) || (rail ? `+12V: ${amount(rail)}` : "")],
   };
-  // In the past only the chosen day counts, and now the last week.
   const [from, to] = past ? [past.start, past.end] : [Date.now() - WEEK * DAY, Infinity];
   for (const node of machine.querySelectorAll(".part")) {
     const { part } = node.dataset;
@@ -229,7 +218,6 @@ function renderMachine() {
     const worst = past ? (past.issue.part === part && !(film.steps.length && film.before) ? past.issue : null) : fresh[0];
     node.href = node.dataset.grow = `#overview/${part}`;
     if (node.querySelector("b")) node.querySelector("b").textContent = large;
-    // With parts that aren't measured, what happened matters more than their name.
     node.querySelector("em").textContent = !large && worst ? past ? worst.title : `${worst.title}, ${day(worst.times[0])}` : small ?? "";
     node.classList.toggle("serious", worst?.weight === "serious");
     node.classList.toggle("notable", worst?.weight === "notable");
@@ -247,10 +235,8 @@ function renderMachine() {
   machine.querySelector(".fill i").style.transform = `scaleY(${shown ? shown.mem / 1000 : 0})`;
   machine.classList.toggle("quiet", !shown);
   machine.classList.toggle("dead", over);
-  // The higher the load, the faster the data flows. A change of pace doesn't jump, because the animation doesn't start anew.
   const pace = (load) => 0.25 + 3.5 * (Math.max(0, load) / 1000);
   for (const flow of flows) turn(flow, shown && !over ? pace(shown[flow.dataset.by]) : 0);
-  // The card's own fan reading comes first: at rest many cards stop their fans, and then this one stands still too.
   const turns = readings.find(({ kind, part }) => kind === "fan" && part === "gpu");
   turn(machine.querySelector(".fan"), !shown || over ? 0 : turns ? spin(turns.value) : pace(shown.gpu));
 }
@@ -258,10 +244,8 @@ function renderMachine() {
 /** Changes the pace without a jump. A fade that is just running on the same element is left alone, or it would freeze. */
 const turn = (node, rate) => node.getAnimations().find(({ animationName }) => animationName)?.updatePlaybackRate(rate);
 
-/** How fast a fan on the diagram turns: in proportion to the real one, but slow enough to be seen. */
 const spin = (rpm) => rpm / 300;
 
-/** The power the processor and the graphics card draw right now. The power supply itself doesn't say how much it gives. */
 function draw(readings) {
   const parts = ["cpu", "gpu"].flatMap((part) => {
     const watts = Math.max(0, ...readings.filter((reading) => reading.kind === "power" && reading.part === part).map(({ value }) => value));
@@ -270,7 +254,6 @@ function draw(readings) {
   return parts.join(", ");
 }
 
-/** The fans of the case and the processor, each at its own pace. The elements stay between readings, so nothing jumps. */
 function renderFans(fans, stopped) {
   const box = element("case-fans");
   box.classList.toggle("tight", fans.length > ROOMY);
@@ -295,7 +278,6 @@ function renderFans(fans, stopped) {
 function renderPanel() {
   if (!data || !selected) return;
   const panel = element("panel");
-  // While the film runs towards the event, the panel says what was working, and only then what happened.
   const running = Boolean(past && film.steps.length && film.before);
   const list = past?.issue.part === selected ? [past.issue, ...issuesOf(selected).filter(({ id }) => id !== past.issue.id)] : issuesOf(selected);
   const weekAgo = Date.now() - WEEK * DAY;
@@ -350,7 +332,6 @@ function card(issue) {
   return box;
 }
 
-/** What was working at that moment. */
 function used() {
   const front = make("p", "", "dim");
   front.id = "front";
@@ -370,7 +351,6 @@ function used() {
   return parts;
 }
 
-/** The button appears only when there really is something to play. */
 export async function offerReplay(issue, place) {
   if (!(await playable(issue))) return;
   const link = make("a", "Replay", "button");
@@ -380,7 +360,6 @@ export async function offerReplay(issue, place) {
   enter(link);
 }
 
-/** The other half of the panel: what this part is doing at the moment. */
 function live(alone) {
   const { key, by } = PARTS[selected];
   const parts = [];
@@ -452,7 +431,6 @@ function renderLive() {
   }
 }
 
-/** A bar of 30 days. Minor things happen almost every day and would hide the rest, so they aren't here. */
 function renderDays() {
   const issues = data.diagnosis.issues.filter(important);
   const state = issues.map(({ id, count: size }) => id + size).join() + (past?.start ?? "");
@@ -495,7 +473,6 @@ function tell(caption) {
   element("that-day").classList.toggle("told", Boolean(caption));
 }
 
-/** Takes the diagram back to the day when something happened, with the minute recorded before that moment, if there is one. */
 async function rewind([start, end], issue, play = false) {
   const until = issue.time === issue.times[0] ? issue.until : issue.time;
   const next = { start, end, issue };
@@ -514,7 +491,6 @@ async function rewind([start, end], issue, play = false) {
   if (play) film.play();
 }
 
-/** Straight from an issue: its newest time, and it plays by itself. */
 async function playIssue(id) {
   const issue = data?.diagnosis.issues.find((one) => one.id === id);
   if (!issue) return;
@@ -524,7 +500,6 @@ async function playIssue(id) {
   await rewind([start, end.getTime()], { ...issue, time: issue.times[0] }, true);
 }
 
-/** Called with every new sample of the film, and also when it starts, stops or is dragged. */
 function renderFilm() {
   if (!past || !data) return;
   renderHeadline();
@@ -549,7 +524,7 @@ element("part-close").addEventListener("click", () => (location.hash = "#overvie
 element("switch").addEventListener("click", (event) => {
   const link = event.target.closest("a");
   if (!link) return;
-  event.preventDefault(); // going between parts isn't a separate step in the history, so Back returns to the diagram
+  event.preventDefault();
   history.replaceState(history.state, "", link.hash);
   dispatchEvent(new Event("hashchange"));
 });
@@ -560,7 +535,7 @@ addEventListener("keydown", (event) => {
 });
 machine.addEventListener("click", (event) => {
   const node = event.target.closest(".part");
-  if (!node || (!past && measured(node.dataset.part))) return; // in the past a part only says what it was doing
+  if (!node || (!past && measured(node.dataset.part))) return;
   event.preventDefault();
   choose(node.dataset.part);
 });

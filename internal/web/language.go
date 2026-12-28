@@ -8,7 +8,6 @@ import (
 	"blackbox/internal/language"
 )
 
-// page serves the window in the chosen language right away, so the scripts know it before the first sentence.
 func page(ui fs.FS) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		content, err := fs.ReadFile(ui, "index.html")

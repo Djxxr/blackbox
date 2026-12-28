@@ -11,11 +11,10 @@ import (
 )
 
 const (
-	phoneIdle    = 2 * time.Minute // this long after the last question adb is closed again
-	phonesAnswer = 3 * time.Second // the list of phones is fresh for this long
+	phoneIdle    = 2 * time.Minute
+	phonesAnswer = 3 * time.Second
 )
 
-// phones reads an Android phone on request. What it says is kept only in memory.
 type phones struct {
 	mutex   sync.Mutex
 	reader  phone.Reader
@@ -28,7 +27,6 @@ type phones struct {
 	closing bool
 }
 
-// adbPackage is adb in the package managers Blackbox knows.
 var adbPackage = map[string]string{"winget": "Google.PlatformTools", "pacman": "android-tools", "apt": "adb", "dnf": "android-tools"}
 
 func (s *Server) phone(w http.ResponseWriter, _ *http.Request) {
@@ -51,7 +49,7 @@ func (s *Server) phone(w http.ResponseWriter, _ *http.Request) {
 		p.closing = true
 		go p.closeLater()
 	}
-	if p.running == "" && time.Since(p.listed) > phonesAnswer { // while one phone is being read, adb is busy
+	if p.running == "" && time.Since(p.listed) > phonesAnswer {
 		list, err := p.reader.Phones()
 		p.list, p.listed = list, time.Now()
 		if err != nil {
@@ -76,7 +74,7 @@ func (s *Server) readPhone(w http.ResponseWriter, r *http.Request) {
 	p := &s.phones
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
-	if serial == "" { // the window asks to forget what was read
+	if serial == "" {
 		p.report, p.failure = nil, ""
 		reply(w, true, nil)
 		return
@@ -100,7 +98,6 @@ func (s *Server) readPhone(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, nil)
 }
 
-// closeLater ends adb when nobody looks at the phone any more, so that nothing is left working in the background.
 func (p *phones) closeLater() {
 	for {
 		time.Sleep(phoneIdle / 4)
@@ -115,5 +112,4 @@ func (p *phones) closeLater() {
 	}
 }
 
-// Close ends what Blackbox started outside itself.
 func (s *Server) Close() { s.phones.reader.Close() }

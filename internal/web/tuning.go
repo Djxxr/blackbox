@@ -16,10 +16,8 @@ import (
 	"blackbox/internal/tune"
 )
 
-// Optimize: settings with undo, programs, Game boost and repair tools.
-
 const (
-	silence     = 90 * time.Second // this long without a sign of life means that someone closed the process
+	silence     = 90 * time.Second
 	mostChanges = 40
 	shownGroups = 60
 )
@@ -85,7 +83,6 @@ func (s *Server) programs(w http.ResponseWriter, _ *http.Request) {
 		reply(w, nil, err)
 		return
 	}
-	// Those that lead any of the columns stay.
 	chosen := map[string]bool{}
 	for _, by := range []func(meter.Group) uint32{
 		func(g meter.Group) uint32 { return uint32(g.CPU) }, func(g meter.Group) uint32 { return g.Mem }, func(g meter.Group) uint32 { return g.Disk },
@@ -107,8 +104,6 @@ func (s *Server) programs(w http.ResponseWriter, _ *http.Request) {
 	reply(w, map[string]any{"programs": rows, "canQuiet": process.CanQuiet}, nil)
 }
 
-// changeProgram closes a program or changes its priority. The list of processes is read again,
-// so the window gives only a name and can't point to something that is already gone.
 func (s *Server) changeProgram(w http.ResponseWriter, r *http.Request) {
 	var change struct {
 		Name   string `json:"name"`
@@ -151,7 +146,7 @@ func (s *Server) changeProgram(w http.ResponseWriter, r *http.Request) {
 				failure = err
 			}
 		}
-		if done > 0 { // some processes of one program may be unavailable, and that does no harm
+		if done > 0 {
 			failure = nil
 		}
 		reply(w, map[string]int{"left": len(group.IDs) - done}, failure)
@@ -191,7 +186,6 @@ func (s *Server) changeBoost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// screen opens a system settings screen, but only from the list.
 func (s *Server) screen(w http.ResponseWriter, r *http.Request) {
 	var address string
 	if !read(w, r, &address) {
@@ -265,13 +259,11 @@ func (s *Server) receiveMaintenance(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, err)
 }
 
-// RunMaintenance runs in the process with administrator rights: it does the task and returns the result.
 func RunMaintenance(port int, token, id string) error {
 	job, known := maintain.Find(id)
 	if !known {
 		return http.ErrNotSupported
 	}
-	// The first sign of life also checks the token before anything begins.
 	if err := hand(port, token, "pulse", -1); err != nil {
 		return err
 	}

@@ -12,16 +12,16 @@ import (
 )
 
 const (
-	presentOnly = 0x02 // DIGCF_PRESENT
-	allClasses  = 0x04 // DIGCF_ALLCLASSES
+	presentOnly = 0x02
+	allClasses  = 0x04
 
 	aboutDescription = 0x00
 	aboutClass       = 0x07
 	aboutDriver      = 0x09
 	aboutName        = 0x0c
 
-	withoutWindow = 1   // ROLLBACK_FLAG_NO_UI
-	noMoreItems   = 259 // Windows says so when it keeps no previous driver
+	withoutWindow = 1
+	noMoreItems   = 259
 	classKey      = `SYSTEM\CurrentControlSet\Control\Class\`
 )
 
@@ -35,7 +35,6 @@ var (
 	goBack    = newdev.NewProc("DiRollbackDriver")
 )
 
-// deviceInfo is SP_DEVINFO_DATA.
 type deviceInfo struct {
 	size     uint32
 	class    syscall.GUID
@@ -43,7 +42,6 @@ type deviceInfo struct {
 	reserved uintptr
 }
 
-// each goes through connected devices of the allowed kinds until `do` returns false.
 func each(do func(list uintptr, info *deviceInfo, device Device) bool) {
 	list, _, _ := listAll.Call(0, 0, 0, presentOnly|allClasses)
 	if list == 0 || list == ^uintptr(0) {
@@ -63,7 +61,7 @@ func each(do func(list uintptr, info *deviceInfo, device Device) bool) {
 		name := cmp.Or(about(list, &info, aboutName), about(list, &info, aboutDescription))
 		version := version(about(list, &info, aboutDriver))
 		if name == "" || version == "" || strings.HasPrefix(strings.ToLower(name), "microsoft ") {
-			continue // parts of Windows itself have no other driver to go back to
+			continue
 		}
 		if !do(list, &info, Device{name, class, version}) {
 			return
@@ -91,7 +89,6 @@ func version(driver string) string {
 	return key.Text("DriverVersion")
 }
 
-// Present returns connected devices whose driver may be rolled back.
 func Present() []Device {
 	var devices []Device
 	each(func(_ uintptr, _ *deviceInfo, device Device) bool {
@@ -101,7 +98,6 @@ func Present() []Device {
 	return devices
 }
 
-// Rollback goes back to the previous driver of a device found by its exact name. It runs as administrator.
 func Rollback(name string) Result {
 	result, err := Result{Device: name}, errMissing
 	each(func(list uintptr, info *deviceInfo, device Device) bool {

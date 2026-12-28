@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-// The window of the previous version gets into the new one with its pass: once, right after the update and only with this pass.
 func TestWindowStaysAfterUpdate(t *testing.T) {
 	server, address := serve(t)
 	server.desk.Directory = t.TempDir()
@@ -37,7 +36,7 @@ func TestWindowStaysAfterUpdate(t *testing.T) {
 	os.WriteFile(path, content, 0o600)
 	server.listener.Close()
 	http.DefaultClient.CloseIdleConnections()
-	fresh, err := Listen(server.box, server.desk) // the new version
+	fresh, err := Listen(server.box, server.desk)
 	if err != nil {
 		t.Fatal(err)
 	}

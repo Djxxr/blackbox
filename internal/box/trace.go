@@ -10,7 +10,6 @@ import (
 
 const traceFile = "freeze.json"
 
-// Trace returns the last freeze recording or nil.
 func (b *Box) Trace() *trace.Report {
 	content, err := os.ReadFile(filepath.Join(b.directory, traceFile))
 	if err != nil {

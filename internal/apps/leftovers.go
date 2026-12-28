@@ -12,36 +12,32 @@ import (
 	"blackbox/internal/trash"
 )
 
-// Leftover is a place that may have stayed after a program.
 type Leftover struct {
 	Path string `json:"path"`
 	Size int64  `json:"size"`
-	Kind string `json:"kind"` // "program", "settings" albo "cache"
-	Sure bool   `json:"sure"` // the program gave this place itself; the others match only by name
+	Kind string `json:"kind"`
+	Sure bool   `json:"sure"`
 }
 
 const (
 	shortName  = 3
-	sizeLimit  = 4 * time.Second // counting the size can't take longer
+	sizeLimit  = 4 * time.Second
 	mostChecks = 200_000
 )
 
 var (
 	versions  = regexp.MustCompile(`(?i)\s*(\(.*\)|\bv?\d+(\.\d+)+.*$|\b(x64|x86|64-bit|32-bit)\b)`)
 	plainOnly = regexp.MustCompile(`[^\pL\pN]+`)
-	// These names hide things shared by many programs.
-	shared = map[string]bool{"microsoft": true, "windows": true, "google": true, "common": true, "commonfiles": true, "programs": true, "packages": true,
+	shared    = map[string]bool{"microsoft": true, "windows": true, "google": true, "common": true, "commonfiles": true, "programs": true, "packages": true,
 		"temp": true, "cache": true, "config": true, "data": true, "local": true, "intel": true, "amd": true, "nvidia": true, "nvidiacorporation": true,
 		"java": true, "python": true, "node": true, "steam": false, "fonts": true, "systemd": true, "dconf": true, "autostart": true, "applications": true,
 		"driver": true, "drivers": true, "update": true, "updater": true, "launcher": true, "games": true, "game": true, "client": true}
 )
 
-// plain reduces a name to a form that can be compared: no version, spaces or letter case.
 func plain(name string) string {
 	return plainOnly.ReplaceAllString(strings.ToLower(versions.ReplaceAllString(name, "")), "")
 }
 
-// Leftovers looks for the program's places while it is still installed. A folder matches only when it is named exactly like the program.
 func Leftovers(app App) []Leftover {
 	var found []Leftover
 	add := func(path, kind string, sure bool) {
@@ -69,7 +65,7 @@ func Leftovers(app App) []Leftover {
 			if names[name] {
 				add(full, place.kind, false)
 			}
-			if publisher != "" && name == publisher { // e.g. AppData\Roaming\Publisher\Program
+			if publisher != "" && name == publisher {
 				for _, inner := range folders(full) {
 					if names[plain(inner)] {
 						add(filepath.Join(full, inner), place.kind, false)
@@ -102,7 +98,6 @@ func folders(path string) []string {
 	return names
 }
 
-// allowed rejects folders where other programs or the system itself live.
 func allowed(path string) bool {
 	path = filepath.Clean(path)
 	if !filepath.IsAbs(path) || filepath.Dir(path) == path {
@@ -116,7 +111,6 @@ func allowed(path string) bool {
 	return false
 }
 
-// remaining keeps what survived uninstalling and counts sizes.
 func remaining(before []Leftover) []Leftover {
 	left := []Leftover{}
 	for _, one := range before {

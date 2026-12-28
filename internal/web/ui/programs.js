@@ -1,11 +1,9 @@
-// Processes: what is running now and what keeps the computer busy every day. A program can be closed or made to give way from here.
-
 import { enter } from "./motion.js";
 import { ask, button, confirm, day, make, memory, plural, program, segments, send, share, speed } from "./words.js";
 
 const WEEK = 7 * 86_400_000;
 const POLL_MS = 2000;
-const ENOUGH = 20; // percent of samples from which a program really works in the background instead of just flashing by
+const ENOUGH = 20;
 const MOST_ROWS = 25;
 const COLUMNS = [["cpu", "CPU", share], ["mem", "RAM", memory], ["disk", "Disk", speed]];
 
@@ -66,7 +64,6 @@ async function live(show, alive, head) {
       }
       fill(rows.get(item.name), item);
     }
-    // Rows stay in place under the cursor, so as not to run away at the moment of a click.
     if (sorted || !(body.matches(":hover") || body.contains(document.activeElement))) {
       const wanted = list.map(({ name }) => rows.get(name));
       wanted.forEach((row, i) => body.children[i] !== row && body.insertBefore(row, body.children[i] ?? null));
@@ -159,7 +156,7 @@ async function live(show, alive, head) {
   draw(true);
   const again = async () => {
     if (!alive() || mode !== "now") return;
-    if (!document.hidden) await refresh().catch(() => {}); // the header already says that Blackbox is closed
+    if (!document.hidden) await refresh().catch(() => {});
     if (alive() && mode === "now") polling = setTimeout(again, POLL_MS);
   };
   polling = setTimeout(again, POLL_MS);

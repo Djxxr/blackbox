@@ -7,15 +7,13 @@ import (
 )
 
 // Fan control registers of the NCT6779D and NCT679x family. The nct6775 driver from Linux and LibreHardwareMonitor give the same ones.
-// The NCT668x family, common on MSI boards, works in a completely different way and stays read-only.
 var (
-	nuvotonMode = [...]uint16{0x102, 0x202, 0x302, 0x802, 0x902, 0xa02, 0xb02} // the higher half: 0 is software control
+	nuvotonMode = [...]uint16{0x102, 0x202, 0x302, 0x802, 0x902, 0xa02, 0xb02}
 	nuvotonDuty = [...]uint16{0x109, 0x209, 0x309, 0x809, 0x909, 0xa09, 0xb09}
 )
 
 const nuvotonByItself = 0xf0
 
-// nuvotonOrigin is the state of the registers from before the first change.
 type nuvotonOrigin struct {
 	Chip string `json:"chip"`
 	Base uint16 `json:"base"`
@@ -50,7 +48,6 @@ func (n *nuvoton) write(address uint16, value byte) error {
 	return nil
 }
 
-// put writes a register and checks right away that the write went in.
 func (n *nuvoton) put(address uint16, value byte) error {
 	if err := n.write(address, value); err != nil {
 		return err

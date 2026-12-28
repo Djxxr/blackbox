@@ -1,5 +1,3 @@
-// Check: what is really worth improving on this computer, and what is fine.
-
 import { ask, button, group, make, plural, send } from "./words.js";
 
 export async function check(show, alive) {

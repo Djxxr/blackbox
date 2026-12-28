@@ -22,8 +22,6 @@ const (
 	logLife    = time.Minute
 )
 
-// Answers to questions about the computer. None of them changes anything.
-
 func (s *Server) now(w http.ResponseWriter, _ *http.Request) {
 	sample, cpu, memory := s.box.Now()
 	gpu := int(sample.GPU)
@@ -59,9 +57,8 @@ func (s *Server) moment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// replay gives the samples around an event one by one, for playing them on the diagram.
 func (s *Server) replay(w http.ResponseWriter, r *http.Request) {
-	from, to, ok := span(w, r) // the event itself, which can last a while
+	from, to, ok := span(w, r)
 	if !ok {
 		return
 	}
@@ -116,7 +113,6 @@ func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 	reply(w, map[string]any{"categories": inventory.Categories, "snapshot": s.box.Inventory(), "cards": graphics.Names()}, nil)
 }
 
-// sensors gives the sensors with history from the last hours. `live` is those that answer now.
 func (s *Server) sensors(w http.ResponseWriter, r *http.Request) {
 	from, to, ok := span(w, r)
 	if !ok {
@@ -134,7 +130,6 @@ func (s *Server) sensors(w http.ResponseWriter, r *http.Request) {
 	}, err)
 }
 
-// parts gives only the current readings, for the diagram in Overview.
 func (s *Server) parts(w http.ResponseWriter, _ *http.Request) {
 	readings, source, _ := s.box.Sensors()
 	reply(w, map[string]any{"readings": append([]sensors.Reading{}, readings...), "source": source}, nil)
@@ -152,7 +147,6 @@ func (s *Server) slowTimes(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// eventLog reads the whole system log. It takes up to a dozen or so seconds, so the result stays in memory for a moment.
 func (s *Server) eventLog(w http.ResponseWriter, r *http.Request) {
 	days, err := strconv.Atoi(r.URL.Query().Get("days"))
 	if err != nil || days < 1 || days > maxLogDays {

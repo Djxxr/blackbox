@@ -9,16 +9,13 @@ import (
 	"blackbox/internal/shell"
 )
 
-// Up to version 0.3 the program was called Czarna skrzynka and kept its data in another folder.
 const (
 	oldInstance = "dziala.json"
-	oldWindow   = "okno" // the browser's profile, only a cache
+	oldWindow   = "okno"
 )
 
 var oldNames = map[string]string{"przebieg": "samples", "spisy": "snapshots", "zdarzenia.json": "events.json", "dziennik.txt": logFile}
 
-// adopt stops the old version and takes over its history. It overwrites nothing,
-// and when something can't be moved, leaves it in place and the program keeps working.
 func adopt(directory string) {
 	old := shell.OldDirectory()
 	if old == directory {
@@ -33,7 +30,7 @@ func adopt(directory string) {
 		if json.Unmarshal(content, &running) == nil {
 			if err := running.stop(card); err != nil {
 				log.Printf("Old version: %v", err)
-				return // two programs can't write to the same files
+				return
 			}
 		}
 		os.Remove(card)
@@ -48,7 +45,7 @@ func adopt(directory string) {
 		}
 	}
 	os.RemoveAll(filepath.Join(old, oldWindow))
-	os.Remove(old) // succeeds only when nothing is left in it
+	os.Remove(old)
 	if err := shell.AdoptAutostart(); err != nil {
 		log.Printf("Autostart: %v", err)
 	}

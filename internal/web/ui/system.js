@@ -1,5 +1,3 @@
-// System: what changed between two days and what is in the system now.
-
 import { t } from "./language.js";
 import { hideLog, renderLog, showLog } from "./eventlog.js";
 import { gather, logEntry } from "./marks.js";
@@ -11,15 +9,15 @@ import { hideStability, showStability } from "./stability.js";
 import { LOCALE, asIs, ask, count, day, element, icon, make, plural } from "./words.js";
 
 const DAY = 86_400_000;
-const MOST = 400; // nobody would scroll through a longer list anyway, that is what the filter is for
+const MOST = 400;
 const CHANGES = "changes";
 const SENSORS = "sensors";
 const LOG = "log";
 const NETWORK = "network";
 const STABILITY = "stability";
 const VIEWS = [CHANGES, SENSORS, NETWORK, STABILITY, LOG];
-const PAGES = [SENSORS, NETWORK, STABILITY]; // these have their own layout, without a filter
-const OURS = ["system", "hardware", "settings"]; // here Blackbox gives the names, elsewhere they come from the system
+const PAGES = [SENSORS, NETWORK, STABILITY];
+const OURS = ["system", "hardware", "settings"];
 const named = (category, name) => (OURS.includes(category) ? name : asIs(name));
 const SIGN = { added: "+", removed: "−", changed: "~" };
 const SPOKEN = { added: "new", removed: "deleted", changed: "changed" };
@@ -75,14 +73,13 @@ function renderCategories() {
   element("categories").ariaLabel = "System";
   const link = (id, title, size) => {
     const node = make("a");
-    if (size === undefined) node.append(icon(id)); // only the places of Blackbox, not the lists of the system below them
+    if (size === undefined) node.append(icon(id));
     node.append(make("span", title));
     node.href = `#system/${id}`;
     node.toggleAttribute("aria-current", id === chosen);
     if (size !== undefined) node.append(make("i", size));
     return node;
   };
-  // Simple mode keeps what answers questions. Lists of the whole system are for the curious.
   const list = isSimple() ? [] : [make("p", "In the system now", "dim"), ...categories.map(({ id, title }) => link(id, title, failed.includes(id) ? "?" : count(items.filter(({ category }) => category === id).length)))];
   element("categories").replaceChildren(
     link(CHANGES, asIs("Changes")),

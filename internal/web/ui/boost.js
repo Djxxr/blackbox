@@ -1,5 +1,3 @@
-// Games: FPS without touching the game, reasons for stutters and a profile for each game. After the game everything goes back.
-
 import { asIs, ask, button, confirm, count, duration, group, make, memory, plural, program, segments, send, toggle, when } from "./words.js";
 
 const MOST_QUIET = 14;
@@ -92,8 +90,6 @@ export async function boost(show, alive) {
   show(active ? `${program(active.game)[0]} is running` : last ? `${program(last.game)[0]}: ${count(last.average)} FPS, and ${count(last.low1)} at its worst` : "Games", ...parts);
   if (played.once || played.running) watching = setTimeout(() => again()?.catch?.(() => {}), 5000);
 }
-
-/* FPS */
 
 function results({ sessions, supported, on, running, denied, once, failure }, again) {
   const box = group("FPS", supported ? "Counts frames from events that Windows records anyway. Nothing goes into the game, so there is no overlay and nothing an anti-cheat could care about." : "On Linux only MangoHud reports frames. Turn on logging in it (output_folder and autostart_log), and Blackbox will show the results here and look for the causes of stutters.");
@@ -205,7 +201,6 @@ function chart(line, stutters) {
     path.setAttribute("d", d);
     svg.append(path);
   };
-  // A band from the worst frame to the average: the wider it is, the less smooth.
   add("spread", `${line.map(({ at, fps }, i) => `${i ? "L" : "M"}${x(at).toFixed(1)} ${y(fps).toFixed(1)}`).join("")}${[...line].reverse().map(({ at, worst }) => `L${x(at).toFixed(1)} ${y(worst).toFixed(1)}`).join("")}Z`);
   add("average", line.map(({ at, fps }, i) => `${i ? "L" : "M"}${x(at).toFixed(1)} ${y(fps).toFixed(1)}`).join(""));
   const marks = stutters.filter(({ took }) => took >= 50).slice(0, 80);

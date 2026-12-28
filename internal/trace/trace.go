@@ -1,8 +1,4 @@
 // Package trace catches a freeze in the act: for a few minutes it measures what blocked the computer and gives the name.
-//
-// On Windows it listens to kernel events (ETW), which LatencyMon uses too: how long driver routines (DPC and ISR) took
-// and how long requests to disks waited. On Linux it reads PSI, the kernel's own measure, and programs blocked on the disk.
-// It changes nothing and ends by itself.
 package trace
 
 import (
@@ -13,39 +9,34 @@ import (
 
 const Command = "trace"
 
-// Minutes is the allowed lengths of a recording.
 var Minutes = []int{1, 5, 15}
 
-// Driver is a driver and how long it occupied the processor.
 type Driver struct {
 	Name    string  `json:"name"`
 	Count   int64   `json:"count"`
 	Longest float64 `json:"longest"` // milliseconds
 	Share   float64 `json:"share"`   // percent of the time of one core
-	Late    int     `json:"late"`    // how many times it went over a millisecond
+	Late    int     `json:"late"`
 }
 
-// Disk is a disk and the waiting for its answer.
 type Disk struct {
 	Name    string  `json:"name"`
 	Count   int64   `json:"count"`
 	Longest float64 `json:"longest"`
 	Average float64 `json:"average"`
-	Late    int     `json:"late"`    // answers longer than 100 ms
-	Program string  `json:"program"` // who waited the longest
+	Late    int     `json:"late"`
+	Program string  `json:"program"`
 }
 
-// Program is a program that waited, on Linux.
 type Program struct {
 	Name  string  `json:"name"`
 	Waits float64 `json:"waits"` // seconds in the state of being blocked on the disk
 }
 
-// Stall is a moment when the computer really stopped: a sample that was supposed to come after a few milliseconds was much later.
 type Stall struct {
 	At   time.Time `json:"at"`
 	Took float64   `json:"took"` // milliseconds
-	With []string  `json:"with"` // what was going on then, from the longest
+	With []string  `json:"with"`
 }
 
 type Report struct {
@@ -55,12 +46,11 @@ type Report struct {
 	Disks    []Disk    `json:"disks"`
 	Programs []Program `json:"programs"`
 	Stalls   []Stall   `json:"stalls"`
-	Lost     int64     `json:"lost"` // events the system didn't manage to pass on
+	Lost     int64     `json:"lost"`
 	Problem  string    `json:"problem"`
 	Verdict  Verdict   `json:"verdict"`
 }
 
-// Verdict is the conclusion. Facts are measured, Guess is an assumption.
 type Verdict struct {
 	Title string   `json:"title"`
 	Facts []string `json:"facts"`
@@ -81,13 +71,11 @@ const (
 	nearby     = 30 * time.Millisecond
 )
 
-// event is one long action, a candidate for the culprit.
 type event struct {
 	from, to time.Time
 	name     string
 }
 
-// collector gathers events during the recording.
 type collector struct {
 	began    time.Time
 	drivers  map[string]*Driver

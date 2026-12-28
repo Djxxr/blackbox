@@ -19,7 +19,6 @@ const (
 	routeGateway = 2
 )
 
-// route chooses the default route with the lowest cost, just like the kernel.
 func route() Route {
 	content, _ := os.ReadFile("/proc/net/route")
 	found, device, best := Route{}, "", 1<<31
@@ -69,7 +68,6 @@ func signal(device string) int {
 	return 0
 }
 
-// ping uses a socket the kernel allows a standard account to have. It fills in the number and checksum itself.
 func ping(address netip.Addr, limit time.Duration) (time.Duration, error) {
 	socket, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM|syscall.SOCK_CLOEXEC, syscall.IPPROTO_ICMP)
 	if err != nil {
@@ -81,7 +79,7 @@ func ping(address netip.Addr, limit time.Duration) (time.Duration, error) {
 		return 0, err
 	}
 	packet := make([]byte, 16)
-	packet[0] = 8 // echo request
+	packet[0] = 8
 	binary.BigEndian.PutUint16(packet[6:], 1)
 	started := time.Now()
 	if err := syscall.Sendto(socket, packet, 0, &syscall.SockaddrInet4{Addr: address.As4()}); err != nil {
@@ -95,7 +93,7 @@ func ping(address netip.Addr, limit time.Duration) (time.Duration, error) {
 			continue
 		case err != nil:
 			return 0, err
-		case size > 0 && answer[0] == 0: // echo reply
+		case size > 0 && answer[0] == 0:
 			return time.Since(started), nil
 		case time.Since(started) > limit:
 			return 0, syscall.ETIMEDOUT

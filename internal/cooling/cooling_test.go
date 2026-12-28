@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// bench is a fake computer: fans have inertia and a starting threshold, and the temperature reacts to cooling.
 type bench struct {
 	temps    map[string]float64
 	duty     map[string]float64
@@ -19,7 +18,7 @@ type bench struct {
 	bios     bool
 	broken   error
 	noRelese error
-	foreign  bool // another program overwrites the speed
+	foreign  bool
 	boom     bool
 	writes   int
 }
@@ -71,7 +70,7 @@ func (b *bench) physics() {
 		target := duty * 18
 		limit := b.stall[id]
 		if b.rpm[id] == 0 {
-			limit *= 1.5 // starting takes more than keeping on spinning
+			limit *= 1.5
 		}
 		if duty < limit || b.stuck[id] {
 			target = 0
@@ -151,7 +150,7 @@ func TestNothingIsWrittenBeforeEnable(t *testing.T) {
 func TestLimitsHoldInEveryProfile(t *testing.T) {
 	board, c, _, run := begin(t)
 	enable(t, c, func(config *Config) {
-		for i := range config.Fans { // the worst curves that can be drawn
+		for i := range config.Fans {
 			for _, profile := range Profiles {
 				config.Fans[i].Curves[profile] = []Point{{20, 0}, {110, 0}}
 			}
@@ -179,7 +178,7 @@ func TestOneHotReadingIsEnoughForFullSpeed(t *testing.T) {
 	board, c, _, run := begin(t)
 	enable(t, c, nil)
 	run(30)
-	board.temps["gpu"] = 91 // the CPU is cool, and the CPU fan starts anyway
+	board.temps["gpu"] = 91
 	run(1)
 	if board.duty["t:cpu"] != 100 || board.duty["t:case"] != 100 {
 		t.Error(board.duty)
@@ -358,7 +357,7 @@ func TestSpeedDoesNotJump(t *testing.T) {
 	last, turns, direction := 0.0, 0, 0
 	for i := range 3600 {
 		at = at.Add(time.Second)
-		degrees := 55 + 9*rand.Float64()*float64(i%3) // a jumpy reading, like on a Ryzen
+		degrees := 55 + 9*rand.Float64()*float64(i%3)
 		speed := engine.Next(fan, Normal, map[string]float64{"cpu": degrees}, at)
 		if i > 60 {
 			if math.Abs(speed-last) > rampUp {
@@ -430,7 +429,7 @@ func TestReplayCountsWhatIsHeard(t *testing.T) {
 	fan := Fresh(Channel{ID: "t:cpu", Role: RoleCPU})
 	at := time.Unix(1_800_000_000, 0)
 	var samples []Sample
-	for i := range 720 { // two hours, with a short load every 10 minutes
+	for i := range 720 {
 		degrees := 42.0
 		if i%60 < 18 {
 			degrees = 74
@@ -451,7 +450,6 @@ func TestReplayCountsWhatIsHeard(t *testing.T) {
 	}
 }
 
-// strange is a board with a known chip on which nobody has confirmed control yet.
 type strange struct{ *bench }
 
 func (strange) Untested() bool { return true }

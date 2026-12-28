@@ -12,7 +12,6 @@ import (
 
 var fileOperation = syscall.NewLazyDLL("shell32.dll").NewProc("SHFileOperationW")
 
-// operation is SHFILEOPSTRUCTW.
 type operation struct {
 	window   uintptr
 	what     uint32
@@ -29,10 +28,9 @@ const (
 	noConfirm    = 0x10
 	silent       = 0x04
 	noErrorUI    = 0x400
-	warnOnDelete = 0x4000 // asks when a file is too large for the bin and would disappear forever
+	warnOnDelete = 0x4000
 )
 
-// Put moves a file or folder to the bin. When an administrator is needed, Windows asks by itself.
 func Put(path string) error {
 	if !filepath.IsAbs(path) {
 		return errors.New("a full path is needed")
@@ -44,7 +42,7 @@ func Put(path string) error {
 	if err != nil {
 		return err
 	}
-	wide = append(wide, 0) // the list of paths ends with two zeros
+	wide = append(wide, 0)
 	request := operation{what: remove, from: &wide[0], flags: allowUndo | noConfirm | silent | noErrorUI | warnOnDelete}
 	code, _, _ := fileOperation.Call(uintptr(unsafe.Pointer(&request)))
 	if code != 0 {

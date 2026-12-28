@@ -20,7 +20,6 @@ const (
 	cardID        = "nvidia:0"
 )
 
-// machine is the board through PawnIO and an NVIDIA card through its own driver. One of them is enough.
 type machine struct {
 	name     string
 	driver   *pawn.Driver
@@ -29,13 +28,12 @@ type machine struct {
 	prefix   string
 	card     *graphics.Reader
 	least    int
-	fixed    bool // the card refused, so we don't ask it again
-	touched  bool // the card got a speed from us
+	fixed    bool
+	touched  bool
 	channels []Channel
-	names    map[string]string // name of the RPM reading → header
+	names    map[string]string
 }
 
-// openBoard recognizes the hardware. It changes nothing in it.
 func openBoard() (Board, error) {
 	identity := helper.Identify()
 	m := &machine{name: strings.TrimSpace(identity.Maker + " " + identity.Board), names: map[string]string{}}
@@ -71,7 +69,6 @@ func openBoard() (Board, error) {
 	return m, nil
 }
 
-// Untested says that nobody has confirmed control on a board like this yet.
 func (m *machine) Untested() bool { return m.drive != nil && m.drive.Untested() }
 
 func (m *machine) Name() string        { return m.name }
@@ -101,7 +98,6 @@ func (m *machine) Read() (Now, error) {
 			}
 		}
 	}
-	// The main card and the one with a controlled fan are almost always the same. When they aren't, the warmer one counts.
 	heat := func(state graphics.State, ok bool) bool {
 		if ok && state.Temperature > 0 {
 			readings = append(readings, sensors.Reading{Kind: sensors.Temperature, Part: sensors.GPU, Name: "GPU", Value: state.Temperature})
@@ -171,7 +167,6 @@ func (m *machine) Memory() []byte {
 	return content
 }
 
-// prepareRestore runs in the guard: it opens its own connection right away, because after a crash it might not succeed any more.
 func prepareRestore(content []byte) (func() error, error) {
 	var state memory
 	if err := json.Unmarshal(content, &state); err != nil {

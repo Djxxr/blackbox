@@ -1,7 +1,3 @@
-// A tool for the publisher. Neither an ordinary user nor an ordinary build needs it.
-//
-//	go run ./tools/release key FOLDER              makes a pair of keys; the private one must never get into the repository
-//	go run ./tools/release sign KEY VERSION ADDRESS WINDOWS LINUX NEWS.json COMMIT > release.json
 package main
 
 import (

@@ -5,11 +5,10 @@ import (
 	"strings"
 )
 
-// chip is a recognized sensor chip. False from read means that the chip stopped answering sensibly.
 type chip interface {
 	name() string
 	read() (raw, bool)
-	usual() layout // inputs that mean the same on every board
+	usual() layout
 }
 
 const (
@@ -22,7 +21,6 @@ const (
 	lockBit       = 0x10
 )
 
-// config is the configuration registers of the chip, available only between entering and leaving.
 type config struct {
 	hardware Hardware
 	port     uint16
@@ -51,7 +49,6 @@ func (c *config) word(register byte) uint16 {
 	return uint16(c.get(register))<<8 | uint16(c.get(register+1))
 }
 
-// base returns the address of the sensors, read twice, because a wrong address would lead to someone else's ports.
 func (c *config) base(device byte) (uint16, bool) {
 	c.set(deviceSelect, device)
 	first, second := c.word(baseAddress), c.word(baseAddress)

@@ -1,5 +1,3 @@
-// Ctrl+K: one field from which everything can be reached.
-
 import { t } from "./language.js";
 import { asIs, ask, element, make } from "./words.js";
 
@@ -28,7 +26,6 @@ const PLACES = [
 
 const recent = [];
 
-/** An empty search begins with the places visited last. */
 export function visited(hash) {
   const at = PLACES.findLast(([, , href]) => hash === href || hash.startsWith(`${href}/`));
   if (!at) return;
@@ -43,7 +40,7 @@ let chosen = 0;
 export async function openPalette() {
   const dialog = element("palette");
   if (dialog.open) return;
-  const others = recent.slice(1); // the first is the current place
+  const others = recent.slice(1);
   entries = [...others, ...PLACES.filter((one) => !others.includes(one))].map(([title, words, href]) => ({ title, words, href, kind: href.startsWith("#settings") ? asIs("Settings") : "View" }));
   element("query").value = "";
   dialog.showModal();
@@ -100,5 +97,5 @@ element("query").addEventListener("keydown", (event) => {
   }
 });
 element("palette").addEventListener("click", ({ target }) => {
-  if (target === element("palette")) target.close(); // a click outside
+  if (target === element("palette")) target.close();
 });

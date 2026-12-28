@@ -1,5 +1,3 @@
-// The tape: several traces under a common time axis. It draws and reports what was pointed at, something else looks for data.
-
 import { t } from "./language.js";
 import { SIGNS, isTrouble } from "./marks.js";
 import { tween } from "./motion.js";
@@ -24,14 +22,13 @@ const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(`--${name}`).trim();
 
 export class Tape {
-  /** @param {{onPick: (from: number, to: number) => void, onView: (from: number, to: number) => void}} actions */
   constructor(container, actions) {
     this.canvas = container.querySelector("canvas");
     this.context = this.canvas.getContext("2d");
     this.actions = actions;
-    this.picked = null; // [from, to], the same time twice is a single moment
+    this.picked = null;
     this.hover = null;
-    this.revealed = 1; // which part of the recording is already unrolled
+    this.revealed = 1;
     this.stop = () => {};
     new ResizeObserver(() => this.draw()).observe(container);
     this.canvas.addEventListener("pointerdown", (event) => this.press(event));
@@ -42,7 +39,6 @@ export class Tape {
     this.canvas.addEventListener("keydown", (event) => this.key(event));
   }
 
-  /** How many pieces of time fit on the screen. */
   get detail() {
     return Math.min(1600, Math.max(200, Math.round((this.canvas.clientWidth - LEFT) / 1.5)));
   }
@@ -52,7 +48,6 @@ export class Tape {
     this.draw();
   }
 
-  /** Unrolls the tape from the left, the way it was made. */
   play() {
     this.stop();
     this.stop = tween(750, (part) => {
@@ -61,7 +56,6 @@ export class Tape {
     });
   }
 
-  /** The pointer slides to the new place, to show which way and how far. */
   pick(from, to = from) {
     const old = this.picked ?? [from, to];
     this.moving?.();
@@ -95,7 +89,6 @@ export class Tape {
     this.pressed = this.place(event);
   }
 
-  /** The place of the pointer in pixels of the drawing, also when the whole window is zoomed. */
   place({ clientX }) {
     const { left, width } = this.canvas.getBoundingClientRect();
     return ((clientX - left) * this.canvas.clientWidth) / width;
@@ -222,14 +215,12 @@ export class Tape {
     const { context: c, data } = this;
     const bottom = top + height;
     const values = data.buckets.map((bucket) => (bucket && bucket[key] >= 0 ? bucket[key] : null));
-    // Shares have a fixed scale, and the network fits the largest traffic on the screen.
     const most = key === "net" ? Math.max(500, ...values) : 1000;
     const step = (this.width - LEFT) / values.length;
     const y = (value) => bottom - (value / most) * (height - 2);
 
     c.lineJoin = "round";
     if (key === "cpu") {
-      // Peaks of the processor, so that the average doesn't hide a short freeze.
       c.fillStyle = "#3d3a35";
       c.beginPath();
       data.buckets.forEach((bucket, i) => {
@@ -266,7 +257,6 @@ export class Tape {
     const { context: c, data } = this;
     c.fillStyle = color("dim");
     c.textAlign = "center";
-    // Ordinary entries first, so that an issue never disappears under an update.
     let last = -Infinity;
     for (const mark of data.marks.filter((mark) => !isTrouble(mark))) {
       const x = this.x(mark.time);

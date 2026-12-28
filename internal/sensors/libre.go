@@ -17,7 +17,6 @@ const (
 	deepest      = 12
 )
 
-// A client without proxies and redirects: the question must not leave this computer.
 var loopback = http.Client{
 	Timeout:       libreWait,
 	Transport:     &http.Transport{Proxy: nil, MaxIdleConns: 1, IdleConnTimeout: 30 * time.Second},
@@ -54,7 +53,6 @@ var libreKinds = map[string]Kind{
 	"Temperature": Temperature, "Voltage": Voltage, "Fan": Fan, "Control": Speed, "Power": Power, "Clock": Clock,
 }
 
-// readings goes down the tree. The name of the device comes from the nearest node that is one.
 func (n node) readings(device, id string, depth int) []Reading {
 	if depth > deepest {
 		return nil
@@ -66,10 +64,9 @@ func (n node) readings(device, id string, depth int) []Reading {
 	if kind, known := libreKinds[n.Type]; known && n.SensorId != "" {
 		if value, ok := n.number(); ok {
 			if id == "" {
-				id = n.SensorId // older versions didn't give HardwareId
+				id = n.SensorId
 			}
 			part := librePart(id)
-			// Fans of the board and the processor are plugged into the board, so they stay with it.
 			result = append(result, Reading{kind, part, device, n.Text, value})
 		}
 	}
@@ -93,7 +90,6 @@ func librePart(id string) Part {
 
 var written = regexp.MustCompile(`-?\d+(?:[.,]\d+)?`)
 
-// number prefers the raw value, and with older versions reads text like "54,0 °C".
 func (n node) number() (float64, bool) {
 	var value float64
 	if json.Unmarshal(n.RawValue, &value) == nil && len(n.RawValue) > 0 && string(n.RawValue) != "null" {

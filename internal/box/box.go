@@ -35,9 +35,9 @@ import (
 const (
 	inventoryEvery = 15 * time.Minute
 	eventsEvery    = 10 * time.Minute
-	eventsOverlap  = time.Hour // the system log may add something late
+	eventsOverlap  = time.Hour
 
-	eventsBack  = 30 * 24 * time.Hour // the first reading of the system log reaches this far
+	eventsBack  = 30 * 24 * time.Hour
 	keepHistory = 120 * 24 * time.Hour
 
 	snapshotLayout = "20060102T150405Z"
@@ -47,10 +47,9 @@ const (
 )
 
 type Box struct {
-	Notify func(Alert)  // set before recording, may be empty
-	Boost  *boost.Boost // the same
-	Stress *stress.Manager
-	// Cooling tells the fan service what is being played. It may be empty too.
+	Notify  func(Alert)
+	Boost   *boost.Boost
+	Stress  *stress.Manager
 	Cooling *cooling.Follower
 
 	directory string
@@ -59,7 +58,7 @@ type Box struct {
 	wake      chan struct{}
 
 	mutex     sync.Mutex
-	times     []time.Time // times of saved snapshots, from the oldest
+	times     []time.Time
 	latest    inventory.Snapshot
 	events    []events.Event
 	selfCPU   float64
@@ -67,31 +66,31 @@ type Box struct {
 	last      record.Sample
 	inventing sync.Mutex
 	careMutex sync.Mutex
-	reading   sync.Mutex   // only one thread reads the system log at a time
-	deep      *deep.Report // the result of the last Deep scan
-	readOnce  bool         // whether the system log has been read since startup
-	blind     bool         // the system log can't be read
-	compared  sync.Map     // changes between neighbouring snapshots
-	slowDays  sync.Map     // load from days that have already passed
+	reading   sync.Mutex
+	deep      *deep.Report
+	readOnce  bool
+	blind     bool
+	compared  sync.Map
+	slowDays  sync.Map
 
 	sensors      []sensors.Reading
 	sensorSource sensors.Source
 	sensedAt     time.Time
 
-	hurry    atomic.Bool  // a stability test is running
-	nets     []record.Net // the last minute of connection attempts
+	hurry    atomic.Bool
+	nets     []record.Net
 	route    network.Route
 	netWake  chan struct{}
 	programs *meter.Watch
 
 	played Played
-	Disks  *disks.Book // disk history
+	Disks  *disks.Book
 
 	coolMutex   sync.Mutex
 	coolSamples []cooling.Sample
 	coolRead    time.Time
 
-	Watch       *watch.Manager // catches freezes, may be empty
+	Watch       *watch.Manager
 	caughtMutex sync.Mutex
 	caught      *kept
 	bootMutex   sync.Mutex
@@ -129,7 +128,6 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 		if box.latest, err = box.load(newest); err == nil {
 			break
 		}
-		// A damaged snapshot can't block the start or pretend that everything disappeared.
 		log.Printf("Skipping a damaged snapshot from %s: %v", newest, err)
 		box.times = box.times[:len(box.times)-1]
 	}
@@ -149,7 +147,6 @@ func Open(directory string, choices *settings.Store) (*Box, error) {
 	return box, nil
 }
 
-// Deep returns the result of the last Deep scan or nil.
 func (b *Box) Deep() *deep.Report {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -172,7 +169,6 @@ func (b *Box) KeepDeep(report deep.Report) error {
 	return err
 }
 
-// Record records until `stop` is closed.
 func (b *Box) Record(stop <-chan struct{}) {
 	var workers sync.WaitGroup
 	workers.Add(7)
@@ -214,7 +210,6 @@ func (b *Box) measure(stop <-chan struct{}) {
 			err = b.samples.Append(sample)
 			b.tick(meter)
 		}
-		// The same error every two seconds would clog the log, so it goes there once.
 		if message := text(err); message != failed {
 			failed = message
 			log.Printf("Measurement: %v", err)
@@ -239,7 +234,6 @@ func (b *Box) measure(stop <-chan struct{}) {
 	}
 }
 
-// TakeInventory takes a snapshot and saves it only when something has changed.
 func (b *Box) TakeInventory() error {
 	b.inventing.Lock()
 	defer b.inventing.Unlock()
@@ -264,7 +258,6 @@ func (b *Box) TakeInventory() error {
 	return nil
 }
 
-// fill copies from the previous snapshot the categories that couldn't be read this time.
 func fill(fresh, previous inventory.Snapshot) inventory.Snapshot {
 	var failed []inventory.Category
 	for _, category := range fresh.Failed {
@@ -292,7 +285,6 @@ func (b *Box) readEvents() {
 	b.mutex.Lock()
 	known := b.events
 	b.mutex.Unlock()
-	// The whole month again at startup: a new version may understand entries the previous one skipped.
 	first := !b.readOnce
 	if !first && len(known) > 0 {
 		from = known[len(known)-1].Time.Add(-eventsOverlap)
@@ -321,7 +313,6 @@ func (b *Box) readEvents() {
 	b.announce(known, merged, time.Now())
 }
 
-// forget removes old recordings. The newest of the old snapshots stays, because it describes the state at the start of the history.
 func (b *Box) forget() {
 	if err := b.samples.Forget(time.Now().AddDate(0, 0, -b.settings.Get().Keep)); err != nil {
 		log.Printf("Cleanup: %v", err)
@@ -338,7 +329,6 @@ func (b *Box) forget() {
 	}
 }
 
-// Apply puts changed settings into effect right away, without waiting for the next quarter of an hour.
 func (b *Box) Apply(before, after settings.Settings) {
 	if after.EventLog && !before.EventLog {
 		go b.readEvents()
@@ -367,7 +357,6 @@ func (b *Box) Apply(before, after settings.Settings) {
 	}
 }
 
-// Erase deletes the whole history. Settings stay and recording starts anew.
 func (b *Box) Erase() error {
 	b.inventing.Lock()
 	defer b.inventing.Unlock()
@@ -394,7 +383,6 @@ func (b *Box) Erase() error {
 	return err
 }
 
-// Size says how much space the history takes.
 func (b *Box) Size() int64 {
 	var total int64
 	for _, name := range []string{"samples", "snapshots"} {
@@ -439,7 +427,6 @@ func (b *Box) load(at time.Time) (inventory.Snapshot, error) {
 	return snapshot, err
 }
 
-// replace swaps the whole file, so an interrupted write doesn't leave half the content.
 func replace(path string, content []byte) error {
 	temporary := path + ".new"
 	if err := os.WriteFile(temporary, content, 0o600); err != nil {

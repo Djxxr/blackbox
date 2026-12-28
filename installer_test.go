@@ -14,7 +14,6 @@ import (
 	"blackbox/internal/update"
 )
 
-// The full way of installing changes the system, so it runs only on clear request, e.g. in a container or in Wine.
 func TestInstallUpdateRemove(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SETUP") == "" {
 		t.Skip("set BLACKBOX_TEST_SETUP=1")

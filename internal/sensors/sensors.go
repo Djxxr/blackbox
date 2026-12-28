@@ -1,8 +1,4 @@
 // Package sensors reads temperatures, voltages, fans, power draw and the battery.
-//
-// Linux makes them available itself. Windows without a driver in the kernel gives only the GPU and the battery.
-// The rest comes from the Blackbox Sensors service with the PawnIO driver, if the user installed it,
-// or from LibreHardwareMonitor or HWiNFO, if one of them is running.
 package sensors
 
 import (
@@ -25,11 +21,10 @@ const (
 	Speed       Kind = "speed"       // percent of the fan's power
 	Power       Kind = "power"       // W
 	Clock       Kind = "clock"       // MHz
-	Level       Kind = "level"       // percent, e.g. charge
-	Flag        Kind = "flag"        // 1 when something is happening, e.g. throttling
+	Level       Kind = "level"
+	Flag        Kind = "flag"
 )
 
-// Part is the same part of the computer that the diagram in the window shows.
 type Part string
 
 const (
@@ -49,7 +44,6 @@ type Reading struct {
 	Value  float64 `json:"value"`
 }
 
-// Names the rest of the program relies on.
 const (
 	Throttling = "Thermal throttling"
 	Charge     = "Charge"
@@ -58,16 +52,14 @@ const (
 
 const (
 	separator = "|"
-	longest   = 60 // characters in one name
+	longest   = 60
 	mostAll   = 200
 )
 
-// ID describes a sensor precisely enough to tell from the recording alone what it was.
 func (r Reading) ID() string {
 	return strings.Join([]string{string(r.Kind), string(r.Part), clean(r.Device), clean(r.Name)}, separator)
 }
 
-// Parse odwraca ID.
 func Parse(id string) (Reading, bool) {
 	parts := strings.Split(id, separator)
 	if len(parts) != 4 {
@@ -82,7 +74,6 @@ func Parse(id string) (Reading, bool) {
 	return Reading{Kind: Kind(parts[0]), Part: Part(parts[1]), Device: parts[2], Name: name}, true
 }
 
-// renamed holds the names from recordings made when the sources were in Polish.
 var renamed = map[string]string{
 	"Temperatura": "Temperature", "Wentylator": "Fan", "Pobór mocy": "Power draw", "Zegar": "Clock", "Średni zegar": "Average clock", "Napięcie": "Voltage",
 }
@@ -95,7 +86,6 @@ func clean(text string) string {
 	return text
 }
 
-// Source says where the additional sensors came from.
 type Source string
 
 const (
@@ -107,17 +97,14 @@ const (
 	retryIn        = time.Minute
 )
 
-// Reader remembers handles, and also that the external program isn't there, so as not to ask it all the time.
 type Reader struct {
 	native  *native
 	silent  time.Time
-	address string // to be replaced in tests
+	address string
 }
 
 func New() *Reader { return &Reader{native: newNative(), address: libreAddress} }
 
-// Read returns all available readings. `outside` allows a look into LibreHardwareMonitor and HWiNFO,
-// but only when our own service isn't there.
 func (r *Reader) Read(outside bool) ([]Reading, Source) {
 	own := r.native.read()
 	source := None
@@ -140,17 +127,14 @@ func (r *Reader) Read(outside bool) ([]Reading, Source) {
 	return merge(own, others), source
 }
 
-// Wake makes the external program be asked right away, e.g. when the user has just started it.
 func (r *Reader) Wake() { r.silent = time.Time{} }
 
-// Thresholds set in the chips and readings of single cores are noise: there would be dozens of them.
 var (
 	thresholds = regexp.MustCompile(`(?i)distance|limit|warning|critical|threshold|resolution|tjmax|\bVID\b`)
 	oneCore    = regexp.MustCompile(`(?i)^(cpu )?([pe]-?)?core #? ?\d+`)
 	hotSpot    = regexp.MustCompile(`(?i)hot ?spot|memory`)
 )
 
-// merge joins the sources. Our own measurement comes first, because it is always there, and the other only completes it.
 func merge(own, others []Reading) []Reading {
 	type place struct {
 		kind Kind
@@ -166,7 +150,7 @@ func merge(own, others []Reading) []Reading {
 	result := []Reading{}
 	for i, reading := range append(slices.Clone(own), others...) {
 		foreign := i >= len(own)
-		if foreign && reading.Part == GPU && discrete && graphics.Inside(reading.Device) { // next to a strong card an integrated one would only confuse
+		if foreign && reading.Part == GPU && discrete && graphics.Inside(reading.Device) {
 			continue
 		}
 		if foreign && known[place{reading.Kind, reading.Part}] && !hotSpot.MatchString(reading.Name) {
@@ -187,12 +171,10 @@ func merge(own, others []Reading) []Reading {
 
 var mainRail = regexp.MustCompile(`(?i)^\+?12 ?v$`)
 
-// Rail gives the allowed range of the 12 V line from the power supply: 5% each way, as in the ATX standard.
 func (r Reading) Rail() (least, most float64, ok bool) {
 	return 11.4, 12.6, r.Kind == Voltage && r.Part == Board && mainRail.MatchString(r.Name)
 }
 
-// sensible rejects values given by sensors that aren't connected.
 func (r Reading) sensible() bool {
 	value := r.Value
 	if math.IsNaN(value) || math.IsInf(value, 0) {

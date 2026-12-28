@@ -11,9 +11,6 @@ import (
 	"blackbox/internal/language"
 )
 
-// The icon next to the clock on Linux: StatusNotifierItem with a menu over D-Bus. KDE, Xfce, Cinnamon and others show it,
-// and GNOME needs the AppIndicator extension. Without any of them Blackbox simply works without an icon.
-
 const (
 	itemPath    = "/StatusNotifierItem"
 	menuPath    = "/MenuBar"
@@ -32,7 +29,6 @@ const (
 	tryAgain      = time.Minute
 )
 
-// showIcon keeps the icon alive until `stop` is closed, also when the desktop restarts.
 func showIcon(tray Tray, stop <-chan struct{}) {
 	for {
 		icon := &trayIcon{tray: tray}
@@ -79,7 +75,6 @@ func (i *trayIcon) register() {
 	}
 }
 
-// hear notices that the panel has started, because it doesn't know icons from before.
 func (i *trayIcon) hear(message dbus.Message) {
 	if message.Member == "NameOwnerChanged" && len(message.Body) == 3 && message.Body[0] == watcherName && message.Body[2] != "" {
 		go i.register()
@@ -149,7 +144,6 @@ func (i *trayIcon) click(id int32) {
 	}
 }
 
-// argument reads one value of a call. A foreign program may send anything, so a wrong type becomes an empty value.
 func argument[T any](call dbus.Message, at int) T {
 	var none T
 	if at < len(call.Body) {
@@ -219,14 +213,13 @@ func (i *trayIcon) answer(call dbus.Message) (types string, values []any, proble
 		}
 		return "ai", []any{[]any{}}, ""
 	case menuPath + " AboutToShow":
-		return "b", []any{true}, "" // autostart may have been changed in the window
+		return "b", []any{true}, ""
 	case menuPath + " AboutToShowGroup":
 		return "aiai", []any{[]any{}, []any{}}, ""
 	}
 	return "", nil, "no such method"
 }
 
-// pictures draws the icon in a few sizes: an orange recorder with a black trace, the same as assets/icon.svg.
 var pictures = sync.OnceValue(func() []any {
 	list := []any{}
 	for _, size := range []int{16, 22, 24, 32, 48, 64} {

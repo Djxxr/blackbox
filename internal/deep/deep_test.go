@@ -7,7 +7,6 @@ import (
 	"unicode/utf16"
 )
 
-// fakeDump builds a dump laid out as Windows writes it, with the given size of an entry in the driver list.
 func fakeDump(code uint32, params [4]uint64, entrySize int, names []string) []byte {
 	const list, text = 0x3000, 0x20000
 	data := make([]byte, 0x30000)
@@ -54,7 +53,7 @@ func TestDumpPointsAtTheDriverHoldingTheFaultAddress(t *testing.T) {
 func TestDumpWithoutTrustworthyListNamesNobody(t *testing.T) {
 	names := []string{"ntoskrnl.exe", "a.sys", "b.sys"}
 	broken := fakeDump(0x3b, [4]uint64{0, 0xfffff80001000010}, 0xa8, names)
-	binary.LittleEndian.PutUint64(broken[0x3000+0xa8+moduleBase:], 0x1234) // a second entry without a sensible address
+	binary.LittleEndian.PutUint64(broken[0x3000+0xa8+moduleBase:], 0x1234)
 	if dump, err := parseDump("a.dmp", broken); err != nil || dump.Module != "" {
 		t.Fatalf("%+v %v", dump, err)
 	}

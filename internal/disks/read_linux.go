@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// Read gives only the disks themselves on Linux, without SMART: the kernel doesn't give it to a standard account. The state comes from Deep scan through smartctl.
 func Read() ([]Health, error) {
 	disks := []Health{}
 	blocks, _ := filepath.Glob("/sys/block/*")

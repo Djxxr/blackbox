@@ -10,8 +10,6 @@ import (
 	"blackbox/internal/trace"
 )
 
-// Recording a freeze. On Windows the administrator process does it, because a standard account can't see kernel events.
-
 func (s *Server) freeze(w http.ResponseWriter, _ *http.Request) {
 	s.hunt.mutex.Lock()
 	running, percent, failure, token := s.hunt.running, s.hunt.percent, s.hunt.failure, s.hunt.token
@@ -24,7 +22,6 @@ func (s *Server) freeze(w http.ResponseWriter, _ *http.Request) {
 	reply(w, map[string]any{"running": running, "percent": percent, "failure": failure, "minutes": trace.Minutes, "admin": trace.NeedsAdmin, "report": s.box.Trace(), "watch": s.watchState()}, nil)
 }
 
-// watchState describes catching freezes by itself.
 func (s *Server) watchState() any {
 	if s.box.Watch == nil {
 		return nil
@@ -91,7 +88,6 @@ func (s *Server) startFreeze(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, nil)
 }
 
-// huntPulse takes a sign of life. False tells the recording to end.
 func (s *Server) huntPulse(token string, percent int) bool {
 	s.hunt.mutex.Lock()
 	defer s.hunt.mutex.Unlock()
@@ -131,7 +127,6 @@ func (s *Server) receiveTrace(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, err)
 }
 
-// RunTrace runs in the administrator process.
 func RunTrace(port int, token string, minutes int) error {
 	if !slices.Contains(trace.Minutes, minutes) {
 		return http.ErrNotSupported

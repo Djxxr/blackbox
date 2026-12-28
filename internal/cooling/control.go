@@ -10,22 +10,19 @@ import (
 	"time"
 )
 
-// Channel is one header that the board or card can control.
 type Channel struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
-	Role     Role   `json:"role"`     // a guess from the name of the header
-	Graphics bool   `json:"graphics"` // the computer has a GPU sensor
+	Role     Role   `json:"role"`
+	Graphics bool   `json:"graphics"`
 }
 
-// Now is one reading.
 type Now struct {
 	Temperatures map[string]float64
-	RPM          map[string]int // a missing entry means that the fan reports no RPM
+	RPM          map[string]int
 	Duty         map[string]float64
 }
 
-// Board is the hardware. The real one knows only recognized chips, in tests it is fake.
 type Board interface {
 	Name() string
 	Channels() []Channel
@@ -33,33 +30,30 @@ type Board interface {
 	Set(id string, percent float64) error
 	// Release hands everything back to the BIOS. It must work also when nothing has been changed yet.
 	Release() error
-	// Memory is a record of the original state, from which the guard can restore it.
 	Memory() []byte
 }
 
-// ErrFixed means that this one fan can't be controlled.
 var ErrFixed = errors.New("the driver doesn't allow it to be controlled, so the card keeps controlling it")
 
 type Phase string
 
 const (
-	Watching    Phase = "watching" // the BIOS is in control, Blackbox only watches
+	Watching    Phase = "watching"
 	Driving     Phase = "driving"
 	Asleep      Phase = "asleep"
 	Finding     Phase = "finding"
 	Calibrating Phase = "calibrating"
-	Halted      Phase = "halted" // something went wrong and control went back to the BIOS
+	Halted      Phase = "halted"
 )
 
-// Live is the state of one fan for the window.
 type Live struct {
 	ID      string  `json:"id"`
 	RPM     int     `json:"rpm"`
-	Turns   bool    `json:"turns"` // whether it reports RPM
-	Duty    float64 `json:"duty"`  // -1 when the BIOS sets the speed and it can't be read
+	Turns   bool    `json:"turns"`
+	Duty    float64 `json:"duty"` // -1 when the BIOS sets the speed and it can't be read
 	Driven  bool    `json:"driven"`
 	Degrees float64 `json:"degrees"`
-	Known   bool    `json:"known"` // whether the temperature for the curve is known
+	Known   bool    `json:"known"`
 	Problem string  `json:"problem"`
 }
 
@@ -68,35 +62,32 @@ type State struct {
 	Board        string             `json:"board"`
 	Phase        Phase              `json:"phase"`
 	Problem      string             `json:"problem"`
-	Guarded      bool               `json:"guarded"` // the guard is running
+	Guarded      bool               `json:"guarded"`
 	Channels     []Channel          `json:"channels"`
 	Live         []Live             `json:"live"`
 	Temperatures map[string]float64 `json:"temperatures"`
 	Config       Config             `json:"config"`
-	Profile      Profile            `json:"profile"` // the one in use now
+	Profile      Profile            `json:"profile"`
 	Game         string             `json:"game"`
 	Job          *Job               `json:"job"`
-	Untested     bool               `json:"untested"` // nobody has confirmed control on a board like this yet
+	Untested     bool               `json:"untested"`
 	At           time.Time          `json:"at"`
 }
 
-// Job is finding or calibrating one fan.
 type Job struct {
 	Fan     string `json:"fan"`
 	Phase   Phase  `json:"phase"`
-	Percent int    `json:"percent"` // progress
+	Percent int    `json:"percent"`
 	Duty    int    `json:"duty"`
 	Steps   []Step `json:"steps"`
 }
 
-// Trace is one moment from the last minutes.
 type Trace struct {
 	At           int64              `json:"at"`
 	Temperatures map[string]float64 `json:"temperatures"`
 	Duty         map[string]float64 `json:"duty"`
 }
 
-// Trail returns the last minutes, from the oldest moment.
 func (c *Controller) Trail() []Trace {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -113,18 +104,16 @@ const (
 	fightLimit   = 5
 	gameLease    = 45 * time.Second
 	findTime     = 6 * time.Second
-	settle       = 5 * time.Second // a fan takes this long to reach new RPM
-	tooHot       = 75.0            // no finding or calibration above this
+	settle       = 5 * time.Second
+	tooHot       = 75.0
 )
 
-// Controller runs one board. All methods may be called from many threads.
 type Controller struct {
 	Version string
 	// Guard starts guarding and returns a handle. Without the guard, control doesn't start.
 	Guard func(memory []byte) (Guarding, error)
-	// Keep saves settings after a change.
-	Keep func(Config) error
-	Log  func(string)
+	Keep  func(Config) error
+	Log   func(string)
 
 	mutex    sync.Mutex
 	board    Board
@@ -147,10 +136,9 @@ type Controller struct {
 	job      *job
 }
 
-// Guarding is a running guard.
 type Guarding interface {
-	Beat() error // an error means there is no guard
-	Close()      // end of guarding after control was handed back
+	Beat() error
+	Close()
 }
 
 type job struct {
@@ -165,7 +153,6 @@ func NewController(board Board, config Config) *Controller {
 	return c
 }
 
-// complete adds headers that aren't in the settings yet and skips those that are no longer on the board.
 func (c *Controller) complete(config Config) Config {
 	if config.Check() != nil {
 		config = Config{Profile: Normal}
@@ -191,7 +178,7 @@ func (c *Controller) State() State {
 	defer c.mutex.Unlock()
 	state := State{Untested: c.untested(), Version: c.Version, Board: c.board.Name(), Phase: c.phase, Problem: c.problem, Guarded: c.guard != nil, Channels: append([]Channel{}, c.board.Channels()...),
 		Live: []Live{}, Temperatures: map[string]float64{}, Config: c.config, Profile: c.profile(), At: c.at}
-	state.Config.Fans = slices.Clone(c.config.Fans) // the answer is made without the lock
+	state.Config.Fans = slices.Clone(c.config.Fans)
 	if state.Profile != c.config.Profile {
 		state.Game = c.game
 	}
@@ -227,7 +214,6 @@ func (c *Controller) profile() Profile {
 	return c.config.Profile
 }
 
-// Configure takes new settings. Enabling control is the only way to the first write to the hardware.
 func (c *Controller) Configure(config Config) error {
 	if err := config.Check(); err != nil {
 		return err
@@ -242,7 +228,7 @@ func (c *Controller) Configure(config Config) error {
 	}
 	before := c.config
 	c.config = c.complete(config)
-	for i, fan := range c.config.Fans { // the result of measuring belongs to the service, not to the window
+	for i, fan := range c.config.Fans {
 		if at := slices.IndexFunc(before.Fans, func(old Fan) bool { return old.ID == fan.ID }); at >= 0 {
 			c.config.Fans[i].Calibration = before.Fans[at].Calibration
 		}
@@ -273,7 +259,6 @@ func (c *Controller) keep() error {
 	return c.Keep(c.config)
 }
 
-// take takes over control: first the guard, then the first write.
 func (c *Controller) take() error {
 	if c.guard != nil {
 		return nil
@@ -299,7 +284,6 @@ func (c *Controller) take() error {
 	return nil
 }
 
-// release hands control back. The guard leaves only when the BIOS has really got it.
 func (c *Controller) release(phase Phase, problem string) {
 	c.phase, c.problem, c.job = phase, problem, nil
 	clear(c.troubles)
@@ -332,14 +316,12 @@ func (c *Controller) log(text string) {
 	}
 }
 
-// Close ends the work and hands control back.
 func (c *Controller) Close() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.release(Watching, "")
 }
 
-// Sleep hands control back before sleep, and Wake lets us regain it afterwards.
 func (c *Controller) Sleep() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -362,14 +344,12 @@ func (c *Controller) Wake() {
 	}
 }
 
-// Game chooses the profile for the time of a game. The lease is short: when the window and the recorder disappear, the usual profile comes back.
 func (c *Controller) Game(name string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.game, c.gameEnds = name, time.Now().Add(gameLease)
 }
 
-// Work does one step. Called every second.
 func (c *Controller) Work(at time.Time) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -383,7 +363,7 @@ func (c *Controller) Work(at time.Time) {
 		c.failed++
 		if c.failed >= readFailures && c.guard != nil {
 			c.release(Halted, "the board stopped responding: "+err.Error())
-		} else if c.guard != nil { // it isn't known how hot it is
+		} else if c.guard != nil {
 			for _, fan := range c.config.Fans {
 				if fan.On {
 					c.board.Set(fan.ID, 100)
@@ -405,13 +385,13 @@ func (c *Controller) Work(at time.Time) {
 		return
 	}
 	alarm := c.hottest() >= HotFull
-	if c.job != nil && c.hottest() >= HotFrom { // measuring can wait, cooling can't
+	if c.job != nil && c.hottest() >= HotFrom {
 		c.job, c.phase = nil, Driving
 		c.problem = "Calibration stopped because it got too hot."
 	}
 	for _, fan := range c.config.Fans {
 		if !fan.On && (c.job == nil || c.job.Fan != fan.ID) {
-			if _, sent := c.sent[fan.ID]; sent { // unticked in the meantime: the only sure way back is to hand over everything and take the rest anew
+			if _, sent := c.sent[fan.ID]; sent {
 				c.release(Watching, "")
 				if err := c.take(); err != nil {
 					c.release(Halted, err.Error())
@@ -447,16 +427,14 @@ func (c *Controller) Work(at time.Time) {
 	}
 }
 
-// hottest looks at the CPU and GPU no matter what was chosen in the curves.
 func (c *Controller) hottest() float64 {
 	return max(c.now.Temperatures["cpu"], c.now.Temperatures["gpu"])
 }
 
-// put writes the speed and checks that nobody changes it behind our back.
 func (c *Controller) put(fan Fan, speed float64, now Now) bool {
 	speed = math.Round(speed)
 	last, sent := c.sent[fan.ID]
-	if duty, known := now.Duty[fan.ID]; sent && known && !strings.HasPrefix(fan.ID, "nvidia:") { // the card reports its speed late
+	if duty, known := now.Duty[fan.ID]; sent && known && !strings.HasPrefix(fan.ID, "nvidia:") {
 		if math.Abs(duty-last) > wrongDuty {
 			c.fights[fan.ID]++
 		} else {
@@ -470,7 +448,7 @@ func (c *Controller) put(fan Fan, speed float64, now Now) bool {
 	if sent && last == speed && c.fights[fan.ID] == 0 {
 		return true
 	}
-	if err := c.board.Set(fan.ID, speed); errors.Is(err, ErrFixed) { // the other fans can keep working
+	if err := c.board.Set(fan.ID, speed); errors.Is(err, ErrFixed) {
 		for i := range c.config.Fans {
 			if c.config.Fans[i].ID == fan.ID {
 				c.config.Fans[i].On = false
@@ -488,10 +466,9 @@ func (c *Controller) put(fan Fan, speed float64, now Now) bool {
 
 const stuck = "it isn't spinning although it has power. Check the cable and blades"
 
-// stalled detects a fan that stands still although it shouldn't.
 func (c *Controller) stalled(fan Fan, speed float64, now Now, at time.Time) bool {
 	rpm, turns := now.RPM[fan.ID]
-	if !turns && fan.Calibration == nil && fan.Role != RolePump { // it never reported RPM, so there is nothing to watch
+	if !turns && fan.Calibration == nil && fan.Role != RolePump {
 		return false
 	}
 	if c.job != nil && c.job.Fan == fan.ID || rpm > 0 || speed < fan.Least() || c.sent[fan.ID] < fan.Least() {
@@ -514,10 +491,8 @@ func (c *Controller) stalled(fan Fan, speed float64, now Now, at time.Time) bool
 	return true
 }
 
-// Find changes the speed of one fan for a moment, so that it can be seen and heard.
 func (c *Controller) Find(id string) error { return c.begin(id, Finding) }
 
-// Calibrate measures at what percentage the fan starts, at what it stalls and how fast it spins.
 func (c *Controller) Calibrate(id string) error { return c.begin(id, Calibrating) }
 
 func (c *Controller) begin(id string, phase Phase) error {
@@ -542,7 +517,6 @@ func (c *Controller) begin(id string, phase Phase) error {
 	return nil
 }
 
-// Cancel stops finding or calibrating. The curve comes back right away.
 func (c *Controller) Cancel() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -551,7 +525,6 @@ func (c *Controller) Cancel() {
 	}
 }
 
-// jobSpeed runs the job and returns the speed for this step.
 func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) float64 {
 	job := c.job
 	if job.since.IsZero() {
@@ -565,10 +538,10 @@ func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) flo
 		}
 		job.Percent = int(100 * passed / findTime)
 		job.Duty = 100
-		if job.base > 65 { // already loud, so slowing down will be clearer
+		if job.base > 65 {
 			job.Duty = int(max(fan.Least(), 35))
 			if fan.Role == RolePump {
-				job.Duty = 100 // the pump slows down only to its minimum, and that can't be heard
+				job.Duty = 100
 			}
 		}
 		return float64(job.Duty)
@@ -596,11 +569,11 @@ func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) flo
 			job.since = at
 			return float64(job.Duty)
 		}
-		if now.RPM[fan.ID] > 0 || fan.Role == RolePump { // still spinning at the very bottom: it can't be stopped
+		if now.RPM[fan.ID] > 0 || fan.Role == RolePump {
 			return c.measured(fan, job, 0, at)
 		}
 		job.since = at
-		job.base = float64(job.Duty) // it stalled here, so now it looks for the point where it starts
+		job.base = float64(job.Duty)
 		job.Duty += size / 2
 		return float64(job.Duty)
 	}
@@ -618,7 +591,6 @@ func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) flo
 	return float64(job.Duty)
 }
 
-// measured saves the result. `start` is zero when the fan never stalled.
 func (c *Controller) measured(fan Fan, job *job, start int, at time.Time) float64 {
 	steps := slices.Clone(job.Steps)
 	slices.SortFunc(steps, func(a, b Step) int { return a.P - b.P })
@@ -637,7 +609,7 @@ func (c *Controller) measured(fan Fan, job *job, start int, at time.Time) float6
 		return 100
 	}
 	if result.Start > 0 {
-		result.Start = min(100, result.Start+5) // a margin for dust and a worn bearing
+		result.Start = min(100, result.Start+5)
 	}
 	for i := range c.config.Fans {
 		if c.config.Fans[i].ID == fan.ID {

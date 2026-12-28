@@ -1,5 +1,3 @@
-// Settings: how to record, what may be read and what happens with it.
-
 import { driverCard } from "./driver.js";
 import { ACCENTS, applyLook, usable } from "./look.js";
 import { enter } from "./motion.js";
@@ -65,7 +63,6 @@ function general() {
       wizard));
 }
 
-/** Everything here changes at once, so the window itself is the preview. */
 function look() {
   const { settings } = state;
   const again = make("button", "Play it");
@@ -289,7 +286,6 @@ function about(now) {
 
 let following = 0;
 
-/** Installing and new versions. Every step begins with a click. */
 async function installation(box) {
   clearTimeout(following);
   const { setup, version, available, fresh, at, step, percent, failure } = await ask("setup");

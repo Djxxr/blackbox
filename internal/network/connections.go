@@ -6,23 +6,20 @@ import (
 	"slices"
 )
 
-// Program is the number of connections of one program. Blackbox doesn't collect the addresses.
 type Program struct {
 	Name string `json:"name"`
 	TCP  int    `json:"tcp"`
 	UDP  int    `json:"udp"`
 }
 
-// Connections is all connections at this moment.
 type Connections struct {
 	Programs []Program `json:"programs"`
-	Used     int       `json:"used"`  // outgoing ports in use, TCP or UDP, whichever has more
-	Limit    int       `json:"limit"` // how many there are at all
+	Used     int       `json:"used"`
+	Limit    int       `json:"limit"`
 }
 
 const mostPrograms = 30
 
-// rest gathers connections without a known owner: on Windows they belong to the system, on Linux to other accounts.
 var rest = map[bool]string{true: "System", false: "Other accounts and the system"}[runtime.GOOS == "windows"]
 
 type socket struct {
@@ -31,7 +28,6 @@ type socket struct {
 	udp  bool
 }
 
-// Count counts connections. `names` turns a process number into the name of a program.
 func Count(names map[uint32]string) (Connections, error) {
 	list, first, last, err := sockets()
 	if err != nil {

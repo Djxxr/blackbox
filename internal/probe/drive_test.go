@@ -61,7 +61,6 @@ func TestDriveChangesOnlyItsFanAndGivesEverythingBack(t *testing.T) {
 	}
 }
 
-// The guard doesn't know the service's Drive, it has only the record of the state and its own connection.
 func TestGuardRestoresFromMemory(t *testing.T) {
 	hardware, probe := gigabyte(0x8689)
 	before := maps.Clone(hardware.registers)
@@ -100,7 +99,7 @@ func TestDriveRefusesWhatItDoesNotKnow(t *testing.T) {
 	}
 	hardware, probe := gigabyte(0x8689)
 	drive, _ := probe.Drive()
-	hardware.driven = false // a chip that ignores writes
+	hardware.driven = false
 	if drive.Set(0, 10) == nil {
 		t.Error("the write didn't go in, and the program didn't notice")
 	}

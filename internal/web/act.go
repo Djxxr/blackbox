@@ -13,8 +13,6 @@ import (
 	"blackbox/internal/settings"
 )
 
-// Actions that change something. Each one corresponds to a single click in the window.
-
 const (
 	usageBack  = 7 * 24 * time.Hour
 	mostStarts = 60
@@ -29,7 +27,7 @@ func (s *Server) readSettings(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) changeSettings(w http.ResponseWriter, r *http.Request) {
 	before := s.desk.Settings.Get()
-	after := before // fields the window didn't send stay unchanged
+	after := before
 	if !read(w, r, &after) {
 		return
 	}
@@ -60,7 +58,6 @@ func (s *Server) erase(w http.ResponseWriter, r *http.Request) {
 	reply(w, true, s.box.Erase())
 }
 
-// open opens a folder in the system's file manager, but only our own or one that was in the disk scan.
 func (s *Server) open(w http.ResponseWriter, r *http.Request) {
 	var path string
 	if !read(w, r, &path) {
@@ -113,7 +110,6 @@ func (s *Server) driver(w http.ResponseWriter, _ *http.Request) {
 	reply(w, s.desk.Sensors.State(), nil)
 }
 
-// changeDriver starts one of the actions on the driver and the sensor service. A person approves it in the system prompt anyway.
 func (s *Server) changeDriver(w http.ResponseWriter, r *http.Request) {
 	var action string
 	if !read(w, r, &action) {

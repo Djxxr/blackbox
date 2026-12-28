@@ -1,6 +1,3 @@
-// An ordinary column with a menu on the left: all of Optimize, Apps and part of Hardware.
-// Nothing happens by itself: settings can be undone, and deleting always asks.
-
 import { hideApps, install, installed, updates } from "./apps.js";
 import { boost, hideBoost } from "./boost.js";
 import { check } from "./check.js";
@@ -26,7 +23,7 @@ const PAGES = {
   tuning: () => tuning(show, alive("tuning")), boost: () => boost(show, alive("boost")), startup,
   processes: () => programs(show, alive("processes")), storage: (rest, moved) => storage(show, alive("storage"), rest, moved), disks: () => disks(show, alive("disks")), phone: () => phone(show, alive("phone")), maintenance: () => maintenance(show, alive("maintenance")),
 };
-const ENOUGH = 20; // percent of samples from which a program really works in the background instead of just flashing by
+const ENOUGH = 20;
 
 let tab = "";
 let open = false;
@@ -45,11 +42,10 @@ export function hideOptimize() {
   hideCooling();
 }
 
-/** The tab may have changed before the answer came. */
 const alive = (name) => () => open && tab === name;
 
 export async function showOptimize(target) {
-  const [name, ...rest] = target.split("/"); // the name of a page may be followed by a place inside it
+  const [name, ...rest] = target.split("/");
   const next = name in PAGES ? name : "check";
   const moved = next !== tab;
   tab = next;
@@ -65,8 +61,6 @@ function show(advice, ...parts) {
   element("advice").textContent = advice;
   element("bench").replaceChildren(...parts);
 }
-
-/* Startup */
 
 async function startup() {
   const { items, usage, ...starts } = await ask("startup");

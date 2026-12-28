@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	program = "/usr/local/bin/blackbox-pc" // "blackbox" is also the name of a window manager
+	program = "/usr/local/bin/blackbox-pc"
 	entry   = "/usr/local/share/applications/blackbox.desktop"
 	picture = "/usr/local/share/icons/hicolor/scalable/apps/blackbox.svg"
 	stamp   = "/usr/local/share/blackbox/version"
@@ -61,5 +61,4 @@ func Remove(string) error {
 	return errors.Join(errs...)
 }
 
-// AskRemove: in the terminal the command itself is enough, and recordings are deleted only with --data.
 func AskRemove() (goOn, data bool) { return true, false }

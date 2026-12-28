@@ -19,19 +19,17 @@ const (
 	checkEvery  = 250 * time.Millisecond
 )
 
-// Record is a change made by Blackbox.
 type Record struct {
-	ID     string    `json:"id"` // number of the entry
+	ID     string    `json:"id"`
 	Item   string    `json:"item"`
 	Title  string    `json:"title"`
 	At     time.Time `json:"at"`
 	Before string    `json:"before"`
 	After  string    `json:"after"`
-	Labels [2]string `json:"labels"` // names of both values, because the list may have changed since then
+	Labels [2]string `json:"labels"`
 	Undone time.Time `json:"undone"`
 }
 
-// Manager applies changes and keeps their history.
 type Manager struct {
 	Elevate func(arguments ...string) error
 
@@ -52,7 +50,6 @@ func Open(directory string, elevate func(...string) error) (*Manager, error) {
 	return manager, err
 }
 
-// History returns changes from the newest.
 func (m *Manager) History() []Record {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -61,7 +58,6 @@ func (m *Manager) History() []Record {
 	return append([]Record{}, history...)
 }
 
-// Apply makes changes and checks that they really took effect. Only what changed goes into the history.
 func (m *Manager) Apply(changes []Change) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -107,7 +103,6 @@ func (m *Manager) apply(changes []Change) error {
 	return failure
 }
 
-// wait waits until the separate process ends. Its work shows in the settings themselves.
 func wait(changes []Change) {
 	for deadline := time.Now().Add(applyWait); time.Now().Before(deadline); time.Sleep(checkEvery) {
 		if !slices.ContainsFunc(changes, func(change Change) bool { now, _ := value(change.ID); return now != change.Value }) {
@@ -116,13 +111,12 @@ func wait(changes []Change) {
 	}
 }
 
-// Undo restores the value from before the change. The entry stays in the history with the date of undoing.
 func (m *Manager) Undo(ids []string) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	var changes []Change
 	var undone []int
-	for i := len(m.history) - 1; i >= 0; i-- { // from the newest, so that the oldest value wins
+	for i := len(m.history) - 1; i >= 0; i-- {
 		record := m.history[i]
 		if !slices.Contains(ids, record.ID) || !record.Undone.IsZero() {
 			continue
@@ -136,7 +130,7 @@ func (m *Manager) Undo(ids []string) error {
 	}
 	size := len(m.history)
 	err := m.apply(changes)
-	m.history = m.history[:size] // undoing isn't a new change
+	m.history = m.history[:size]
 	for _, i := range undone {
 		if now, _ := value(m.history[i].Item); slices.Contains(changes, Change{m.history[i].Item, now}) {
 			m.history[i].Undone = time.Now()

@@ -1,12 +1,9 @@
-// The sensor driver: one card with one button, the same in setup, Settings and Sensors.
-
 import { enter } from "./motion.js";
 import { ask, confirm, make, plural, send } from "./words.js";
 
 const POLL_MS = 600;
 const CALM_MS = 5000;
 
-/** Draws the card and refreshes it while it is in the window. `changed` is called when what is running changes. */
 export function driverCard(changed = () => {}) {
   const box = make("div", "", "driver");
   let polling = 0;
@@ -97,7 +94,7 @@ export function driverCard(changed = () => {}) {
     if (last && !box.isConnected) return;
     try {
       paint(await ask("driver"));
-    } catch { /* the header already says that Blackbox is closed */ }
+    } catch { }
   }
   refresh();
   return box;

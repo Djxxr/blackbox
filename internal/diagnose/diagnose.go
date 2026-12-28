@@ -1,7 +1,4 @@
 // Package diagnose turns log entries and samples into issues described in plain language.
-//
-// One rule applies: Facts hold only what the system recorded or Blackbox measured.
-// Every explanation, even a very likely one, goes to Causes with the strength of the lead and a reason.
 package diagnose
 
 import (
@@ -21,9 +18,9 @@ import (
 type Weight string
 
 const (
-	Serious Weight = "serious" // threatens data loss, or keeps coming back and interrupts work
-	Notable Weight = "notable" // worth a look
-	Minor   Weight = "minor"   // good to know
+	Serious Weight = "serious"
+	Notable Weight = "notable"
+	Minor   Weight = "minor"
 )
 
 type Area string
@@ -36,7 +33,6 @@ const (
 	Updates   Area = "updates"
 )
 
-// Areas in the order in which the window shows them.
 var Areas = []struct {
 	ID    Area   `json:"id"`
 	Title string `json:"title"`
@@ -48,7 +44,6 @@ var Areas = []struct {
 	{Updates, "Updates"},
 }
 
-// Part is a place on the diagram of the computer where the window shows an issue.
 type Part string
 
 const (
@@ -57,11 +52,10 @@ const (
 	GPU    Part = "gpu"
 	Disk   Part = "disk"
 	Power  Part = "power"
-	Board  Part = "board" // hardware, but it isn't known which
+	Board  Part = "board"
 	System Part = "system"
 )
 
-// Strength says how strong a lead is. Certainty isn't on this list on purpose.
 type Strength string
 
 const (
@@ -76,14 +70,12 @@ type Cause struct {
 	Why      string   `json:"why"`
 }
 
-// Record is one raw entry, for someone who wants to look deeper.
 type Record struct {
 	Time   time.Time      `json:"time"`
 	Source string         `json:"source"`
 	Fields []events.Field `json:"fields"`
 }
 
-// Issue is one issue, even if it happened many times.
 type Issue struct {
 	ID      string   `json:"id"`
 	Area    Area     `json:"area"`
@@ -92,72 +84,65 @@ type Issue struct {
 	Title   string   `json:"title"`
 	Meaning string   `json:"meaning"`
 	Count   int      `json:"count"`
-	Times   []int64  `json:"times"` // from the newest, a few hundred at most
-	Until   int64    `json:"until"` // end of the newest one, for freezes
+	Times   []int64  `json:"times"`
+	Until   int64    `json:"until"`
 	Facts   []string `json:"facts"`
 	Causes  []Cause  `json:"causes"`
 	Steps   []string `json:"steps"`
-	Unknown string   `json:"unknown"` // what can't be established from this data
+	Unknown string   `json:"unknown"`
 	Records []Record `json:"records"`
-	Onset   *Onset   `json:"onset,omitempty"` // nil when there is no clear beginning
+	Onset   *Onset   `json:"onset,omitempty"`
 }
 
-// Change is something that changed in the system and may be related to the issue.
 type Change struct {
 	Time   time.Time
 	Title  string
 	Detail string
 }
 
-// Reading is the samples from the last minute before the event.
 type Reading struct {
-	Last                time.Time // the last sample before the event
-	CPU, Mem, Disk, GPU int       // per mille, and -1 means no sample
+	Last                time.Time
+	CPU, Mem, Disk, GPU int // per mille, and -1 means no sample
 	GPUTemp             int
-	Lag                 int // the longest delay of a sample in milliseconds
+	Lag                 int
 	Front               string
 	Sensors             []sensors.Reading
 }
 
-// Test is loading the computer on purpose with a stability test.
 type Test struct {
 	From, To time.Time
-	Where    string // the stage at which it ended
+	Where    string
 	Bad      bool
 	Title    string
 }
 
-// Evidence is everything an explanation may be based on.
 type Evidence struct {
-	Windows  bool
-	Events   []events.Event
-	Episodes []slow.Episode
-	Heat     []sensors.Hot
-	Changes  []Change
-	Deep     *deep.Report // nil when nobody ran a Deep scan
-	Tests    []Test
-	Caught   []trace.Caught // freezes noticed by the watcher
-	Starts   *boots.Trend   // nil when the computer doesn't start slower than it used to
-	// Known is the start of the log, and Recorded the start of recordings. Before them, no issue proves nothing.
+	Windows         bool
+	Events          []events.Event
+	Episodes        []slow.Episode
+	Heat            []sensors.Hot
+	Changes         []Change
+	Deep            *deep.Report
+	Tests           []Test
+	Caught          []trace.Caught
+	Starts          *boots.Trend
 	Known, Recorded time.Time
 	Now             time.Time
-	Earlier         []events.Event                               // older than the examined period, for finding the beginning
-	Before          func(earliest, at time.Time) (Reading, bool) // the last minute of samples from this range
+	Earlier         []events.Event
+	Before          func(earliest, at time.Time) (Reading, bool)
 }
 
 const (
-	sameCrash  = 15 * time.Minute // the system may write two entries about one crash this far apart
+	sameCrash  = 15 * time.Minute
 	mostRecord = 20
 	mostTimes  = 200
 )
 
-// group gathers the occurrences of one issue, from the oldest.
 type group struct {
 	events   []events.Event
 	episodes []slow.Episode
 }
 
-// Issues returns issues from the most important, and equally important ones from the newest.
 func Issues(evidence Evidence) []Issue {
 	groups := map[string]*group{}
 	at := func(key string) *group {
@@ -210,7 +195,6 @@ func Issues(evidence Evidence) []Issue {
 	return issues
 }
 
-// echo recognizes an entry about a sudden power-off that only repeats a Blue Screen from a moment before.
 func (e Evidence) echo(event events.Event) bool {
 	return event.Type == events.PowerLoss && slices.ContainsFunc(e.Events, func(other events.Event) bool {
 		return other.Type == events.BlueScreen && other.Time.Sub(event.Time).Abs() < sameCrash
@@ -225,7 +209,6 @@ func ascending(times []int64) []time.Time {
 	return result
 }
 
-// keyOf decides which events are the same issue. The key is also the permanent address of the issue in the window.
 func keyOf(event events.Event) string {
 	detail := ""
 	switch event.Type {
@@ -256,7 +239,6 @@ func explainEvents(found []events.Event, evidence Evidence) Issue {
 	return issue.complete()
 }
 
-// tested joins a crash with a stability test: either it happened during one, or its result says something about it.
 func (issue *Issue) tested(tests []Test, last events.Event) {
 	if !slices.Contains([]events.Type{events.BlueScreen, events.PowerLoss, events.HardwareError, events.GraphicsReset}, last.Type) {
 		return
@@ -278,7 +260,6 @@ func (issue *Issue) tested(tests []Test, last events.Event) {
 	}
 }
 
-// occurrences counts events, not entries: the system records a Blue Screen twice.
 func occurrences(found []events.Event) []int64 {
 	var times []int64
 	var previous time.Time
@@ -300,7 +281,6 @@ func fieldsOf(event events.Event) []events.Field {
 	return []events.Field{{Name: "Entry", Value: strings.TrimSpace(event.Title + " " + event.Detail)}}
 }
 
-// complete makes sure that the window always gets lists and that the strongest lead comes first.
 func (issue Issue) complete() Issue {
 	order := map[Strength]int{Strong: 0, Possible: 1, Weak: 2}
 	slices.SortStableFunc(issue.Causes, func(a, b Cause) int { return cmp.Compare(order[a.Strength], order[b.Strength]) })

@@ -10,10 +10,8 @@ import (
 
 const windowSize = "--window-size=1320,880"
 
-// ErrDeclined means that a person didn't agree to higher rights. It isn't a failure.
 var ErrDeclined = errors.New("administrator access wasn't approved")
 
-// Tray is the actions from the icon's menu.
 type Tray struct {
 	Open         func()
 	Quit         func()
@@ -21,8 +19,6 @@ type Tray struct {
 	SetAutostart func(bool) error
 }
 
-// OpenWindow shows the program in a separate window, without the browser's bars. Thanks to its own profile
-// the window doesn't mix with the user's tabs, history or extensions.
 func OpenWindow(address, directory string) error {
 	for _, browser := range browsers() {
 		command := exec.Command(browser, "--app="+address, windowSize,

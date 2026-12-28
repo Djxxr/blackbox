@@ -12,7 +12,6 @@ import (
 	"blackbox/internal/run"
 )
 
-// Starts gives the current start. Earlier ones are known only from when Blackbox was running then, because systemd remembers just one.
 func Starts(from time.Time) ([]Start, error) {
 	booted := booted()
 	if booted == 0 || booted < from.UnixMilli() {
@@ -44,7 +43,6 @@ func booted() int64 {
 	return 0
 }
 
-// Now asks systemd about the current start. It answers only when the start is over.
 func Now(start Start) (deep.BootRun, bool) {
 	report := deep.Collect([]deep.Source{deep.Boot})
 	if len(report.Boots) == 0 {

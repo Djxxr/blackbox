@@ -31,7 +31,6 @@ func length(milliseconds int64) string {
 	return fmt.Sprintf("%d h %d min", seconds/3600, seconds%3600/60)
 }
 
-// decimal writes a number with a decimal separator.
 func decimal(value float64) string { return fmt.Sprintf("%.1f", value) }
 
 func volts(value float64) string {
@@ -45,7 +44,6 @@ func times(count int) string {
 	return fmt.Sprintf("%d times", count)
 }
 
-// plain removes the .exe ending, which says nothing to someone looking for the name of a game.
 func plain(program string) string {
 	if len(program) > 4 && strings.EqualFold(program[len(program)-4:], ".exe") {
 		return program[:len(program)-4]

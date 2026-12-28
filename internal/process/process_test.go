@@ -68,7 +68,7 @@ func TestQuietAndBack(t *testing.T) {
 	}
 	_, group := launch(t)
 	was, err := Quiet(group.IDs[0])
-	if err != nil || was == 0 { // normal, or the one the program inherited
+	if err != nil || was == 0 {
 		t.Fatal(was, err)
 	}
 	if err := Normal(group.IDs[0], was); err != nil || IsQuiet(group.IDs[0]) {

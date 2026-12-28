@@ -1,6 +1,3 @@
-// Other languages of the window. The rest of the files is in English, and this one swaps finished sentences for translated
-// ones before they are drawn. The rules are the same as in internal/language/language.go. In English none of this runs.
-
 const LANGUAGE = document.documentElement.lang;
 export const LOCALE = { pl: "pl-PL", de: "de-DE" }[LANGUAGE] ?? "en-GB";
 const at = { pl: "o", de: "um" }[LANGUAGE];
@@ -8,7 +5,7 @@ const nouns = LANGUAGE === "de"; // nouns are capitalized, so the first letter c
 
 const exact = new Map();
 const patterns = [];
-const done = new Map(); // already translated, because many sentences come back every second
+const done = new Map();
 const KNOWN = 4000;
 const letter = /\p{L}/u;
 const decimal = /(\d)\.(\d{1,2}\s?(?:s|ms|V|W|MB|GB|TB|%|°C|GHz)(?:\P{L}|$))/gu;
@@ -31,7 +28,6 @@ function prepare(dictionary) {
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** Picks one of "few|many" by the number. Without a number the first one fits best. */
 function form(text, amount = "") {
   if (!text?.includes("|")) return text;
   const [few, many] = text.split("|");
@@ -65,7 +61,6 @@ function split(text, depth, parts) {
   return result === text ? undefined : result;
 }
 
-/** Joins neighbouring sentences that are one text in the dictionary. */
 function group(parts) {
   const result = [];
   for (let i = 0; i < parts.length;) {
@@ -112,13 +107,11 @@ function translate(text, depth = 8) {
   return text.slice(0, start) + (find(core.replaceAll("\u00a0", " "), depth) ?? core).replace(decimal, "$1,$2") + text.slice(start + core.length);
 }
 
-const [FROM, TO] = ["\u2063", "\u2064"]; // invisible marks around a text that has to stay as it is
+const [FROM, TO] = ["\u2063", "\u2064"];
 const whole = new RegExp(`^${FROM}[^${TO}]*${TO}$`);
 
-/** The name of a file, program or tab: it stays the same in every language, also inside a translated sentence. */
 export const asIs = (text) => (at && text ? `${FROM}${text}${TO}` : text);
 
-/** A sentence in the language of the window. Needed where the text doesn't go into the document, e.g. on a chart or in search. */
 export function t(text) {
   if (!at || !text) return text;
   let result = done.get(text);
@@ -130,9 +123,8 @@ export function t(text) {
 }
 
 const ATTRIBUTES = ["title", "aria-label", "placeholder", "aria-valuetext"];
-const foreign = (node) => node.closest?.("pre, textarea, script, style, [lang]:not(html), [translate=no]"); // text from the system stays as it was
+const foreign = (node) => node.closest?.("pre, textarea, script, style, [lang]:not(html), [translate=no]");
 
-// A translation may itself look like an English text, so what was written here is never translated again.
 const written = new WeakMap();
 const remember = (node, name, text) => written.set(node, { ...written.get(node), [name]: text });
 

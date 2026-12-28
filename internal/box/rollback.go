@@ -16,12 +16,11 @@ import (
 
 const (
 	rollbackFile = "rollback.json"
-	leastWait    = 3 * 24 * time.Hour // it's too early to judge before that, however often the issue came
+	leastWait    = 3 * 24 * time.Hour
 	mostWait     = 21 * 24 * time.Hour
-	calmTimes    = 3 // this many usual breaks without the issue mean something
+	calmTimes    = 3
 )
 
-// Undone is a driver that was rolled back because of an issue.
 type Undone struct {
 	Issue   string    `json:"issue"`
 	Title   string    `json:"title"`
@@ -30,16 +29,15 @@ type Undone struct {
 	After   string    `json:"after"`
 	At      time.Time `json:"at"`
 	Restart bool      `json:"restart"`
-	Pace    float64   `json:"pace"` // how many days usually passed between one time and the next, before the rollback
+	Pace    float64   `json:"pace"`
 	Told    bool      `json:"told"`
 }
 
-// Rollback is what the window shows next to an issue.
 type Rollback struct {
 	Device  string  `json:"device"`
 	Version string  `json:"version"`
 	Undone  *Undone `json:"undone,omitempty"`
-	Helped  string  `json:"helped"` // "yes", "no" or "" when it's too early to tell
+	Helped  string  `json:"helped"`
 	Note    string  `json:"note"`
 }
 
@@ -59,7 +57,6 @@ func (b *Box) saveUndone(list []Undone) error {
 	return replace(filepath.Join(b.directory, rollbackFile), content)
 }
 
-// rollbacks finds, for each issue that began after a driver changed, the device this driver belongs to.
 func (b *Box) rollbacks(issues []diagnose.Issue, now time.Time) map[string]Rollback {
 	result := map[string]Rollback{}
 	b.backMutex.Lock()
@@ -91,7 +88,6 @@ func (b *Box) rollbacks(issues []diagnose.Issue, now time.Time) map[string]Rollb
 	return result
 }
 
-// judged compares the time since the rollback with how often the issue used to come. Times go from the newest.
 func judged(one Undone, times []int64, now time.Time) Rollback {
 	result := Rollback{Device: one.Device, Version: one.After, Undone: &one}
 	if len(times) > 0 && times[0] > one.At.UnixMilli() {
@@ -111,7 +107,6 @@ func judged(one Undone, times []int64, now time.Time) Rollback {
 	return result
 }
 
-// CanRollback says whether this driver was really offered for this issue, so that the window can't ask for any other.
 func (b *Box) CanRollback(id, device string) (diagnose.Issue, error) {
 	now := time.Now()
 	diagnosis, err := b.Diagnose(now.AddDate(0, 0, -30), now)
@@ -126,7 +121,6 @@ func (b *Box) CanRollback(id, device string) (diagnose.Issue, error) {
 	return diagnosis.Issues[at], nil
 }
 
-// KeepRollback remembers a rollback, to check later whether it helped.
 func (b *Box) KeepRollback(issue diagnose.Issue, result drivers.Result) error {
 	pace := 0.0
 	if issue.Onset != nil && issue.Onset.After > 0 {
@@ -140,14 +134,12 @@ func (b *Box) KeepRollback(issue diagnose.Issue, result drivers.Result) error {
 	}))
 }
 
-// ForgetRollback removes the note, for example to try again.
 func (b *Box) ForgetRollback(id string) error {
 	b.backMutex.Lock()
 	defer b.backMutex.Unlock()
 	return b.saveUndone(slices.DeleteFunc(b.loadUndone(), func(one Undone) bool { return one.Issue == id }))
 }
 
-// followRollbacks tells once whether a rollback helped.
 func (b *Box) followRollbacks() {
 	b.backMutex.Lock()
 	waiting := slices.ContainsFunc(b.loadUndone(), func(one Undone) bool { return !one.Told })

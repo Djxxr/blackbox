@@ -19,7 +19,7 @@ func TestWatcherWritesDownOnlyRealStalls(t *testing.T) {
 	}
 	w.stall(Caught{At: at(1000), Took: 420, Kind: Freeze})
 	w.disk("WDC", "steam.exe", at(3200), 1700*time.Millisecond)
-	w.tick(at(3300)) // too early, the rest may still be on its way
+	w.tick(at(3300))
 	if len(caught) != 0 {
 		t.Fatal(caught)
 	}
@@ -30,7 +30,7 @@ func TestWatcherWritesDownOnlyRealStalls(t *testing.T) {
 	if name, what, step := caught[0].Blames(); name != "nvlddmkm.sys" || what == "" || step == "" || caught[0].Title() != "The computer froze for 0.4 s" {
 		t.Error(name, what, step, caught[0].Title())
 	}
-	w.stall(Caught{At: at(9000), Took: 300, Kind: Freeze}) // the same series
+	w.stall(Caught{At: at(9000), Took: 300, Kind: Freeze})
 	w.tick(at(20_000))
 	if len(caught) != 1 {
 		t.Error("a series is one freeze")

@@ -7,12 +7,9 @@ import (
 	"sync"
 )
 
-// The file is made by tools/boards.py. It has its own license, written in the first lines.
-//
 //go:embed boards.txt
 var boardsFile string
 
-// input is one input of the chip: which one, what to multiply by and what to call it.
 type input struct {
 	index  int
 	factor float64
@@ -21,7 +18,6 @@ type input struct {
 
 type layout struct{ volts, degrees, turns []input }
 
-// boards is the descriptions of boards by name in capital letters.
 var boards = sync.OnceValue(func() map[string]layout { return parseBoards(boardsFile) })
 
 func parseBoards(text string) map[string]layout {

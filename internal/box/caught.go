@@ -16,13 +16,11 @@ const (
 	caughtKept  = 90 * 24 * time.Hour
 )
 
-// kept is freezes copied from the watcher, so that they stay after it is turned off and disappear together with the history.
 type kept struct {
-	Seen   time.Time      `json:"seen"` // everything up to this moment has been copied
+	Seen   time.Time      `json:"seen"`
 	Caught []trace.Caught `json:"caught"`
 }
 
-// Caught returns freezes that were noticed by themselves, from the oldest.
 func (b *Box) Caught() []trace.Caught {
 	b.caughtMutex.Lock()
 	defer b.caughtMutex.Unlock()
@@ -39,7 +37,6 @@ func (b *Box) loadCaught() *kept {
 	return b.caught
 }
 
-// followCaught copies new freezes and tells about the newest one.
 func (b *Box) followCaught() {
 	if b.Watch == nil {
 		return
@@ -69,7 +66,6 @@ func (b *Box) followCaught() {
 	}
 }
 
-// eraseCaught forgets the freezes, also those the watcher still remembers.
 func (b *Box) eraseCaught() error {
 	b.caughtMutex.Lock()
 	defer b.caughtMutex.Unlock()

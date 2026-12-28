@@ -1,5 +1,4 @@
 // Package optimize shows what can be relieved, and does it only on a clear command.
-// Startup can be turned back on, and cleaning concerns only the listed places.
 package optimize
 
 import (
@@ -8,15 +7,13 @@ import (
 	"strings"
 )
 
-// StartupItem is a program started together with the system.
 type StartupItem struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Command string `json:"command"`
-	Program string `json:"program"` // file name, by which its use can be found in the recordings
+	Program string `json:"program"`
 	Enabled bool   `json:"enabled"`
-	// Locked: the entry concerns all accounts, so only the administrator can change it.
-	Locked bool `json:"locked"`
+	Locked  bool   `json:"locked"`
 }
 
 var ErrUnknown = errors.New("this entry is no longer in autostart")
@@ -27,7 +24,6 @@ func Startup() []StartupItem {
 	return items
 }
 
-// SetStartup turns an entry on or off. It doesn't remove the entry itself, so this can always be undone.
 func SetStartup(id string, on bool) error {
 	for _, item := range startup() {
 		if item.ID != id {
@@ -41,7 +37,6 @@ func SetStartup(id string, on bool) error {
 	return ErrUnknown
 }
 
-// programOf takes the file name out of a command, also when the path is quoted or has spaces.
 func programOf(command string) string {
 	command = strings.TrimSpace(command)
 	path := command

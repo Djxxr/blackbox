@@ -1,5 +1,4 @@
-// Package winreg reads the Windows registry. It writes only in the branch of the signed-in user
-// and only for autostart: its own entry, and turning the others on and off.
+// Package winreg reads the Windows registry.
 package winreg
 
 import (
@@ -15,7 +14,6 @@ const (
 	Machine = syscall.Handle(syscall.HKEY_LOCAL_MACHINE)
 	User    = syscall.Handle(syscall.HKEY_CURRENT_USER)
 
-	// Two views of the registry: 64-bit and 32-bit programs have separate entries.
 	View64 = 0x0100
 	View32 = 0x0200
 
@@ -47,7 +45,6 @@ func open(root syscall.Handle, path string, access uint32) (Key, error) {
 
 func (k Key) Close() { syscall.RegCloseKey(k.handle) }
 
-// Keys returns the names of subkeys.
 func (k Key) Keys() []string {
 	var names []string
 	for i := uint32(0); ; i++ {
@@ -60,7 +57,6 @@ func (k Key) Keys() []string {
 	}
 }
 
-// Each opens one by one every subkey that can be accessed.
 func (k Key) Each(view uint32, visit func(name string, sub Key)) {
 	for _, name := range k.Keys() {
 		if sub, err := Open(k.handle, name, view); err == nil {
@@ -70,7 +66,6 @@ func (k Key) Each(view uint32, visit func(name string, sub Key)) {
 	}
 }
 
-// Values returns all text values of a key.
 func (k Key) Values() map[string]string {
 	values := map[string]string{}
 	for i := 0; ; i++ {
@@ -102,7 +97,6 @@ func (k Key) raw(name string) ([]byte, uint32) {
 	return data[:min(int(size), len(data))], kind
 }
 
-// Text returns a text value. It joins lists with semicolons.
 func (k Key) Text(name string) string {
 	data, kind := k.raw(name)
 	if kind != syscall.REG_SZ && kind != syscall.REG_EXPAND_SZ && kind != syscall.REG_MULTI_SZ {
@@ -133,7 +127,6 @@ func (k Key) Bytes(name string) []byte {
 	return data
 }
 
-// Written says when a key was last changed.
 func (k Key) Written() time.Time {
 	var written syscall.Filetime
 	if syscall.RegQueryInfoKey(k.handle, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &written) != nil {
@@ -142,7 +135,6 @@ func (k Key) Written() time.Time {
 	return time.Unix(0, written.Nanoseconds())
 }
 
-// SetUserBytes writes a binary value in the branch of the signed-in user and creates the key if needed.
 func SetUserBytes(path, name string, value []byte) error {
 	text, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
@@ -165,8 +157,6 @@ func SetUserBytes(path, name string, value []byte) error {
 	return nil
 }
 
-// SetUserText writes a text value in the branch of the signed-in user, and an empty one removes it. On a fresh account the key may
-// not exist yet: then it is created, and there is nothing to remove.
 func SetUserText(path, name, text string) error {
 	if text != "" {
 		return SetText(User, path, name, text)
@@ -189,12 +179,10 @@ func SetUserText(path, name, text string) error {
 	return nil
 }
 
-// SetNumber writes a number and creates the key if needed.
 func SetNumber(root syscall.Handle, path, name string, value uint32) error {
 	return write(root, path, name, syscall.REG_DWORD, []byte{byte(value), byte(value >> 8), byte(value >> 16), byte(value >> 24)})
 }
 
-// SetText writes text and creates the key if needed.
 func SetText(root syscall.Handle, path, name, text string) error {
 	wide, err := syscall.UTF16FromString(text)
 	if err != nil {
@@ -224,7 +212,6 @@ func write(root syscall.Handle, path, name string, kind uintptr, data []byte) er
 	return nil
 }
 
-// DeleteValue removes one value. No value or no key is a good result too.
 func DeleteValue(root syscall.Handle, path, name string) error {
 	key, err := open(root, path, syscall.KEY_SET_VALUE|View64)
 	if err != nil {

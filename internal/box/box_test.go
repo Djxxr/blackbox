@@ -19,7 +19,7 @@ func open(t *testing.T, directory string) *Box {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(box.samples.Close) // Windows won't delete an open file
+	t.Cleanup(box.samples.Close)
 	return box
 }
 
@@ -45,7 +45,7 @@ func TestAnyTwoDaysCanBeCompared(t *testing.T) {
 	put(t, box, day.AddDate(0, 0, 1), steam, junk)
 	put(t, box, day.AddDate(0, 0, 2), junk)
 
-	box = open(t, directory) // after a restart everything has to be the same
+	box = open(t, directory)
 	got, err := box.Compare(day.Add(time.Hour), day.AddDate(0, 0, 1).Add(time.Hour))
 	if err != nil || len(got.Changes) != 1 || got.Changes[0].Name != "Junk" {
 		t.Fatalf("%+v %v", got, err)
@@ -86,7 +86,7 @@ func TestDiagnosisJoinsEventsWithMeasurements(t *testing.T) {
 	}
 	box.events = []events.Event{{Time: at, Kind: events.Crash, Type: events.AppCrash, Title: "Crash: game.exe", Program: "game.exe"}}
 	got, err := box.Diagnose(at.AddDate(0, 0, -7), time.Now())
-	if err != nil || len(got.Issues) != 2 || got.Recorded != 118_000 { // a crash and almost full memory
+	if err != nil || len(got.Issues) != 2 || got.Recorded != 118_000 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	var crash string
@@ -108,7 +108,7 @@ func TestTapeShowsGapsAndMarks(t *testing.T) {
 	start := day.UnixMilli()
 	for i := range 100 {
 		if i >= 40 && i < 60 {
-			continue // the computer was off
+			continue
 		}
 		sample := record.Sample{Time: start + int64(i)*2000, CPU: 100, Mem: 500, GPU: record.NoGPU, Procs: []record.Proc{{Name: "a", CPU: 90}}}
 		if err := box.samples.Append(sample); err != nil {

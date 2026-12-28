@@ -8,7 +8,6 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// Real shared memory and a real lack of the driver. The service then has to say what is wrong.
 func TestPublishingWithoutDriver(t *testing.T) {
 	if driverVersion() != "" {
 		t.Skip("this computer has the driver")
@@ -36,7 +35,6 @@ func TestPublishingWithoutDriver(t *testing.T) {
 	t.Logf("%+v %+v", shared, Identify())
 }
 
-// The full way of the service. It changes the system, so it runs only on clear request, e.g. in Wine.
 func TestServiceLifecycle(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SERVICE") == "" {
 		t.Skip("set BLACKBOX_TEST_SERVICE=1")
@@ -46,7 +44,7 @@ func TestServiceLifecycle(t *testing.T) {
 		t.Fatal("the entry didn't survive")
 	}
 	definition.Forget(guardValue)
-	t.Log(definition.Install(), Status(definition.Status())) // the test file can't be a service, so only the start itself will fail
+	t.Log(definition.Install(), Status(definition.Status()))
 	if Status(definition.Status()) == Missing {
 		t.Error("the service isn't on the list")
 	}

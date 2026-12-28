@@ -7,13 +7,11 @@ import (
 	"time"
 )
 
-// ID points to one process. The number alone isn't enough, because the system hands out the same numbers again.
 type ID struct {
 	PID   uint32 `json:"pid"`
 	Start uint64 `json:"start"`
 }
 
-// Group is a program with all its processes.
 type Group struct {
 	Name string `json:"name"`
 	CPU  uint16 `json:"cpu"`  // per mille of the whole processor
@@ -24,7 +22,6 @@ type Group struct {
 
 const firstLook = 500 * time.Millisecond
 
-// Watch counts the use of all programs on request. It works only while someone looks at the list.
 type Watch struct {
 	mutex    sync.Mutex
 	source   *source
@@ -84,7 +81,6 @@ func gather(before, after reading, elapsed time.Duration) []Group {
 	return groups
 }
 
-// Running looks among the processes measured last for those with the given names.
 func (m *Meter) Running(names map[string]bool) map[string][]ID {
 	found := map[string][]ID{}
 	if m.previous == nil {
@@ -98,7 +94,6 @@ func (m *Meter) Running(names map[string]bool) map[string][]ID {
 	return found
 }
 
-// Names gives the names of running processes.
 func (w *Watch) Names() (map[uint32]string, error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()

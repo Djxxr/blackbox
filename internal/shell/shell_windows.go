@@ -21,10 +21,10 @@ import (
 const (
 	runPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 	runName = "Blackbox"
-	oldName = "Czarna skrzynka" // the name up to version 0.3
+	oldName = "Czarna skrzynka"
 	tooltip = "Blackbox is recording"
 
-	iconID       = 1 // a resource in the exe file
+	iconID       = 1
 	trayMessage  = 0x8000 + 1
 	commandOpen  = 1
 	commandStart = 2
@@ -99,7 +99,6 @@ func openAnywhere(address string) error {
 	return err
 }
 
-// Directory is the place for recordings.
 func Directory() (string, error) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
@@ -108,10 +107,8 @@ func Directory() (string, error) {
 	return filepath.Join(base, "Blackbox"), nil
 }
 
-// OldDirectory is the place for recordings from when the program was called Czarna skrzynka.
 func OldDirectory() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), oldName) }
 
-// AdoptAutostart changes the entry of the old version to the new one, but only if that one existed.
 func AdoptAutostart() error {
 	key, err := winreg.Open(winreg.User, runPath, winreg.View64)
 	if err != nil {
@@ -125,8 +122,6 @@ func AdoptAutostart() error {
 	return errors.Join(SetAutostart(true), winreg.SetUserText(runPath, oldName, ""))
 }
 
-// Elevate runs the same program with administrator rights. A person approves it in the system prompt,
-// and a refusal comes back as ErrDeclined.
 func Elevate(arguments ...string) error {
 	program, err := os.Executable()
 	if err != nil {
@@ -143,7 +138,6 @@ func Elevate(arguments ...string) error {
 	return fmt.Errorf("Windows didn't start the reading, code %d", code)
 }
 
-// execution is SHELLEXECUTEINFOW.
 type execution struct {
 	size, mask                        uint32
 	window                            uintptr
@@ -158,19 +152,18 @@ type execution struct {
 }
 
 const (
-	keepProcess = 0x40       // SEE_MASK_NOCLOSEPROCESS
-	quietErrors = 0x400      // SEE_MASK_FLAG_NO_UI
-	cancelled   = 1223       // ERROR_CANCELLED
-	longestWork = 5 * 60_000 // in milliseconds
+	keepProcess = 0x40
+	quietErrors = 0x400
+	cancelled   = 1223
+	longestWork = 5 * 60_000
 )
 
-// ElevateAndWait is like Elevate, but comes back only when the work is done, and an unsuccessful one is an error.
 func ElevateAndWait(arguments ...string) error {
 	program, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	quoted := make([]string, len(arguments)) // a path may contain spaces
+	quoted := make([]string, len(arguments))
 	for i, argument := range arguments {
 		quoted[i] = syscall.EscapeArg(argument)
 	}
@@ -199,24 +192,18 @@ func ElevateAndWait(arguments ...string) error {
 	return nil
 }
 
-// OpenPath shows a folder in File Explorer.
 func OpenPath(path string) error {
 	return exec.Command(filepath.Join(windowsDirectory(), "explorer.exe"), path).Start()
 }
 
-// OpenStartupSettings opens the system's startup list, because Blackbox doesn't change entries of all accounts.
 func OpenStartupSettings() error { return openAnywhere("ms-settings:startupapps") }
 
-// OpenWeb opens a page in the ordinary browser.
 func OpenWeb(address string) error { return openAnywhere(address) }
 
-// OpenDriverSite opens the page from which the driver can be installed by hand.
 func OpenDriverSite() error { return openAnywhere("https://pawnio.eu/") }
 
-// OpenApps opens the list of installed programs, from which the driver can be uninstalled.
 func OpenApps() error { return openAnywhere("ms-settings:appsfeatures") }
 
-// OpenScreen opens a Windows settings screen. The address has to come from a fixed list.
 func OpenScreen(address string) error { return openAnywhere(address) }
 
 func windowsDirectory() string {
@@ -247,9 +234,7 @@ func launch() string {
 	return `"` + program + `" run`
 }
 
-// AttachConsole lets commands write to the terminal although the program is built without its own console.
 func AttachConsole() {
-	// Output redirected to a file or another program has to stay there.
 	if kind, _ := syscall.GetFileType(syscall.Handle(os.Stdout.Fd())); kind == syscall.FILE_TYPE_DISK || kind == syscall.FILE_TYPE_PIPE {
 		return
 	}
@@ -266,7 +251,6 @@ func Detach(command *exec.Cmd) {
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: detached | syscall.CREATE_NEW_PROCESS_GROUP}
 }
 
-// AddToMenu isn't needed on Windows: the program has an icon next to the clock.
 func AddToMenu([]byte) (string, error) {
 	return "", errors.New("this command works only on Linux")
 }
@@ -295,7 +279,6 @@ type notifyData struct {
 	balloon            uintptr
 }
 
-// balloon remembers where to send notifications and what to do after a click on the last one.
 var balloon struct {
 	sync.Mutex
 	window uintptr
@@ -303,9 +286,8 @@ var balloon struct {
 	open   func()
 }
 
-const trayWait = 10 * time.Second // a notification may come before the icon is made
+const trayWait = 10 * time.Second
 
-// Notify shows a system notification. `open` runs after a click.
 func Notify(title, text string, open func()) {
 	for deadline := time.Now().Add(trayWait); ; time.Sleep(200 * time.Millisecond) {
 		balloon.Lock()
@@ -336,7 +318,6 @@ type message struct {
 	private    uint32
 }
 
-// Run shows the icon next to the clock and works until "Quit" is chosen.
 func Run(tray Tray) {
 	runtime.LockOSThread() // a window belongs to the thread that created it
 	instance, _, _ := getModule.Call(0)
@@ -428,7 +409,6 @@ func wide(text string) *uint16 {
 	return pointer
 }
 
-// MoveAutostart points autostart to this program if it was on for another Blackbox file.
 func MoveAutostart() error {
 	key, err := winreg.Open(winreg.User, runPath, winreg.View64)
 	if err != nil {

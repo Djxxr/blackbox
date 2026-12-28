@@ -10,16 +10,14 @@ import (
 	"sync/atomic"
 )
 
-// Card is one graphics card.
 type Card struct {
 	Name   string
-	Memory uint64 // own memory in bytes; an integrated one can reserve a lot too, so by itself this decides nothing
-	Inside bool   // built into the processor
+	Memory uint64
+	Inside bool
 	id     string // Windows: the LUID in the form in which the counter gives it; Linux: the PCI device folder
 	handle uint32
 }
 
-// State is a reading from one moment. Zero means that the card doesn't give it.
 type State struct {
 	Load        float64 // percent
 	Temperature float64 // °C
@@ -28,10 +26,9 @@ type State struct {
 	Power       float64 // W
 	Clock       float64 // MHz
 	MemoryUsed  float64 // MB
-	Throttled   bool    // the card slows itself down so as not to overheat
+	Throttled   bool
 }
 
-// strongest puts first the card that really does the graphics in games: a dedicated one always before an integrated one.
 func strongest(cards []Card) []Card {
 	order := func(card Card) int {
 		if card.Inside {
@@ -46,15 +43,13 @@ func strongest(cards []Card) []Card {
 }
 
 var (
-	marks = regexp.MustCompile(`\((r|tm)\)`)
-	// Dedicated cards whose names resemble integrated ones.
+	marks    = regexp.MustCompile(`\((r|tm)\)`)
 	separate = regexp.MustCompile(`nvidia|geforce|xe max|arc (pro )?[ab]\d{2,3}\b`)
 	// An integrated Radeon is just "Radeon Graphics", Vega with a small number of units, a number with the letter M without RX, or Strix Halo (8060S).
 	// An integrated Arc is just "Arc Graphics" or a number with T or V, e.g. 140V.
 	within = regexp.MustCompile(`radeon graphics|radeon (rx )?vega (3|6|7|8|9|10|11)\b|radeon [4-9]\d0m\b|radeon 80\d0s\b|radeon r[2-7] graphics|radeon hd \d+[dg]\b|intel (u?hd |iris |graphics)|arc (pro )?(graphics|\d+[tv]\b)`)
 )
 
-// Inside recognizes a card built into the processor by its name.
 func Inside(name string) bool {
 	name = strings.Join(strings.Fields(marks.ReplaceAllString(strings.ToLower(name), " ")), " ")
 	return !separate.MatchString(name) && within.MatchString(name)
@@ -62,10 +57,8 @@ func Inside(name string) bool {
 
 var preferred atomic.Value
 
-// Use points to the card chosen in Settings. Empty text means: choose by yourself.
 func Use(name string) { preferred.Store(name) }
 
-// Cards returns the cards from the main one.
 func Cards() []Card {
 	cards := slices.Clone(listed())
 	name, _ := preferred.Load().(string)
@@ -76,7 +69,6 @@ func Cards() []Card {
 	return cards
 }
 
-// Names gives the names of the cards, from the main one.
 func Names() []string {
 	names := []string{}
 	for _, card := range Cards() {
@@ -90,7 +82,6 @@ func nvidia(name string) bool {
 	return strings.Contains(lower, "nvidia") || strings.Contains(lower, "geforce")
 }
 
-// loads sums the GPU Engine counter the way Task Manager does: processes together, and of the engines the busiest one.
 // The name looks like this: pid_4120_luid_0x00000000_0x0000C3F1_phys_0_eng_3_engtype_3D.
 func loads(counters map[string]float64) map[string]float64 {
 	engines := map[string]float64{}

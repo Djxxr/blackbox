@@ -10,8 +10,6 @@ import (
 	"blackbox/internal/trash"
 )
 
-// Disks: state, speed, a map of space and duplicates. Deleting always goes through the bin.
-
 func (s *Server) storageState(w http.ResponseWriter, err error) {
 	state := s.storage.State()
 	busy := []string{}
@@ -51,7 +49,6 @@ func (s *Server) removeStorage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// running gives the names of running programs, in lower case and without .exe.
 func (s *Server) running() map[string]bool {
 	names := map[string]bool{}
 	list, _ := s.watch.Names()
@@ -131,7 +128,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This disk is no longer here.", http.StatusBadRequest)
 	default:
 		directory := volume
-		if at == 0 { // on the system disk a standard account writes only in its own folder
+		if at == 0 {
 			directory = s.desk.Directory
 		}
 		err := s.speed.Start(volume, directory)

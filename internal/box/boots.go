@@ -16,11 +16,10 @@ import (
 const (
 	bootsFile  = "boots.json"
 	bootsBack  = 60 * 24 * time.Hour
-	bootsAgain = 6 * time.Hour // signing in again, or a log the Watch service has just read
+	bootsAgain = 6 * time.Hour
 	soon       = 15 * time.Minute
 )
 
-// Boots returns known starts, from the oldest.
 func (b *Box) Boots() []boots.Boot {
 	b.bootMutex.Lock()
 	defer b.bootMutex.Unlock()
@@ -54,7 +53,6 @@ func (b *Box) addBoots(fresh ...boots.Boot) {
 	}
 }
 
-// followBoots measures the current start as soon as it is over, and the earlier ones from the recordings.
 func (b *Box) followBoots() {
 	now := time.Now()
 	if now.Before(b.bootsNext) || !b.settings.Get().EventLog {
@@ -70,7 +68,7 @@ func (b *Box) followBoots() {
 	for _, start := range starts {
 		at, signIn := time.UnixMilli(start.At), time.UnixMilli(start.SignIn)
 		if start.SignIn > 0 && now.Sub(signIn) < boots.Conclusive || start.SignIn == 0 && now.Sub(at) < soon {
-			pending = true // this one isn't over yet
+			pending = true
 			continue
 		}
 		if slices.ContainsFunc(known, func(old boots.Boot) bool {
@@ -103,7 +101,6 @@ func (b *Box) followBoots() {
 	}
 }
 
-// SlowerStart says since when starts take longer, or gives nil.
 func (b *Box) SlowerStart() *boots.Trend { return boots.Slower(b.Boots(), time.Now()) }
 
 func (b *Box) eraseBoots() {

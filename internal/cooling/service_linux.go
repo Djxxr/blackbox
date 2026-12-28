@@ -155,7 +155,7 @@ func Serve(version string) error {
 		h.controller <- controller
 		wall, steady := time.Now().Round(0), time.Now()
 		for range time.Tick(time.Second) {
-			if time.Now().Round(0).Sub(wall)-time.Since(steady) > 3*time.Second { // after waking up the chip already has the state from the BIOS
+			if time.Now().Round(0).Sub(wall)-time.Since(steady) > 3*time.Second {
 				controller.Sleep()
 				time.Sleep(wakePause)
 				controller.Wake()

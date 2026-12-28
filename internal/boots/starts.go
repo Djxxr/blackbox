@@ -10,10 +10,8 @@ import (
 	"time"
 )
 
-const signsIn = 20 * time.Minute // someone may turn the computer on and go for a coffee
+const signsIn = 20 * time.Minute
 
-// parseStarts reads entries of the System log. Some versions of Windows 11 don't write the type of a boot after Fast Startup,
-// so a sign-in with nothing before it stays, only without a known kind.
 func parseStarts(output []byte) []Start {
 	type mark struct {
 		at     int64
@@ -56,7 +54,7 @@ func parseStarts(output []byte) []Start {
 				}
 			}
 			if one.kind == "" {
-				continue // waking from hibernation isn't a start
+				continue
 			}
 		case "Microsoft-Windows-Winlogon":
 			one.signIn = true
@@ -77,7 +75,7 @@ func parseStarts(output []byte) []Start {
 			last.SignIn = one.at
 		case one.signIn:
 			starts = append(starts, Start{At: one.at, Kind: Other, SignIn: one.at})
-		case near && last.SignIn == 0 && one.at-last.At < time.Minute.Milliseconds(): // two entries about the same boot
+		case near && last.SignIn == 0 && one.at-last.At < time.Minute.Milliseconds():
 			if one.kind == Fast {
 				last.Kind = Fast
 			}

@@ -31,13 +31,11 @@ import (
 	"blackbox/internal/update"
 )
 
-// The whole way of an update, like in the window: an older version runs, finds a newer one, downloads and installs it, and the same window
-// gets into the new version. It installs a program and, on Windows, trusts a certificate for a moment, so it runs only on clear request.
 func TestUpdateKeepsTheWindow(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_SETUP") == "" {
 		t.Skip("set BLACKBOX_TEST_SETUP=1")
 	}
-	directory := filepath.Join(t.TempDir(), "Jan Kowalski") // a user name with a space
+	directory := filepath.Join(t.TempDir(), "Jan Kowalski")
 	os.MkdirAll(directory, 0o700)
 	public, private, _ := ed25519.GenerateKey(nil)
 	listener, certificate := listen(t, directory)
@@ -175,7 +173,6 @@ func TestUpdateKeepsTheWindow(t *testing.T) {
 	}
 }
 
-// listen gives an address with a certificate that this computer trusts until the end of the test.
 func listen(t *testing.T, directory string) (net.Listener, string) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	serial := big.NewInt(time.Now().UnixNano())

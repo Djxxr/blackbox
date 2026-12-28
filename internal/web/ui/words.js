@@ -1,5 +1,3 @@
-// Numbers, dates and names for people.
-
 import { LOCALE, asIs } from "./language.js";
 
 export { LOCALE, asIs };
@@ -31,7 +29,6 @@ export function duration(milliseconds) {
   return `${Math.floor(minutes / 60)} h ${minutes % 60 ? `${minutes % 60} min` : ""}`.trim();
 }
 
-/** "Today at 21:40", "Yesterday at 21:40" or "20 December at 21:40". `inside` is for the middle of a sentence. */
 export function when(time, inside = false) {
   const date = new Date(time).setHours(0, 0, 0, 0);
   const today = new Date().setHours(0, 0, 0, 0);
@@ -40,9 +37,8 @@ export function when(time, inside = false) {
   return `${inside && days < 2 ? name.toLowerCase() : name} at ${clock(time)}`;
 }
 
-export const plural = (n, one, many) => `${count(n)}\u00a0${n === 1 ? one : many}`; // the number never stays alone at the end of a line
+export const plural = (n, one, many) => `${count(n)}\u00a0${n === 1 ? one : many}`;
 
-// System programs whose name says nothing to someone looking for what kept the computer busy.
 const KNOWN = {
   "MsMpEng.exe": "Windows Defender",
   "System": "Windows kernel",
@@ -72,7 +68,6 @@ const KNOWN = {
   "gnome-shell": "GNOME desktop",
 };
 
-/** The name of a program and, if it differs, the name of the file. */
 export function program(name) {
   if (!name) return ["Unknown program", ""];
   if (KNOWN[name]) return [KNOWN[name], KNOWN[name] === name ? "" : asIs(name)];
@@ -88,7 +83,6 @@ export function make(tag, text = "", name = "") {
   return node;
 }
 
-/** An icon from the set in index.html. It only decorates: the name always stands next to it or appears on hover. */
 export function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.classList.add("icon");
@@ -117,7 +111,6 @@ export async function send(path, body) {
 
 export const bytes = (value) => memory(value / 1024 ** 2);
 
-/** Asks before something that can't be undone. The safe answer has the focus right away. */
 export function confirm(title, text, yes) {
   const dialog = element("confirm");
   element("confirm-title").textContent = title;
@@ -128,7 +121,6 @@ export function confirm(title, text, yes) {
   return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "yes"), { once: true }));
 }
 
-/** A switch with a name and an explanation. When saving fails, it goes back to the previous state and says why. */
 export function toggle(title, note, on, change) {
   const label = make("label", "", "toggle");
   const input = make("input");
@@ -154,7 +146,6 @@ export function toggle(title, note, on, change) {
   return label;
 }
 
-/** A heading with a description and what is under it. */
 export function group(title, note, ...rows) {
   const result = make("article");
   result.append(make("h2", title));
@@ -163,7 +154,6 @@ export function group(title, note, ...rows) {
   return result;
 }
 
-/** A button that is locked during the work, and after an error says what went wrong. */
 export function button(text, action, name = "") {
   const node = make("button", text, name);
   node.type = "button";
@@ -181,7 +171,6 @@ export function button(text, action, name = "") {
   return node;
 }
 
-/** Several values next to each other, one of them chosen. */
 export function choice(title, note, name, options, chosen, change) {
   const row = make("fieldset", "", "toggle");
   const text = make("span");

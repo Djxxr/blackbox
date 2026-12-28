@@ -14,7 +14,6 @@ import (
 	"blackbox/internal/sensors"
 )
 
-// The same test file also plays the separate process with the load.
 func TestMain(m *testing.M) {
 	switch os.Getenv("BLACKBOX_WORK") {
 	case "real":
@@ -68,7 +67,6 @@ func begin(t *testing.T, b *bench, parts ...Part) *Manager {
 	if err := manager.Start(parts, 10); err != nil {
 		t.Fatal(err)
 	}
-	// A real test takes minutes, and here seconds are enough.
 	manager.mutex.Lock()
 	for i := range manager.current.Phases {
 		manager.current.Phases[i].Length = 3 * time.Second
@@ -158,7 +156,7 @@ func TestStopIsQuickAndNotAFailure(t *testing.T) {
 	if results := manager.Status().Results; len(results) != 1 || results[0].Outcome != Stopped {
 		t.Errorf("%+v", results)
 	}
-	manager.Stop() // the second time breaks nothing
+	manager.Stop()
 }
 
 func TestCrashIsRecognizedAfterRestart(t *testing.T) {

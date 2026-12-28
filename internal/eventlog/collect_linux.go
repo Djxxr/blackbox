@@ -34,7 +34,7 @@ func parse(output []byte) []Entry {
 		}
 		text := func(name string) string { value, _ := line[name].(string); return value }
 		microseconds, err := strconv.ParseInt(text("__REALTIME_TIMESTAMP"), 10, 64)
-		if err != nil || text("MESSAGE") == "" { // binary content comes as a list of numbers
+		if err != nil || text("MESSAGE") == "" {
 			continue
 		}
 		level := Warning

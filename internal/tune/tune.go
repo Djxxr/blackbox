@@ -1,7 +1,4 @@
 // Package tune changes system settings, but only those from a closed list and only on a clear command.
-//
-// Each setting describes what it does, how much it really gives and what is lost. Before a change the previous value
-// is remembered, so everything can be undone. Things that weaken the computer's protection are left out on purpose.
 package tune
 
 import (
@@ -10,14 +7,13 @@ import (
 	"strings"
 )
 
-// Effect says honestly what to expect.
 type Effect string
 
 const (
-	Real   Effect = "real"   // can be measured or felt
-	Small  Effect = "small"  // measurable only in some situations
-	Taste  Effect = "taste"  // a matter of taste, not speed
-	Steady Effect = "steady" // this is about stability, not speed
+	Real   Effect = "real"
+	Small  Effect = "small"
+	Taste  Effect = "taste"
+	Steady Effect = "steady"
 )
 
 type Option struct {
@@ -25,36 +21,31 @@ type Option struct {
 	Label string `json:"label"`
 }
 
-// Item is one setting as the window sees it.
 type Item struct {
 	ID        string   `json:"id"`
 	Group     string   `json:"group"`
 	Title     string   `json:"title"`
 	Note      string   `json:"note"`
-	Cost      string   `json:"cost"` // what is lost, empty text when nothing
+	Cost      string   `json:"cost"`
 	Effect    Effect   `json:"effect"`
 	Options   []Option `json:"options"`
 	Current   string   `json:"current"`
-	Suggested string   `json:"suggested"` // a value worth considering, empty text without a suggestion
+	Suggested string   `json:"suggested"`
 	Admin     bool     `json:"admin"`
-	Needs     string   `json:"needs"` // "restart" or "logout" if the change doesn't work right away
+	Needs     string   `json:"needs"`
 }
 
-// tweak is a setting together with the way of reading and writing it.
 type tweak struct {
 	Item
 	read  func() (string, error)
 	write func(value string) error
-	exact bool // can also restore a value from outside the list
+	exact bool
 }
 
-// Command is the command with which Blackbox starts itself as administrator to save settings.
 const Command = "tune"
 
-// raw comes before a value from outside the list, e.g. set by another program. It lets us restore it exactly later.
 const raw = "raw:"
 
-// Items reads all the settings that exist on this computer.
 func Items() []Item {
 	var items []Item
 	for _, tweak := range catalog() {
@@ -75,7 +66,6 @@ func (t tweak) accepts(value string) bool {
 	return t.exact && strings.HasPrefix(value, raw)
 }
 
-// Change is one change to make.
 type Change struct {
 	ID    string `json:"id"`
 	Value string `json:"value"`
@@ -83,7 +73,6 @@ type Change struct {
 
 func (c Change) String() string { return c.ID + "=" + c.Value }
 
-// Parse odwraca String.
 func Parse(text string) (Change, error) {
 	id, value, found := strings.Cut(text, "=")
 	if !found || id == "" || value == "" {
@@ -92,7 +81,6 @@ func Parse(text string) (Change, error) {
 	return Change{id, value}, nil
 }
 
-// plan checks changes and joins them with settings. One bad change stops everything before anything happens.
 func plan(changes []Change) ([]tweak, error) {
 	known := map[string]tweak{}
 	for _, tweak := range catalog() {
@@ -109,7 +97,6 @@ func plan(changes []Change) ([]tweak, error) {
 	return tweaks, nil
 }
 
-// Write saves changes in this process. `admin` picks those that need an administrator, or the remaining ones.
 func Write(changes []Change, admin bool) error {
 	tweaks, err := plan(changes)
 	if err != nil {
@@ -127,7 +114,6 @@ func Write(changes []Change, admin bool) error {
 	return failures
 }
 
-// NeedsAdmin picks the changes a standard account can't make.
 func NeedsAdmin(changes []Change) ([]Change, error) {
 	tweaks, err := plan(changes)
 	var admin []Change
@@ -139,7 +125,6 @@ func NeedsAdmin(changes []Change) ([]Change, error) {
 	return admin, err
 }
 
-// value reads one setting again.
 func value(id string) (string, bool) {
 	for _, tweak := range catalog() {
 		if tweak.ID == id {

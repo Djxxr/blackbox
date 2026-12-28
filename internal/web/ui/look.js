@@ -1,12 +1,9 @@
-// Appearance and language from Settings. The rest of the window asks here whether to explain or show raw entries.
-
 import { setStill } from "./motion.js";
 import { setSimple } from "./places.js";
 
-/** Black text has to be readable on each of these, and none may look like orange, because orange means an issue. */
 export const ACCENTS = [["#f3f0ea", "White"], ["#8fd0ff", "Blue"], ["#7fe5d2", "Teal"], ["#a8ec8a", "Green"], ["#c3b1ff", "Violet"], ["#ffa9d4", "Pink"]];
-const LEAST_LIGHT = 0.78; // in OKLCH, about 9:1 against black
-const [ORANGE_FROM, ORANGE_TO] = [18, 78]; // hue in OKLCH
+const LEAST_LIGHT = 0.78;
+const [ORANGE_FROM, ORANGE_TO] = [18, 78];
 const GRAYISH = 0.05;
 
 let style = "plain";
@@ -25,19 +22,18 @@ export function applyLook(settings) {
   classList.toggle("technical", technical());
   own.setProperty("--accent", settings.accent);
   for (const kind of ["icons", "names"]) classList.toggle(`menu-${kind}`, settings.menu === kind);
-  try { // early.js needs this before the settings arrive
+  try {
     localStorage.setItem("look", JSON.stringify({ accent: settings.accent, menu: settings.menu, intro: settings.intro && settings.motion !== "reduced" }));
-  } catch { /* then the next opening simply starts with the usual look */ }
-  dispatchEvent(new Event("resize")); // the line under the tab and the charts have to be worked out again
+  } catch { }
+  dispatchEvent(new Event("resize"));
 }
 
-/** Makes any chosen color usable: a dark one gets lighter. Orange and red come back as null, because they already mean something. */
 export function usable(hex) {
   let [light, chroma, hue] = toOklch(hex);
   if (chroma > GRAYISH && (hue > ORANGE_FROM && hue < ORANGE_TO)) return null;
   if (light >= LEAST_LIGHT) return hex;
   light = LEAST_LIGHT;
-  for (; chroma > 0; chroma -= 0.005) { // not every light color exists with that much saturation
+  for (; chroma > 0; chroma -= 0.005) {
     const rgb = fromOklch(light, chroma, hue);
     if (rgb.every((value) => value >= -0.001 && value <= 1.001)) return toHex(rgb);
   }

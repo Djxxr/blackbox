@@ -1,5 +1,4 @@
-// Package meter measures what keeps the computer busy. The system gives counters that grow since boot,
-// so each sample is the difference between two readings.
+// Package meter measures what keeps the computer busy.
 package meter
 
 import (
@@ -13,23 +12,21 @@ import (
 )
 
 const (
-	top      = 6                // this many programs from each category are recorded
-	longGap  = 15 * time.Second // after a longer gap (sleep) the counters have to start anew
-	quietCPU = 2                // per mille below which a program isn't worth recording
-	quietIO  = 50               // KB/s
-	quietMem = 300              // MB
+	top      = 6
+	longGap  = 15 * time.Second
+	quietCPU = 2
+	quietIO  = 50  // KB/s
+	quietMem = 300 // MB
 )
 
-// Volume is a disk or partition with its free and total space in bytes.
 type Volume struct {
 	Name  string `json:"name"`
 	Free  uint64 `json:"free"`
 	Total uint64 `json:"total"`
 }
 
-// reading is the raw counters of the system at one moment.
 type reading struct {
-	busy, total       uint64 // processor time in any units, as long as they are the same
+	busy, total       uint64
 	memUsed, memTotal uint64
 	diskBusy          map[string]uint64 // milliseconds of work of each disk
 	netIn, netOut     uint64
@@ -55,10 +52,9 @@ type Meter struct {
 	source   *source
 	previous *reading
 	at       time.Time
-	first    *reading // for working out how much Blackbox itself uses
+	first    *reading
 }
 
-// Self returns Blackbox's average share of the processor (per mille, with a fraction) and its memory in MB.
 func (m *Meter) Self() (cpu float64, memory uint64) {
 	if m.previous == nil || m.first == nil {
 		return 0, 0
@@ -80,8 +76,6 @@ func (m *Meter) Self() (cpu float64, memory uint64) {
 
 func New() *Meter { return &Meter{source: newSource()} }
 
-// Measure returns a sample, or false when there is nothing to compare with yet. `due` is the moment
-// at which the sample was supposed to happen: a delay means that the computer was choking.
 func (m *Meter) Measure(due time.Time) (record.Sample, bool, error) {
 	now := time.Now()
 	current, err := m.source.read()
@@ -123,7 +117,6 @@ func compare(before, after reading, elapsed time.Duration) record.Sample {
 	for id, now := range after.processes {
 		sum := used[now.name]
 		sum.mem += now.mem
-		// A process that has only just appeared used everything in this interval.
 		old := before.processes[id]
 		sum.cpu += grown(old.cpu, now.cpu)
 		sum.io += grown(old.io, now.io)
@@ -142,7 +135,6 @@ func compare(before, after reading, elapsed time.Duration) record.Sample {
 	return sample
 }
 
-// heaviest picks the programs that stand out in anything.
 func heaviest(all []record.Proc) []record.Proc {
 	chosen := map[string]record.Proc{}
 	for _, by := range []struct {
@@ -172,7 +164,6 @@ func heaviest(all []record.Proc) []record.Proc {
 	return result
 }
 
-// grown protects against a counter that was reset or disappeared together with its device.
 func grown(before, after uint64) uint64 {
 	if after < before {
 		return 0

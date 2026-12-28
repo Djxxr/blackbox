@@ -2,22 +2,20 @@ package cooling
 
 import "time"
 
-// Sample is a recorded moment.
 type Sample struct {
 	At           time.Time
 	Temperatures map[string]float64
 }
 
-// Preview says what the curve would have done on recorded temperatures.
 type Preview struct {
 	Line    []Dot   `json:"line"`
 	Average float64 `json:"average"` // percent
 	Most    float64 `json:"most"`
-	RPM     int     `json:"rpm"`     // averages, zero without calibration
-	Changes float64 `json:"changes"` // audible changes per hour
-	Full    float64 `json:"full"`    // minutes at full speed
-	Stopped float64 `json:"stopped"` // part of the time it stood still
-	Hours   float64 `json:"hours"`   // this many recordings went through the curve
+	RPM     int     `json:"rpm"`
+	Changes float64 `json:"changes"`
+	Full    float64 `json:"full"` // minutes at full speed
+	Stopped float64 `json:"stopped"`
+	Hours   float64 `json:"hours"`
 }
 
 type Dot struct {
@@ -27,12 +25,11 @@ type Dot struct {
 }
 
 const (
-	longestGap = 2 * time.Minute // a longer gap is a computer that was off
+	longestGap = 2 * time.Minute
 	lineDots   = 400
 	replayStep = 2 * time.Second
 )
 
-// Replay runs the recording through the same engine that controls for real.
 func Replay(fan Fan, profile Profile, samples []Sample) Preview {
 	var engine Engine
 	var preview Preview
@@ -42,7 +39,7 @@ func Replay(fan Fan, profile Profile, samples []Sample) Preview {
 	every := max(1, len(samples)/lineDots)
 	for i, sample := range samples {
 		degrees, known := mix(fan, sample.Temperatures)
-		if !known { // a hole in the recording isn't a broken sensor
+		if !known {
 			continue
 		}
 		gap := sample.At.Sub(before.At)
@@ -53,7 +50,7 @@ func Replay(fan Fan, profile Profile, samples []Sample) Preview {
 			continue
 		}
 		speed := 0.0
-		for at := before.At.Add(replayStep); ; at = at.Add(replayStep) { // the engine keeps working between recordings anyway
+		for at := before.At.Add(replayStep); ; at = at.Add(replayStep) {
 			if at.After(sample.At) {
 				at = sample.At
 			}
@@ -62,7 +59,6 @@ func Replay(fan Fan, profile Profile, samples []Sample) Preview {
 				break
 			}
 		}
-		// One long acceleration is one change, not twenty.
 		direction := rising
 		if speed-heard >= Audible {
 			direction = 1

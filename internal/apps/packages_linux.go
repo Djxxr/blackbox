@@ -19,7 +19,6 @@ var trusted bool
 
 var errElevate = errors.New("this package has to be installed on a standard account")
 
-// managers chooses the distribution's manager, and Flatpak if it is here too.
 func managers() []manager {
 	var found []manager
 	has := func(program string) bool { _, err := exec.LookPath(program); return err == nil }
@@ -67,13 +66,12 @@ type pacman struct{}
 
 func (pacman) name() string { return "pacman" }
 
-// whole: Arch doesn't support updating single packages, because it breaks dependencies.
 func (pacman) whole() bool { return true }
 
 func (pacman) installed(ctx context.Context) ([]App, error) {
-	output, err := text(ctx, "pacman", "-Qei") // only those installed on purpose, no dependencies
+	output, err := text(ctx, "pacman", "-Qei")
 	apps := parsePacman(output)
-	newer, _ := text(ctx, "pacman", "-Qu") // by the last downloaded package list
+	newer, _ := text(ctx, "pacman", "-Qu")
 	updates := map[string]string{}
 	each(newer, func(line string) {
 		if fields := strings.Fields(line); len(fields) >= 4 && fields[2] == "->" {
@@ -123,7 +121,7 @@ func (pacman) search(ctx context.Context, query string) ([]App, error) {
 	each(output, func(line string) {
 		if strings.HasPrefix(line, " ") {
 			if len(apps) > 0 {
-				apps[len(apps)-1].Publisher = strings.TrimSpace(line) // the description helps to choose the right package
+				apps[len(apps)-1].Publisher = strings.TrimSpace(line)
 			}
 			return
 		}
@@ -179,7 +177,6 @@ func (apt) installed(ctx context.Context) ([]App, error) {
 	return apps, err
 }
 
-// parseApt reads lines like: Inst curl [7.88.1-10] (7.88.1-11 Debian:12 [amd64])
 func parseApt(output string) map[string]string {
 	updates := map[string]string{}
 	each(output, func(line string) {
@@ -335,5 +332,4 @@ func homes() []home {
 	}
 }
 
-// rootOnly says whether this source always needs an administrator. Flatpak asks through polkit by itself.
 func rootOnly(source string) bool { return source != "flatpak" }

@@ -12,11 +12,11 @@ import (
 
 const (
 	watchName    = "Blackbox Watch"
-	watchBeat    = 15 * time.Millisecond // the ordinary pace of the Windows clock, so nothing makes it run faster
-	watchUrgent  = 15                    // THREAD_PRIORITY_TIME_CRITICAL
+	watchBeat    = 15 * time.Millisecond
+	watchUrgent  = 15
 	watchTick    = time.Second
 	namesAgain   = 10 * time.Minute
-	tooExpensive = 0.02 // of one core
+	tooExpensive = 0.02
 	costAfter    = 5 * time.Minute
 )
 
@@ -25,7 +25,6 @@ var (
 	awake     = kernel32.NewProc("QueryUnbiasedInterruptTime")
 )
 
-// Watch listens until `stop` is closed. When it turns out to cost too much on this computer, it gives up by itself.
 func Watch(stop <-chan struct{}, keep func(Caught)) error {
 	clock := etw.NewClock()
 	w := &watcher{keep: keep}
@@ -33,7 +32,7 @@ func Watch(stop <-chan struct{}, keep func(Caught)) error {
 	decoder := &decoder{collector: w, least: time.Duration(lateDriver * float64(time.Millisecond)), areas: areas, clock: clock, disks: disks.Names(), threads: threadOwner}
 	session, err := etw.Start(watchName, watchGUID, flagDPC|flagDisk, nil, func(event etw.Event) {
 		if now := time.Now(); event.Provider == perfInfo && now.Sub(named) > namesAgain && len(event.Data) >= 16 {
-			decoder.areas, named = drivers(), now // drivers come and go while the computer runs
+			decoder.areas, named = drivers(), now
 		}
 		decoder.add(event.Provider, event.Op, event.Ticks, event.Data)
 	})
@@ -64,7 +63,6 @@ func Watch(stop <-chan struct{}, keep func(Caught)) error {
 	}
 }
 
-// feel wakes up at an ordinary pace but before everything else. When even that is late, the whole computer stands still.
 func feel(stop <-chan struct{}, w *watcher) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -80,7 +78,7 @@ func feel(stop <-chan struct{}, w *watcher) {
 		}
 		time.Sleep(watchBeat)
 		now, nowAwake := time.Now(), unbiased()
-		gap, really := now.Sub(last), time.Duration(nowAwake-lastAwake)*100 // the second one doesn't count sleep
+		gap, really := now.Sub(last), time.Duration(nowAwake-lastAwake)*100
 		if late := gap - watchBeat; milliseconds(late) >= watchStall && gap < asleep && really > gap/2 {
 			w.stall(Caught{At: last, Took: milliseconds(gap), Kind: Freeze})
 		}

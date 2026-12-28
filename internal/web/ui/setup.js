@@ -1,5 +1,3 @@
-// Setup at the first start. It saves nothing until it is finished or skipped.
-
 import { driverCard } from "./driver.js";
 import { Trace } from "./live.js";
 import { applyLook } from "./look.js";
@@ -15,18 +13,16 @@ let step = 0;
 let draft = {};
 let autostart = false;
 let windows = true;
-let releases = false; // whether this build knows where to look for new versions
-let trace = null; // a live CPU recording on the first page
+let releases = false;
+let trace = null;
 let polling = 0;
 
-/** Whoever has finished setup but hasn't seen the question about the driver gets just this one page, once. */
 export async function offerDriver() {
   const { supported, service } = await ask("driver");
   if (supported && service === "missing") await openSetup([hardware]);
   else await send("settings", { offered: true });
 }
 
-/** Whoever has finished setup gets this question once. Without approval Blackbox asks the internet about nothing. */
 export async function askAboutUpdates() {
   const { available, setup } = await ask("setup");
   if (!available || setup.managed) return;
@@ -43,13 +39,12 @@ export async function openSetup(only = null) {
   draft = { ...state.settings };
   autostart = state.autostart;
   windows = now.system === "windows";
-  steps = only ?? ALL.filter((page) => windows || page !== hardware); // Linux has sensors without a driver
+  steps = only ?? ALL.filter((page) => windows || page !== hardware);
   step = 0;
   dialog.showModal();
   render(0);
 }
 
-/** Saves only what the person has seen. Skipping leaves the settings as they are. */
 async function finish(whole) {
   const dialog = element("setup");
   quiet();
@@ -100,7 +95,6 @@ function render(direction) {
 
 const change = (name) => async (value) => { draft[name] = value; };
 
-/** The first question has to be readable for everyone, so it stands in all three languages at once. */
 function tongue() {
   const options = make("div", "", "voices three");
   for (const [value, name, question] of TONGUES) {
@@ -109,7 +103,7 @@ function tongue() {
     const input = make("input");
     Object.assign(input, { type: "radio", name: "tongue", value, checked: document.documentElement.lang === value });
     input.addEventListener("change", async () => {
-      sessionStorage.setItem("setup", "open"); // the window comes back in the new language, on the same page
+      sessionStorage.setItem("setup", "open");
       await send("settings", { language: value });
       location.reload();
     });
@@ -229,6 +223,6 @@ element("setup-back").addEventListener("click", () => {
 });
 element("setup-skip").addEventListener("click", () => finish(false));
 element("setup").addEventListener("cancel", (event) => {
-  event.preventDefault(); // Esc works like skipping, so that setup doesn't come back at every opening
+  event.preventDefault();
   finish(false);
 });

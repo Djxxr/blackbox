@@ -1,7 +1,4 @@
 // Package stress loads the computer heavily and checks that it makes no mistakes.
-//
-// A healthy computer always gives the same answer to the same question. Any difference is an error of the CPU or RAM,
-// even when nothing hangs at the time. The load runs in a separate process, so it can always be stopped.
 package stress
 
 import (
@@ -22,7 +19,6 @@ const (
 	hashRounds   = 24
 )
 
-// kernels are different kinds of work, because an unstable CPU often makes mistakes in only one of them.
 var kernels = []struct {
 	name string
 	run  func(scratch []byte) uint64
@@ -80,7 +76,6 @@ func mix([]byte) uint64 {
 	return a ^ b ^ c ^ d
 }
 
-// hash needs a buffer of hashSize. It fits in L2 and L3, so those are in use too.
 func hash(data []byte) uint64 {
 	for i := range data {
 		data[i] = byte(i * 7)
@@ -96,7 +91,6 @@ func hash(data []byte) uint64 {
 	return binary.LittleEndian.Uint64(sum[:])
 }
 
-// Check quickly makes sure that the calculations work on this processor and give the same result twice.
 func Check() error {
 	scratch := make([]byte, hashSize)
 	for _, kernel := range kernels {

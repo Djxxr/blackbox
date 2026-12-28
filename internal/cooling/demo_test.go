@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// A fake service for working on the window: BLACKBOX_DEMO=1 go test -run TestDemo -timeout 0 ./internal/cooling
 func TestDemo(t *testing.T) {
 	if os.Getenv("BLACKBOX_DEMO") == "" {
 		t.Skip("only on request")

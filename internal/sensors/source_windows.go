@@ -11,7 +11,6 @@ import (
 	"blackbox/internal/winreg"
 )
 
-// HasBoard says whether the system itself gives the sensors of the board and processor.
 const HasBoard = false
 
 var (
@@ -79,12 +78,10 @@ func (n *native) read() []Reading {
 	return readings
 }
 
-// hwinfo reads HWiNFO's shared memory if the user turned on Shared Memory Support in it.
 func hwinfo() []Reading {
 	return parseHwinfo(readMapping(`Global\HWiNFO_SENS_SM2`, hwinfoMost), time.Now())
 }
 
-// readMapping copies at most `most` bytes of another program's shared memory.
 func readMapping(title string, most uintptr) []byte {
 	name, _ := syscall.UTF16PtrFromString(title)
 	handle, _, _ := openFileMapping.Call(mapRead, 0, uintptr(unsafe.Pointer(name)))
@@ -135,7 +132,7 @@ func listBatteries() []string {
 		detail := struct {
 			size uint32
 			path [512]uint16
-		}{size: 8} // this is the size of the structure on 64-bit Windows
+		}{size: 8}
 		if ok, _, _ := interfaceDetail.Call(list, uintptr(unsafe.Pointer(&device)), uintptr(unsafe.Pointer(&detail)), unsafe.Sizeof(detail), 0, 0); ok != 0 {
 			paths = append(paths, syscall.UTF16ToString(detail.path[:]))
 		}

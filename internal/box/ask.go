@@ -11,7 +11,6 @@ import (
 	"blackbox/internal/slow"
 )
 
-// Bucket is a piece of the timeline. Shares are per mille, network in KB/s, and -1 means no sample.
 type Bucket struct {
 	CPU    int `json:"cpu"`
 	CPUTop int `json:"cpuTop"`
@@ -34,7 +33,7 @@ const Changed events.Kind = "change"
 type Tape struct {
 	From     int64          `json:"from"`
 	To       int64          `json:"to"`
-	Buckets  []*Bucket      `json:"buckets"` // null where nothing was recording
+	Buckets  []*Bucket      `json:"buckets"`
 	Episodes []slow.Episode `json:"episodes"`
 	Marks    []Mark         `json:"marks"`
 	Since    int64          `json:"since"`
@@ -78,7 +77,6 @@ func (b *Box) Tape(from, to int64, count int) (Tape, error) {
 	return tape, err
 }
 
-// Marks returns everything that happened: entries from the system log and changes found by Blackbox.
 func (b *Box) Marks(from, to int64) []Mark {
 	b.mutex.Lock()
 	known, times := b.events, slices.Clone(b.times)
@@ -98,7 +96,6 @@ func (b *Box) Marks(from, to int64) []Mark {
 	return marks
 }
 
-// changesAt compares two neighbouring snapshots. The past doesn't change, so the result is remembered.
 func (b *Box) changesAt(previous, at time.Time) []Mark {
 	key := [2]int64{previous.Unix(), at.Unix()}
 	if known, found := b.compared.Load(key); found {
@@ -111,7 +108,6 @@ func (b *Box) changesAt(previous, at time.Time) []Mark {
 	}
 	var marks []Mark
 	for _, change := range inventory.Diff(before, after) {
-		// Installations are already in the log with the exact time, and ports change every time a program starts.
 		if change.Category != inventory.Programs && change.Category != inventory.Ports {
 			marks = append(marks, Mark{at.UnixMilli(), Changed, "", describe(change), cmp.Or(change.After, change.Before)})
 		}
@@ -146,7 +142,6 @@ type Moment struct {
 	Procs   []record.Proc `json:"procs"`
 }
 
-// Moment averages everything that happened between two points in time.
 func (b *Box) Moment(from, to int64) (Moment, error) {
 	moment := Moment{From: from, To: to, GPU: -1, Procs: []record.Proc{}}
 	type usage struct{ cpu, mem, disk uint64 }
@@ -198,9 +193,9 @@ func (b *Box) Moment(from, to int64) (Moment, error) {
 }
 
 type Comparison struct {
-	From    time.Time          `json:"from"` // times of the snapshots that were really compared
+	From    time.Time          `json:"from"`
 	To      time.Time          `json:"to"`
-	First   time.Time          `json:"first"` // the oldest snapshot, only events are known before it
+	First   time.Time          `json:"first"`
 	Changes []inventory.Change `json:"changes"`
 	Marks   []Mark             `json:"marks"`
 }
@@ -229,7 +224,6 @@ func (b *Box) Compare(from, to time.Time) (Comparison, error) {
 	return result, nil
 }
 
-// pick chooses the snapshot valid at a given moment, and the oldest one before the history begins.
 func pick(times []time.Time, at time.Time) time.Time {
 	chosen := times[0]
 	for _, candidate := range times {
@@ -252,23 +246,21 @@ func (b *Box) Inventory() inventory.Snapshot {
 	return b.latest
 }
 
-// Usage is the average use of one program over a longer time.
 type Usage struct {
 	Name string `json:"name"`
 	CPU  int    `json:"cpu"`  // per mille of the whole processor
 	Mem  int    `json:"mem"`  // MB
 	Disk int    `json:"disk"` // KB/s
 	Time int    `json:"time"` // percent of samples in which the program stood out
-	Used bool   `json:"used"` // whether it was in the foreground at least once in that time
+	Used bool   `json:"used"`
 }
 
 const (
 	mostUsage   = 200
-	usedEnough  = 5 // this many samples in the foreground are deliberate use, not a window flashing by
+	usedEnough  = 5
 	fewestTotal = 30
 )
 
-// Load counts what kept the computer busy on average, not at one moment.
 func (b *Box) Load(from, to int64) ([]Usage, error) {
 	type sum struct{ cpu, mem, disk, seen, front int }
 	sums, total := map[string]*sum{}, 0
@@ -298,7 +290,6 @@ func (b *Box) Load(from, to int64) ([]Usage, error) {
 	}
 	for name, used := range sums {
 		if used.seen > 0 {
-			// Memory is averaged over the samples in which the program was visible, otherwise it would come out too small.
 			usage = append(usage, Usage{name, used.cpu / total, used.mem / used.seen, used.disk / total, 100 * used.seen / total, used.front >= usedEnough})
 		}
 	}
@@ -308,7 +299,6 @@ func (b *Box) Load(from, to int64) ([]Usage, error) {
 	return usage[:min(len(usage), mostUsage)], err
 }
 
-// Now returns the last sample and how much Blackbox itself uses.
 func (b *Box) Now() (sample record.Sample, selfCPU float64, selfMem uint64) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()

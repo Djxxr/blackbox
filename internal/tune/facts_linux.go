@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Gather reads facts about the system. On Linux without an administrator only some of them are visible.
 func Gather() Facts {
 	var facts Facts
 	content, _ := os.ReadFile("/proc/uptime")
@@ -20,5 +19,4 @@ func Gather() Facts {
 	return facts
 }
 
-// SystemScreens is the system screens the window may lead to. On Linux every desktop has its own.
 func SystemScreens() []string { return nil }

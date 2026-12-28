@@ -18,14 +18,14 @@ func TestEventsBecomeNames(t *testing.T) {
 	dpc := make([]byte, 16)
 	binary.LittleEndian.PutUint64(dpc, 1000)
 	binary.LittleEndian.PutUint64(dpc[8:], 0xfffff80010001234)
-	d.add(perfInfo, opDPC, 1000+50_000, dpc) // 5 ms
+	d.add(perfInfo, opDPC, 1000+50_000, dpc)
 	disk := make([]byte, 52)
 	binary.LittleEndian.PutUint32(disk, 1)
-	binary.LittleEndian.PutUint64(disk[40:], 6_000_000) // 600 ms
+	binary.LittleEndian.PutUint64(disk[40:], 6_000_000)
 	binary.LittleEndian.PutUint32(disk[48:], 77)
 	d.add(diskIO, opDiskRead, 10_000_000, disk)
 	d.add(diskIO, opDiskRead, 10_000_000, disk[:20])
-	d.add(perfInfo, opDPC, 5, dpc) // end before the beginning
+	d.add(perfInfo, opDPC, 5, dpc)
 	c.stall(start.Add(500*time.Millisecond), start.Add(900*time.Millisecond))
 	report := c.report(start.Add(time.Minute))
 	if len(report.Drivers) != 1 || report.Drivers[0].Name != "nvlddmkm.sys" || report.Drivers[0].Longest != 5 || report.Disks[0].Program != "game.exe" || report.Disks[0].Longest != 600 {
@@ -46,13 +46,12 @@ func TestStallWatcher(t *testing.T) {
 	t.Log(len(drivers()), "drivers")
 }
 
-// A real recording of the kernel. It needs administrator rights, so it runs only on clear request, e.g. on a test machine.
 func TestRealRecording(t *testing.T) {
 	if os.Getenv("BLACKBOX_TEST_ETW") == "" {
 		t.Skip("set BLACKBOX_TEST_ETW=1 and run as administrator")
 	}
 	done := make(chan struct{})
-	go func() { // something has to use the disk
+	go func() {
 		for name := t.TempDir() + `\file`; ; {
 			select {
 			case <-done:

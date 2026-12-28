@@ -1,5 +1,3 @@
-// Issues: the list on the left, the explanation on the right. Facts and assumptions always stand apart.
-
 import { playable } from "./film.js";
 import { technical as raw } from "./look.js";
 import { animate, enter, glide } from "./motion.js";
@@ -10,13 +8,13 @@ export const WEIGHTS = { serious: "Serious", notable: "Worth checking", minor: "
 export const STRENGTHS = { strong: ["Strong lead", 3], possible: ["Possible", 2], weak: ["Weak lead", 1] };
 const COPIED_MS = 2000;
 
-let answer = null;  // Blackbox's last answer
+let answer = null;
 let days = 30;
 let area = "";      // empty means all kinds
 let selected = "";
 let requested = 0;
-let opened = "";    // the issue that is on the right now
-let place = null;   // where the selection stood on the list
+let opened = "";
+let place = null;
 const marker = make("span", "", "marker");
 
 export async function fetchIssues(period) {
@@ -24,7 +22,6 @@ export async function fetchIssues(period) {
   return ask("issues", { from: to - period * DAY, to });
 }
 
-/** The counter next to the tab. Minor things don't count, because there are almost always some. */
 export async function countIssues(diagnosis) {
   const { issues } = diagnosis ?? (await fetchIssues(30)).diagnosis;
   element("open-issues").textContent = issues.filter(({ weight }) => weight !== "minor").length || "";
@@ -32,7 +29,6 @@ export async function countIssues(diagnosis) {
 
 export async function showIssues(target) {
   if (target) {
-    // An issue opened from another view has to be on the list, even if the filter would hide it.
     if (target !== selected && !answer?.diagnosis.issues.some(({ id, area: kind }) => id === target && (!area || kind === area))) [area, days] = ["", 30];
     selected = target;
   }
@@ -159,7 +155,6 @@ function deepLink() {
   return link;
 }
 
-/** The most important first, but without pretending to know more than is known. */
 function glance(causes) {
   const strong = causes.filter(({ strength }) => strength === "strong");
   return strong.length ? `Strongest lead: ${strong[0].text}.` : "Nothing clearly points to a single cause.";
@@ -171,7 +166,6 @@ function block(title, ...content) {
   return result;
 }
 
-/** Since when this has been happening and what changed just before, with arguments both ways. */
 function began({ at, quiet, after, days: lasting, suspects, note }) {
   const lead = make("p", `First seen ${when(at, true)}, after at least ${plural(quiet, "quiet day", "quiet days")}. Since then ${plural(after, "time", "times")} in ${plural(lasting, "day", "days")}.`);
   const rows = suspects.map((suspect) => {
@@ -192,7 +186,6 @@ function began({ at, quiet, after, days: lasting, suspects, note }) {
   return block("Since when", lead, items, make("p", note, "unknown"));
 }
 
-/** Going back to the previous driver, and later whether it helped. */
 function goBack(issue, { device, version, undone, helped, note }) {
   const name = asIs(device);
   if (undone) {
@@ -249,7 +242,7 @@ function technical(records) {
   for (const { time, source, fields } of records) {
     const at = Date.parse(time);
     const table = make("dl");
-    const keep = source === "Blackbox measurement" ? (text) => text : asIs; // what the system wrote stays in its own words
+    const keep = source === "Blackbox measurement" ? (text) => text : asIs;
     for (const { name, value } of fields) table.append(make("dt", keep(name)), make("dd", keep(value)));
     box.append(make("p", `${day(at)}, ${exactClock(at)}. Source: ${source || "Event Log"}`), table);
   }

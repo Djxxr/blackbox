@@ -42,7 +42,6 @@ const (
 	hardwarePath  = `HARDWARE\DESCRIPTION\System`
 )
 
-// roots is all the places where Windows keeps the same thing: for the computer and for the user.
 var roots = []struct {
 	handle syscall.Handle
 	view   uint32
@@ -78,7 +77,6 @@ func programs() ([]Item, error) {
 	if store, err := winreg.Open(winreg.User, storePath, winreg.View64); err == nil {
 		defer store.Close()
 		for _, full := range store.Keys() {
-			// Name_Version_Architecture_Resource_Publisher. Only language packs and icons have a resource.
 			if parts := strings.Split(full, "_"); len(parts) == 5 && parts[3] == "" {
 				items = append(items, Item{
 					Key: "store:" + parts[0] + ":" + parts[2], Name: parts[0], Value: parts[1], Note: "Microsoft Store",
@@ -127,7 +125,6 @@ func autostart() ([]Item, error) {
 	return items, nil
 }
 
-// disabled says whether the user turned the entry off in Task Manager. An odd first byte means yes.
 func disabled(root syscall.Handle, list, name string) bool {
 	key, err := winreg.Open(root, approvedPath+`\`+list, winreg.View64)
 	if err != nil {
@@ -140,11 +137,9 @@ func disabled(root syscall.Handle, list, name string) bool {
 
 var (
 	startNames = map[uint32]string{0: "at system start", 1: "at system start", 2: "automatically", 3: "on demand", 4: "turned off"}
-	// Services made separately for each sign-in have a random ending, e.g. CDPUserSvc_4f1a2.
 	perSession = regexp.MustCompile(`_[0-9a-f]{4,8}$`)
 )
 
-// services returns services or kernel drivers, because Windows keeps them on one list.
 func services(kernel bool) ([]Item, error) {
 	key, err := winreg.Open(winreg.Machine, servicesPath, winreg.View64)
 	if err != nil {
@@ -159,7 +154,7 @@ func services(kernel bool) ([]Item, error) {
 			return
 		}
 		title := sub.Text("DisplayName")
-		if title == "" || strings.HasPrefix(title, "@") { // a reference to a translation in a library
+		if title == "" || strings.HasPrefix(title, "@") {
 			title = name
 		}
 		path := sub.Text("ImagePath")
@@ -192,7 +187,6 @@ func drivers() ([]Item, error) {
 	return items, nil
 }
 
-// tasks asks the schtasks program, because task files are available only to the administrator.
 func tasks() ([]Item, error) {
 	output, failure := run.Output("schtasks.exe", "/query", "/xml", "ONE")
 	items, err := parseTasks(output)
@@ -274,9 +268,9 @@ func ports() ([]Item, error) {
 		call         *syscall.LazyProc
 		protocol     string
 		family, kind uintptr
-		row          int // size of a row in bytes
-		address      int // where the address begins in a row
-		size         int // how many bytes an address has
+		row          int
+		address      int
+		size         int
 		port, owner  int
 	}{
 		{getTCPTable, "TCP", syscall.AF_INET, 3, 24, 4, 4, 8, 20},
@@ -394,7 +388,7 @@ func hardware() ([]Item, error) {
 	}
 	if key, err := winreg.Open(winreg.Machine, `SYSTEM\CurrentControlSet\Services\disk\Enum`, winreg.View64); err == nil {
 		for index, id := range key.Values() {
-			if parts := strings.Split(id, `\`); len(parts) > 1 { // SCSI\Disk&Ven_...&Prod_...\numer
+			if parts := strings.Split(id, `\`); len(parts) > 1 {
 				items = append(items, Item{Key: "disk:" + parts[1], Name: "Disk " + index, Value: diskName(parts[1])})
 			}
 		}
@@ -403,7 +397,6 @@ func hardware() ([]Item, error) {
 	return slices.DeleteFunc(items, func(item Item) bool { return item.Value == "" }), nil
 }
 
-// diskName zamienia Disk&Ven_Samsung&Prod_SSD_980 na „Samsung SSD 980”.
 func diskName(id string) string {
 	name := strings.TrimPrefix(id, "Disk")
 	for _, prefix := range []string{"&Ven_", "&Prod_", "&Rev_"} {

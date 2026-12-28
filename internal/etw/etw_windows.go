@@ -1,4 +1,4 @@
-// Package etw listens to Windows events live. It knows only as much as catching a freeze and counting frames takes.
+// Package etw listens to Windows events live.
 package etw
 
 import (
@@ -40,10 +40,8 @@ var (
 	counterRate  = kernel32.NewProc("QueryPerformanceFrequency")
 )
 
-// ErrDenied means that a standard account can't listen to these events.
 var ErrDenied = errors.New("Windows requires an administrator for this")
 
-// Event is one event. Data is valid only during the call.
 type Event struct {
 	Provider syscall.GUID
 	ID       uint16
@@ -53,16 +51,14 @@ type Event struct {
 	Data     []byte
 }
 
-// Source is a provider and those of its events that are needed. Windows won't even pass the rest.
 type Source struct {
 	Provider syscall.GUID
 	Keywords uint64
 	Events   []uint16
 }
 
-// Clock turns event ticks into time.
 type Clock struct {
-	Rate  float64 // per second
+	Rate  float64
 	Zero  int64
 	Start time.Time
 }
@@ -79,7 +75,6 @@ func (c Clock) Length(ticks int64) time.Duration {
 }
 func (c Clock) Moment(ticks int64) time.Time { return c.Start.Add(c.Length(ticks - c.Zero)) }
 
-// properties is EVENT_TRACE_PROPERTIES.
 type properties struct {
 	size, provider                                                       uint32
 	history                                                              uint64
@@ -93,7 +88,6 @@ type properties struct {
 	fileName, loggerName                                                 uint32
 }
 
-// logfile is EVENT_TRACE_LOGFILEW. The middle describes only recordings from files.
 type logfile struct {
 	file, logger *uint16
 	now          int64
@@ -106,7 +100,6 @@ type logfile struct {
 	context      uintptr
 }
 
-// record is EVENT_RECORD.
 type record struct {
 	size, kind, flags, property uint16
 	thread, process             uint32
@@ -123,7 +116,6 @@ type record struct {
 	extra, data, user           unsafe.Pointer
 }
 
-// parameters is ENABLE_TRACE_PARAMETERS together with the description of the filter.
 type parameters struct {
 	version, property, control uint32
 	source                     syscall.GUID
@@ -136,7 +128,6 @@ type descriptor struct {
 	size, kind uint32
 }
 
-// Session is a listening in progress.
 type Session struct {
 	name     *uint16
 	handle   uint64
@@ -166,7 +157,6 @@ func (s *Session) end() int64 {
 	return int64(own.lost) + int64(own.realLost)
 }
 
-// Start begins listening. `system` is kernel event flags, and `sources` ordinary providers. `hear` runs in one thread.
 func Start(name string, id syscall.GUID, system uint32, sources []Source, hear func(Event)) (*Session, error) {
 	text, _ := syscall.UTF16PtrFromString(name)
 	s := &Session{name: text, system: system, guid: id, finished: make(chan struct{})}
@@ -176,7 +166,7 @@ func Start(name string, id syscall.GUID, system uint32, sources []Source, hear f
 		return code
 	}
 	code := begin()
-	if code == alreadyThere { // left behind by a process someone killed
+	if code == alreadyThere {
 		s.end()
 		code = begin()
 	}
@@ -228,7 +218,6 @@ func Start(name string, id syscall.GUID, system uint32, sources []Source, hear f
 	return s, nil
 }
 
-// Stop ends the session and waits for the last events. It returns how many the system didn't manage to deliver.
 func (s *Session) Stop() (int64, error) {
 	lost := s.end()
 	closeTrace.Call(s.consumer)

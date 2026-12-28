@@ -16,22 +16,21 @@ import (
 )
 
 const (
-	deepest   = 9         // deeper folders count only in the sum of the higher one
-	worthShow = 100 << 20 // smaller folders aren't worth showing
+	deepest   = 9
+	worthShow = 100 << 20
 	mostFiles = 30
 	bigFile   = 200 << 20
 )
 
-// Folder is a folder with the size of its whole content, or a large file.
 type Folder struct {
 	Name   string `json:"name"`
 	Path   string `json:"path"`
 	Size   int64  `json:"size"`
 	File   bool   `json:"file,omitempty"`
-	Free   int64  `json:"free,omitempty"`   // how much of it is cache that can be given up
-	Locked bool   `json:"locked,omitempty"` // can't be deleted from here
+	Free   int64  `json:"free,omitempty"`
+	Locked bool   `json:"locked,omitempty"`
 	Label
-	Before   *int64    `json:"before,omitempty"` // the size in the previous scan
+	Before   *int64    `json:"before,omitempty"`
 	Children []*Folder `json:"children"`
 }
 
@@ -42,18 +41,16 @@ type File struct {
 	Locked bool   `json:"locked"`
 }
 
-// Spare is the cache of one program that can be given up.
 type Spare struct {
 	ID    string   `json:"id"`
 	Title string   `json:"title"`
 	Note  string   `json:"note"`
 	Size  int64    `json:"size"`
 	Paths []string `json:"paths"`
-	Close []string `json:"close"` // programs that have to be closed first
+	Close []string `json:"close"`
 	sizes []int64
 }
 
-// Growth is a folder that has grown since the previous scan.
 type Growth struct {
 	Path string `json:"path"`
 	Size int64  `json:"size"`
@@ -63,29 +60,28 @@ type Growth struct {
 type Scan struct {
 	Running bool      `json:"running"`
 	Started time.Time `json:"started"`
-	Took    int64     `json:"took"`    // milisekundy
-	Files   int64     `json:"files"`   // how many files have been counted already
-	Size    int64     `json:"size"`    // how much they take
-	Current string    `json:"current"` // what is being read right now
-	Skipped int64     `json:"skipped"` // folders that couldn't be accessed
+	Took    int64     `json:"took"`
+	Files   int64     `json:"files"`
+	Size    int64     `json:"size"`
+	Current string    `json:"current"`
+	Skipped int64     `json:"skipped"`
 	Volume  string    `json:"volume"`
-	Since   time.Time `json:"since"` // date of the scan it is compared with
+	Since   time.Time `json:"since"`
 	Root    *Folder   `json:"root"`
 	Biggest []File    `json:"biggest"`
 	Grown   []Growth  `json:"grown"`
 
-	Kinds  map[Kind]int64 `json:"kinds"` // what takes how much
+	Kinds  map[Kind]int64 `json:"kinds"`
 	Spares []Spare        `json:"spares"`
 }
 
-// Storage counts what takes up the disk. It only reads, and works only when someone asks for it.
 type Storage struct {
-	Directory string // sizes from previous scans are here, empty means no comparison
+	Directory string
 
 	mutex  sync.Mutex
 	state  Scan
 	cancel context.CancelFunc
-	labels *labels // only in tests
+	labels *labels
 }
 
 func (s *Storage) State() Scan {
@@ -98,7 +94,6 @@ func (s *Storage) State() Scan {
 	return state
 }
 
-// Start begins a scan of a disk. Empty text means the system one.
 func (s *Storage) Start(volume string) error {
 	if volume == "" {
 		volume = systemRoot()
@@ -177,7 +172,7 @@ func (s *Storage) run(ctx context.Context, path string) {
 		Root: root, Biggest: walker.biggest[:min(len(walker.biggest), mostFiles)], Since: since, Grown: grown, Kinds: walker.kinds, Spares: gather(walker.spares)}
 }
 
-const walkers = 12 // an SSD gives lists of files much faster when asked for several at once
+const walkers = 12
 
 type walker struct {
 	ctx                  context.Context
@@ -225,7 +220,6 @@ func (w *walker) walk(path string, depth int, above Label) *Folder {
 	}
 	count, total, small := int64(0), int64(0), int64(0)
 	for _, entry := range entries {
-		// Links lead elsewhere, so they would count the same thing twice or round and round.
 		if kind := entry.Type(); kind != 0 && !kind.IsDir() {
 			continue
 		}
@@ -245,7 +239,7 @@ func (w *walker) walk(path string, depth int, above Label) *Folder {
 					defer func() { <-w.slots; waiting.Done() }()
 					join(w.walk(full, depth+1, label))
 				}()
-			default: // everyone is busy, so this one does it itself
+			default:
 				join(w.walk(full, depth+1, label))
 			}
 			continue
@@ -262,7 +256,7 @@ func (w *walker) walk(path string, depth int, above Label) *Folder {
 		w.count(about.Kind, size)
 		join(&Folder{Name: entry.Name(), Path: full, Size: size, File: true, Locked: locked, Label: about, Children: []*Folder{}})
 		mutex.Lock()
-		folder.Size -= size // the sum of the whole folder adds it
+		folder.Size -= size
 		mutex.Unlock()
 		if size >= bigFile {
 			w.mutex.Lock()
@@ -298,7 +292,6 @@ func (w *walker) count(kind Kind, size int64) {
 
 const worthFree = 20 << 20
 
-// gather joins the caches of the same program into one item.
 func gather(found []foundSpare) []Spare {
 	list := []Spare{}
 	for _, one := range found {
@@ -316,7 +309,6 @@ func gather(found []foundSpare) []Spare {
 	return list
 }
 
-// Has says whether a path belongs to the last scan. The window may ask to open only such places.
 func (s *Storage) Has(path string) bool {
 	state := s.State()
 	if state.Root == nil || path != filepath.Clean(path) {
@@ -338,10 +330,9 @@ func inside(folder, path string) bool {
 
 func same(a, b string) bool { return a == b || caseless && strings.EqualFold(a, b) }
 
-// keeps says whether a place is part of the system: itself, something inside it, or a folder that contains it.
 func keeps(kept []string, path string) bool {
 	return slices.ContainsFunc(kept, func(place string) bool {
-		whole := strings.HasSuffix(place, wholeMark) // the whole content, not just the folder itself
+		whole := strings.HasSuffix(place, wholeMark)
 		place = strings.TrimSuffix(place, wholeMark)
 		return same(place, path) || inside(path, place) || whole && inside(place, path)
 	})
@@ -349,7 +340,6 @@ func keeps(kept []string, path string) bool {
 
 const wholeMark = "|"
 
-// Remove moves a file or folder from the scan to the bin and corrects the sums.
 func (s *Storage) Remove(path string, put func(string) error) error {
 	if !s.Has(path) {
 		return errors.New("this wasn't in the scan")
@@ -399,7 +389,6 @@ func less(kinds map[Kind]int64, kind Kind, size int64) map[Kind]int64 {
 	return copied
 }
 
-// without returns a new tree, because the old one may be on its way to the window right now.
 func without(folder *Folder, path string) *Folder {
 	copied := *folder
 	copied.Children = []*Folder{}
@@ -419,8 +408,6 @@ func without(folder *Folder, path string) *Folder {
 	}
 	return &copied
 }
-
-/* Comparing with previous scans */
 
 const (
 	scansFile   = "scans.json"
@@ -455,7 +442,7 @@ func compareScan(directory, volume string, root *Folder) (time.Time, []Growth) {
 
 	list := scans[volume]
 	at := -1
-	for i, scan := range list { // the newest one that is old enough for the comparison to mean something
+	for i, scan := range list {
 		if now.At.Sub(scan.At) >= enoughApart {
 			at = i
 		}
@@ -465,7 +452,7 @@ func compareScan(directory, volume string, root *Folder) (time.Time, []Growth) {
 	if at >= 0 {
 		since = list[at].At
 		var mark func(*Folder) bool
-		mark = func(folder *Folder) bool { // true when the growth is already visible in one of the children
+		mark = func(folder *Folder) bool {
 			before, known := list[at].Folders[folder.Path]
 			if known {
 				folder.Before = &before
@@ -481,7 +468,7 @@ func compareScan(directory, volume string, root *Folder) (time.Time, []Growth) {
 				mark(child)
 			}
 			more := folder.Size - before
-			if known && more >= worthGrown && deeper < more*4/5 { // points to the deepest place, not the whole disk
+			if known && more >= worthGrown && deeper < more*4/5 {
 				grown = append(grown, Growth{folder.Path, folder.Size, more})
 			} else if !known && folder != root && folder.Size >= worthGrown && deeper < folder.Size*4/5 {
 				if _, parent := list[at].Folders[filepath.Dir(folder.Path)]; parent {

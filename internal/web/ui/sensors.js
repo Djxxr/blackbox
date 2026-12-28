@@ -1,5 +1,3 @@
-// Sensors: temperatures, voltages, fans and power draw, live and from the last hours.
-
 import { driverCard } from "./driver.js";
 import { chart, path } from "./chart.js";
 import { technical } from "./look.js";
@@ -28,13 +26,12 @@ let hours = 24;
 let polling = 0;
 let shown = null;
 let card = null;
-let opened = ""; // the sensor whose chart is large
-let drawn = "";  // the same, once it is on the screen
+let opened = "";
+let drawn = "";
 
 export const amount = ({ kind, value }) => UNITS[kind](value);
 export const label = ({ name }) => NAMES[name] ?? name;
 
-/** The hottest reading of a part, without hot spots, which are higher by nature. */
 export function warmest(readings, part) {
   const found = readings.filter((reading) => reading.part === part && reading.kind === "temperature" && !/hot ?spot|memory/i.test(reading.name));
   return found.length ? Math.max(...found.map(({ value }) => value)) : 0;
@@ -72,7 +69,6 @@ export async function showSensors(say, place, tools, name) {
     const to = Date.now();
     const answer = await ask("sensors", { from: to - hours * HOUR, to });
     if (shown !== token) return;
-    // Someone is reading a value from the chart, so it isn't replaced under the pointer.
     if (!place.querySelector(".field:hover") || drawn !== `${opened} ${hours}`) render({ ...answer, from: to - hours * HOUR, to }, say, place, load);
     polling = setTimeout(() => (document.hidden ? (polling = setTimeout(load, POLL_MS)) : load().catch(() => {})), POLL_MS);
   }
@@ -87,7 +83,7 @@ function render({ tracks, live, source, native, on, from, to }, say, place, agai
   const parts = [];
   if (!on) parts.push(offNote());
   else if (!native && source === "") {
-    card ??= guide(again); // the card has its own state, so refreshing the sensors doesn't draw it anew
+    card ??= guide(again);
     parts.push(card);
   }
   const devices = Object.groupBy(tracks, ({ part, device }) => `${part}\u0000${device}`);
@@ -146,16 +142,14 @@ function row(track, value, from, to) {
   return box;
 }
 
-/** The scale covers the whole range, but tiny tremors don't pretend to be mountains. */
 export function scaleOf({ min, max, kind }) {
   const least = { temperature: 20, voltage: 0.4, fan: 400, speed: 20, power: 20, clock: 800, level: 10 }[kind] ?? 1;
   const span = Math.max(max - min, least) * 1.08;
   const middle = (min + max) / 2 - span / 2;
-  const bottom = min < 0 ? middle : Math.max(0, middle); // only voltages go below zero
+  const bottom = min < 0 ? middle : Math.max(0, middle);
   return [bottom, bottom + span];
 }
 
-/** A small trace. */
 export function spark(track) {
   const space = "http://www.w3.org/2000/svg";
   const picture = document.createElementNS(space, "svg");
@@ -176,7 +170,6 @@ function offNote() {
   return note;
 }
 
-/** Windows doesn't give these numbers to ordinary programs, so it has to be said honestly why, and what to do about it. */
 function guide(again) {
   const box = make("article", "", "guide");
   box.append(make("h2", "CPU, voltages and fans are missing"), driverCard(() => setTimeout(() => again().catch(() => {}), 1500)));

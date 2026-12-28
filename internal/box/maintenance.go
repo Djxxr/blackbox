@@ -10,7 +10,6 @@ import (
 
 const maintenanceFile = "maintenance.json"
 
-// Maintenance returns the last result of each task.
 func (b *Box) Maintenance() map[string]maintain.Result {
 	b.careMutex.Lock()
 	defer b.careMutex.Unlock()

@@ -62,7 +62,7 @@ func TestEverythingComesBackAfterTheGame(t *testing.T) {
 	if !system.quiet[later] {
 		t.Error("a new process has to give way too")
 	}
-	boost.Tick(nil) // one empty sample isn't the end of the game yet
+	boost.Tick(nil)
 	if boost.Active() == nil {
 		t.Error("too early")
 	}

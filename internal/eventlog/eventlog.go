@@ -1,7 +1,4 @@
 // Package eventlog reads warnings and errors from the whole system log, on request, and explains the known ones.
-//
-// Package events picks from the log only what issues are made of. Here everything is visible, also the entries
-// that are no cause for worry, because those most often scare someone who looks there for the first time.
 package eventlog
 
 import (
@@ -21,27 +18,24 @@ const (
 	Warning  Level = 3
 )
 
-// Entry is one log entry.
 type Entry struct {
 	Time    time.Time
 	Level   Level
 	Source  string
-	ID      int // zero on Linux, because the journal doesn't number entries
+	ID      int
 	Log     string
 	Message string
 }
 
-// Worry says what to do about it.
 type Worry string
 
 const (
-	Ignore  Worry = "ignore"  // known noise, can be skipped
-	Watch   Worry = "watch"   // matters when it keeps coming back or something doesn't work
-	Act     Worry = "act"     // worth dealing with
-	Unknown Worry = "unknown" // Blackbox doesn't know this entry and doesn't guess
+	Ignore  Worry = "ignore"
+	Watch   Worry = "watch"
+	Act     Worry = "act"
+	Unknown Worry = "unknown"
 )
 
-// Group is the same entry, even if it appeared a thousand times.
 type Group struct {
 	Level   Level   `json:"level"`
 	Source  string  `json:"source"`
@@ -50,9 +44,9 @@ type Group struct {
 	Count   int     `json:"count"`
 	First   int64   `json:"first"`
 	Last    int64   `json:"last"`
-	Times   []int64 `json:"times"`   // from the newest
-	Message string  `json:"message"` // the original of the newest entry
-	Title   string  `json:"title"`   // empty when the entry isn't known
+	Times   []int64 `json:"times"`
+	Message string  `json:"message"`
+	Title   string  `json:"title"` // empty when the entry isn't known
 	Meaning string  `json:"meaning"`
 	Step    string  `json:"step"`
 	Worry   Worry   `json:"worry"`
@@ -63,7 +57,6 @@ const (
 	longestText = 2000
 )
 
-// Read returns entries from the given period, grouped. `cut` means there were more than Blackbox reads at once.
 func Read(from time.Time) (groups []Group, cut bool, err error) {
 	entries, cut, err := collect(from)
 	return gather(entries), cut, err
@@ -76,7 +69,7 @@ func keyOf(entry Entry) string {
 	if entry.ID != 0 {
 		return key + strconv.Itoa(entry.ID) + "/" + strconv.Itoa(int(entry.Level))
 	}
-	return key + changing.ReplaceAllString(entry.Message, "#") // numbers and addresses change in every entry
+	return key + changing.ReplaceAllString(entry.Message, "#")
 }
 
 func gather(entries []Entry) []Group {

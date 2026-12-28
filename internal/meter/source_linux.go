@@ -14,13 +14,12 @@ import (
 	"blackbox/internal/record"
 )
 
-// Volumes returns partitions with files, from the system one. Btrfs subvolumes are still one partition.
 func Volumes() []Volume {
 	var volumes []Volume
 	seen := map[string]bool{}
 	for line := range strings.Lines(text("/proc/mounts")) {
 		fields := strings.Fields(line)
-		if len(fields) < 4 || strings.HasPrefix(fields[3], "ro") || // read-only images are always full
+		if len(fields) < 4 || strings.HasPrefix(fields[3], "ro") ||
 			!strings.HasPrefix(fields[0], "/dev/") || strings.HasPrefix(fields[0], "/dev/loop") ||
 			strings.HasPrefix(fields[1], "/boot") || strings.HasPrefix(fields[1], "/efi") || seen[fields[0]] && fields[1] != "/" {
 			continue
@@ -44,11 +43,10 @@ func Volumes() []Volume {
 
 type source struct {
 	page     uint64
-	programs bool // only programs
+	programs bool
 	card     *graphics.Reader
 }
 
-// programsOnly is a source for the list of programs: without disks, network and the graphics card.
 func programsOnly() *source { return &source{page: uint64(os.Getpagesize()), programs: true} }
 
 func newSource() *source { return &source{page: uint64(os.Getpagesize()), card: graphics.NewReader()} }
@@ -64,10 +62,10 @@ func (s *source) read() (reading, error) {
 	if len(fields) < 9 {
 		return result, fmt.Errorf("/proc/stat: unknown format")
 	}
-	for i, field := range fields[1:9] { // guest is already included in user
+	for i, field := range fields[1:9] {
 		value := number(field)
 		result.total += value
-		if i != 3 && i != 4 { // idle, iowait
+		if i != 3 && i != 4 {
 			result.busy += value
 		}
 	}
@@ -105,7 +103,6 @@ func (*source) disks(result *reading) {
 		if len(fields) < 13 {
 			continue
 		}
-		// Only whole, real disks: partitions and virtual devices would repeat the same traffic.
 		if _, err := os.Stat("/sys/block/" + fields[2] + "/device"); err == nil {
 			result.diskBusy[fields[2]] = number(fields[12])
 		}
@@ -119,7 +116,6 @@ func (*source) network(result *reading) {
 		if !found || len(fields) < 9 {
 			continue
 		}
-		// VPNs and bridges carry what goes through a real card anyway.
 		if _, err := os.Stat("/sys/class/net/" + name + "/device"); err == nil {
 			result.netIn += number(fields[0])
 			result.netOut += number(fields[8])
@@ -127,7 +123,6 @@ func (*source) network(result *reading) {
 	}
 }
 
-// graphics asks only about the main card. The load of an integrated one next to it would say nothing.
 func (s *source) graphics(result *reading) {
 	if state, ok := s.card.Read(false); ok {
 		result.gpu = uint16(math.Round(state.Load * 10))
@@ -144,7 +139,7 @@ func (s *source) processes(result *reading) {
 		}
 		stat, err := os.ReadFile("/proc/" + entry.Name() + "/stat")
 		if err != nil {
-			continue // the process has managed to end
+			continue
 		}
 		// The name is in brackets and may itself contain brackets and spaces.
 		opening, closing := bytes.IndexByte(stat, '('), bytes.LastIndexByte(stat, ')')
@@ -156,7 +151,7 @@ func (s *source) processes(result *reading) {
 			continue
 		}
 		var io uint64
-		for line := range strings.Lines(text("/proc/" + entry.Name() + "/io")) { // other people's processes aren't available
+		for line := range strings.Lines(text("/proc/" + entry.Name() + "/io")) {
 			if key, value, found := strings.Cut(line, ": "); found && (key == "read_bytes" || key == "write_bytes") {
 				io += number(strings.TrimSpace(value))
 			}

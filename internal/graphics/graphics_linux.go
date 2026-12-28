@@ -14,7 +14,6 @@ const (
 	smallMemory                          = 1 << 30
 )
 
-// Portable says whether the computer has a battery.
 var Portable = sync.OnceValue(func() bool {
 	batteries, _ := filepath.Glob("/sys/class/power_supply/BAT*")
 	return len(batteries) > 0
@@ -22,7 +21,6 @@ var Portable = sync.OnceValue(func() bool {
 
 var listed = sync.OnceValue(func() []Card { return find("/sys/bus/pci/devices") })
 
-// find looks for cards among PCI devices. That way NVIDIA is visible too, whose driver doesn't always show up in /sys/class/drm.
 func find(root string) []Card {
 	devices, _ := filepath.Glob(root + "/*")
 	var cards []Card
@@ -31,7 +29,7 @@ func find(root string) []Card {
 			continue
 		}
 		if driver, err := os.Readlink(device + "/driver"); err == nil && strings.HasPrefix(filepath.Base(driver), "vfio") {
-			continue // handed over to a virtual machine
+			continue
 		}
 		vendor := text(device + "/vendor")
 		memory, _ := strconv.ParseUint(text(device+"/mem_info_vram_total"), 10, 64)
@@ -86,7 +84,6 @@ func nameOf(device, vendor string) string {
 	return maker + " GPU"
 }
 
-// lookUp reads the list of PCI devices. The trade name stands in brackets in it: "Navi 23 [Radeon RX 6600]".
 func lookUp(lines *bufio.Scanner, vendor, device string) string {
 	within := false
 	for lines.Scan() {
@@ -109,12 +106,10 @@ func lookUp(lines *bufio.Scanner, vendor, device string) string {
 	return ""
 }
 
-// Reader measures the main card.
 type Reader struct{}
 
 func NewReader() *Reader { return &Reader{} }
 
-// Own says whether the sensors from this hwmon folder belong to the main card.
 func Own(chip string) bool {
 	cards := Cards()
 	if len(cards) == 0 {
@@ -128,13 +123,11 @@ func Own(chip string) bool {
 	return err != nil || device == main
 }
 
-// NVIDIA says whether the main card is measured by the NVIDIA driver and not by the kernel.
 func NVIDIA() bool {
 	cards := Cards()
 	return len(cards) > 0 && nvidia(cards[0].Name)
 }
 
-// Read returns the state of the main card. When it can't be read, it says so instead of putting another card in its place.
 func (*Reader) Read(bool) (State, bool) {
 	cards := Cards()
 	if len(cards) == 0 {

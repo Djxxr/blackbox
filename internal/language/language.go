@@ -1,8 +1,4 @@
-// Package language translates finished sentences. The sources are in English, and pl.json and de.json hold the Polish and
-// German counterpart of each sentence. {} marks the place of a number, a name or another sentence. {2} in a translation
-// changes the order. "few|many" is chosen by the number before it, because Polish needs two plural forms.
-//
-// language.js does the same in the window. Both must give the same result, which a test checks.
+// Package language translates finished sentences.
 package language
 
 import (
@@ -25,23 +21,22 @@ var files embed.FS
 
 type pattern struct {
 	expression *regexp.Regexp
-	piece      string // the longest fixed part, quickly rejects texts that can't match
+	piece      string
 	weight     int
-	short      bool // e.g. "{} of {}": it fits almost anything, so it is tried last
+	short      bool
 	key, text  string
 }
 
-// tongue is one language to translate into.
 type tongue struct {
 	code     string
-	at       string // the word between a day and an hour
-	nouns    bool   // nouns are capitalized, so the first letter can't be lowered blindly
+	at       string
+	nouns    bool // nouns are capitalized, so the first letter can't be lowered blindly
 	exact    map[string]string
 	patterns []pattern
 }
 
 var (
-	current atomic.Pointer[tongue] // nil means English
+	current atomic.Pointer[tongue]
 	tongues = map[string]func() *tongue{
 		"pl": sync.OnceValue(func() *tongue { return prepare(tongue{code: "pl", at: "o"}) }),
 		"de": sync.OnceValue(func() *tongue { return prepare(tongue{code: "de", at: "um", nouns: true}) }),
@@ -56,7 +51,6 @@ var (
 	sentence = regexp.MustCompile(`[.!?] \p{Lu}`)
 )
 
-// Use chooses the language. "auto" follows the system and falls back to English.
 func Use(name string) {
 	if name == "auto" {
 		name = system()
@@ -68,7 +62,6 @@ func Use(name string) {
 	}
 }
 
-// Code is the current language, e.g. "en".
 func Code() string {
 	if to := current.Load(); to != nil {
 		return to.code
@@ -78,7 +71,6 @@ func Code() string {
 
 func English() bool { return current.Load() == nil }
 
-// Dictionary gives the window the dictionary of the current language.
 func Dictionary() []byte {
 	content, err := files.ReadFile(Code() + ".json")
 	if err != nil {
@@ -106,7 +98,7 @@ func prepare(to tongue) *tongue {
 				expression.WriteString(`([\s\S]*?)`)
 			}
 			expression.WriteString(regexp.QuoteMeta(part))
-			one.weight += strings.IndexFunc(part, unicode.IsLetter) + 1 // punctuation alone says nothing
+			one.weight += strings.IndexFunc(part, unicode.IsLetter) + 1
 			if len(part) > len(one.piece) {
 				one.piece = part
 			}
@@ -134,7 +126,6 @@ func prepare(to tongue) *tongue {
 	return &to
 }
 
-// T gives the sentence in the chosen language. An unknown one stays as it is.
 func T(text string) string {
 	if to := current.Load(); to != nil && text != "" {
 		return to.translate(text, 8)
@@ -142,7 +133,6 @@ func T(text string) string {
 	return text
 }
 
-// Into translates regardless of the chosen language.
 func Into(code, text string) string {
 	if open := tongues[code]; open != nil {
 		return open().translate(text, 8)
@@ -163,7 +153,6 @@ func (to *tongue) translate(text string, depth int) string {
 	return text[:start] + decimal.ReplaceAllString(result, "$1,$2") + text[start+len(core):]
 }
 
-// form picks one of "few|many" by the number. Without a number the first one fits best.
 func form(text, amount string) string {
 	few, many, two := strings.Cut(text, "|")
 	if !two {
@@ -239,7 +228,6 @@ func (to *tongue) find(text string, depth int) (string, bool) {
 	return to.match(text, depth, false, true)
 }
 
-// group joins neighbouring sentences that are one text in the dictionary.
 func (to *tongue) group(parts []string) []string {
 	var result []string
 	for i := 0; i < len(parts); {
@@ -261,7 +249,6 @@ func (to *tongue) group(parts []string) []string {
 	return result
 }
 
-// match looks for a pattern. With whole, no hole may swallow the end of a sentence.
 func (to *tongue) match(text string, depth int, whole, short bool) (string, bool) {
 	for _, one := range to.patterns {
 		if one.short != short || !strings.Contains(text, one.piece) {
@@ -287,7 +274,6 @@ func (to *tongue) match(text string, depth int, whole, short bool) (string, bool
 	return "", false
 }
 
-// leading is the number that starts the first hole with one.
 func leading(parts []string) string {
 	for _, part := range parts {
 		if digits := strings.TrimLeft(part, "0123456789 \u00a0"); len(digits) < len(part) {
@@ -315,7 +301,6 @@ func (to *tongue) split(text string, depth int, parts []string) (string, bool) {
 	}
 	var whole strings.Builder
 	for _, part := range parts {
-		// The comma or colon belongs to the split, not to the sentence.
 		core := strings.TrimRight(part, ",:; \n")
 		whole.WriteString(to.translate(core, depth-1) + part[len(core):])
 	}
@@ -327,7 +312,6 @@ func turn(text string, to func(rune) rune) string {
 	return string(to(first)) + text[size:]
 }
 
-// Lines translates a longer text row by row, and each row cell by cell.
 func Lines(text string) string {
 	if !English() {
 		return text
@@ -349,7 +333,6 @@ type through struct {
 	rest []byte
 }
 
-// Through translates what passes through it. Sentences must end with a new line.
 func Through(to io.Writer) io.Writer { return &through{to: to} }
 
 func (t *through) Write(content []byte) (int, error) {
@@ -362,7 +345,7 @@ func (t *through) Write(content []byte) (int, error) {
 		return len(content), nil
 	}
 	whole := string(t.rest[:end])
-	translated := T(strings.TrimRight(whole, "\n")) // the whole help is one text
+	translated := T(strings.TrimRight(whole, "\n"))
 	if translated == strings.TrimRight(whole, "\n") {
 		translated = strings.TrimRight(Lines(whole), "\n")
 	}
@@ -371,7 +354,6 @@ func (t *through) Write(content []byte) (int, error) {
 	return len(content), err
 }
 
-// Original turns the text of an old recording, made when the sources were in Polish, into today's English.
 func Original(text string) string {
 	back := reversed()
 	if found, ok := back[text]; ok {

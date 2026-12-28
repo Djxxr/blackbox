@@ -1,5 +1,3 @@
-// How long the computer takes to start, start by start. Shown above the list of what starts with it.
-
 import { asIs, duration, group, make, memory, program, when } from "./words.js";
 
 const KINDS = { program: "program", driver: "driver", service: "service", device: "device" };
@@ -14,7 +12,7 @@ export function starting({ starts, slower, autostart, windows }) {
   const metric = slower?.metric ?? (starts.filter(({ total }) => total > 0).length >= FEW ? "total" : "settled");
   const all = starts.filter((one) => one[metric] > 0);
   if (!all.length) return waiting(starts, autostart);
-  const kind = slower?.kind ?? all.at(-1).kind; // Fast Startup is quicker by nature, so it isn't mixed with full starts
+  const kind = slower?.kind ?? all.at(-1).kind;
   const list = all.filter((one) => one.kind === kind);
   const last = list.at(-1);
   const took = duration(last[metric]);
@@ -40,11 +38,10 @@ function waiting(starts, autostart) {
     : "Blackbox can measure this only when it starts with the system. You can turn that on in Settings, General.");
 }
 
-/** One bar for each start. The usual value from before is a line, and starts since the slowdown are orange. */
 function chart(list, metric, slower) {
   const most = Math.max(...list.map((one) => one[metric]));
   const box = make("figure", "", "starts");
-  box.style.maxWidth = `${list.length * 28}px`; // a few bars don't need the whole width
+  box.style.maxWidth = `${list.length * 28}px`;
   const bars = make("div", "", "bars");
   bars.role = "img";
   bars.ariaLabel = `Starts: ${list.length}. The longest took ${duration(most)}.`;
@@ -77,7 +74,6 @@ function chart(list, metric, slower) {
   return box;
 }
 
-/** What took the most in the last start. */
 function blame(last, metric) {
   const list = make("ul", "", "facts");
   const row = (name, value) => {

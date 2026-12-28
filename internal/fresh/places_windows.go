@@ -11,7 +11,7 @@ import (
 func Places() []Place {
 	user, _ := os.UserHomeDir()
 	roaming, local := os.Getenv("APPDATA"), os.Getenv("LOCALAPPDATA")
-	return []Place{ // from the longest, because AppData is inside the account's folder
+	return []Place{
 		{"{LocalLow}", filepath.Join(user, `AppData\LocalLow`)}, {"{Roaming}", roaming}, {"{Local}", local},
 		{"{Documents}", filepath.Join(user, "Documents")}, {"{Home}", user},
 	}
@@ -32,7 +32,6 @@ func documents() string {
 
 var getDriveType = syscall.NewLazyDLL("kernel32.dll").NewProc("GetDriveTypeW")
 
-// otherDrives gives fixed disks and USB sticks other than the system one. It skips network ones, because they can hang a read for a minute.
 func otherDrives() []string {
 	drives := []string{}
 	for letter := 'C'; letter <= 'Z'; letter++ {

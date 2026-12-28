@@ -24,7 +24,7 @@ func TestStreamsAreKeptApart(t *testing.T) {
 		c.hear(etw.Event{Provider: kernel, Process: 1, Ticks: i * 5})
 		c.hear(etw.Event{Provider: kernel, Process: 2, Ticks: i * 20})
 		c.hear(etw.Event{Provider: dxgi, Process: 3, Ticks: i * 10, Data: present(9, 0)})
-		if i%4 == 0 { // a small helper window of the same game
+		if i%4 == 0 {
 			c.hear(etw.Event{Provider: dxgi, Process: 1, Ticks: i * 10, Data: present(8, 0)})
 		}
 	}

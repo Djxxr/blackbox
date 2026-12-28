@@ -2,8 +2,6 @@ package helper
 
 import "errors"
 
-// On Linux the kernel gives the sensors, so there is nothing to install.
-
 var errLinux = errors.New("the driver isn't needed on Linux")
 
 func current(string) State  { return State{Service: Missing} }

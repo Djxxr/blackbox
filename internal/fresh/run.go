@@ -23,24 +23,22 @@ const (
 	KindTuning  Kind = "tuning"
 	KindFolder  Kind = "folder"
 	KindStartup Kind = "startup"
-	KindOwn     Kind = "own" // settings of Blackbox itself
+	KindOwn     Kind = "own"
 )
 
-// Step is one item of the plan. The other fields describe it for the window.
 type Step struct {
 	Kind    Kind        `json:"kind"`
 	ID      string      `json:"id"`
 	Title   string      `json:"title"`
 	Detail  string      `json:"detail"`
 	On      bool        `json:"on"`
-	Blocked string      `json:"blocked"` // why it won't do it here, empty when it will
+	Blocked string      `json:"blocked"`
 	Status  apps.Status `json:"status"`
 	Problem string      `json:"problem"`
 }
 
-// State is the plan together with how far it got. It is on the disk, so that a restart halfway loses nothing.
 type State struct {
-	Source   string    `json:"source"` // the profile file, empty for a starter set
+	Source   string    `json:"source"`
 	Computer string    `json:"computer"`
 	Made     time.Time `json:"made"`
 	Steps    []Step    `json:"steps"`
@@ -49,10 +47,9 @@ type State struct {
 	Ended    time.Time `json:"ended"`
 }
 
-// Work is what other parts of the program do.
 type Work struct {
 	Installed func() ([]apps.App, error)
-	Install   func([]apps.App, func(id string, status apps.Status, problem string)) error // waits for all of them to end
+	Install   func([]apps.App, func(id string, status apps.Status, problem string)) error
 	Tune      func([]tune.Change) error
 	Items     func() []tune.Item
 	Startup   func() map[string]Autostart
@@ -77,7 +74,6 @@ type Runner struct {
 
 const stateFile = "fresh.json"
 
-// OpenRunner reads an interrupted plan, if there is one.
 func OpenRunner(directory string, work Work) *Runner {
 	runner := &Runner{Work: work, path: filepath.Join(directory, stateFile)}
 	if content, err := os.ReadFile(runner.path); err == nil {
@@ -86,7 +82,6 @@ func OpenRunner(directory string, work Work) *Runner {
 	return runner
 }
 
-// Resume finishes what a restart interrupted. The approval was given when the plan started, and the remaining items haven't changed.
 func (r *Runner) Resume() {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -94,7 +89,7 @@ func (r *Runner) Resume() {
 		return
 	}
 	for i := range r.state.Steps {
-		if r.state.Steps[i].Status == apps.Working { // it isn't known whether it finished, so once more
+		if r.state.Steps[i].Status == apps.Working {
 			r.state.Steps[i].Status = apps.Waiting
 		}
 	}
@@ -119,7 +114,6 @@ func (r *Runner) save() {
 
 var errRunning = errors.New("the previous plan is still running")
 
-// Load builds a plan from the file and shows it. It changes nothing yet.
 func (r *Runner) Load(path string) error {
 	profile, err := Read(path)
 	if err != nil {
@@ -132,7 +126,6 @@ func (r *Runner) Load(path string) error {
 	return r.put(State{Source: path, Computer: profile.Computer, Made: profile.Made, Steps: steps})
 }
 
-// Pick builds a plan from the starter sets.
 func (r *Runner) Pick(chosen []apps.App) error {
 	steps, err := r.appSteps(chosen)
 	if err != nil {
@@ -201,9 +194,9 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 		case foreign != "":
 		case !known || at < 0:
 			step.Blocked = "this setting doesn't exist here"
-		case item.Current == setting.Value: // nothing to do, so it doesn't clutter the plan
+		case item.Current == setting.Value:
 			continue
-		default: // the description comes from the program, not from the file
+		default:
 			step.Title, step.Detail = item.Title, item.Options[at].Label
 		}
 		step.On = step.Blocked == ""
@@ -230,7 +223,7 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 		steps = append(steps, step)
 	}
 	for _, entry := range profile.Startup {
-		if entry.On { // programs add themselves anyway, only what was turned off counts
+		if entry.On {
 			continue
 		}
 		steps = append(steps, Step{Kind: KindStartup, ID: entry.Name, Title: entry.Name, Detail: "should not start with the system",
@@ -251,7 +244,6 @@ func (r *Runner) plan(profile Profile) ([]Step, error) {
 
 var ownTitles = map[string]string{"settings": "Blackbox settings", "boost": "Game boost", "cooling": "Fan curves"}
 
-// Start does the ticked items. The numbers refer to the plan the window has just shown.
 func (r *Runner) Start(chosen []int) error {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -276,14 +268,12 @@ func (r *Runner) Start(chosen []int) error {
 	return nil
 }
 
-// Stop ends at the current item.
 func (r *Runner) Stop() {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	r.stop = true
 }
 
-// Forget removes a finished plan from the window.
 func (r *Runner) Forget() error { return r.put(State{}) }
 
 func (r *Runner) set(i int, status apps.Status, problem string) {
@@ -353,7 +343,7 @@ func (r *Runner) run() {
 		}
 	}
 
-	if waiting := r.waiting(KindTuning); len(waiting) > 0 { // together, so that the administrator's approval is given once
+	if waiting := r.waiting(KindTuning); len(waiting) > 0 {
 		var changes []tune.Change
 		for _, i := range waiting {
 			r.set(i, apps.Working, "")
@@ -363,7 +353,7 @@ func (r *Runner) run() {
 		}
 		err := r.Work.Tune(changes)
 		now := map[string]string{}
-		for _, item := range r.Work.Items() { // what really went in counts
+		for _, item := range r.Work.Items() {
 			now[item.ID] = item.Current
 		}
 		for _, i := range waiting {
@@ -398,7 +388,7 @@ func (r *Runner) run() {
 	each(KindStartup, func(step Step) error {
 		entry, known := r.Work.Startup()[step.ID]
 		if !known || !entry.On {
-			return nil // doesn't start, which is as it should be
+			return nil
 		}
 		return r.Work.Switch(entry.ID, false)
 	})

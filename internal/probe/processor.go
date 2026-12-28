@@ -13,13 +13,12 @@ const (
 	amdUnit        = 0xc0010299
 	amdEnergy      = 0xc001029b
 
-	intelTarget  = 0x1a2 // the temperature from which the processor slows down
+	intelTarget  = 0x1a2
 	intelPackage = 0x1b1
 	intelUnit    = 0x606
 	intelEnergy  = 0x611
 )
 
-// energy remembers the previous state of the counter, because the processor gives energy used, not power.
 type energy struct {
 	at    time.Time
 	value uint32
@@ -35,7 +34,7 @@ func (e *energy) watts(value uint32, unit float64, now time.Time) (float64, bool
 	if !before.known || elapsed <= 0 || elapsed > longestEnergy {
 		return 0, false
 	}
-	return float64(value-before.value) * unit / elapsed.Seconds(), true // uint32 handles wrapping by itself
+	return float64(value-before.value) * unit / elapsed.Seconds(), true
 }
 
 func (p *Probe) processor(now time.Time) []sensors.Reading {
@@ -75,8 +74,6 @@ func (p *Probe) processor(now time.Time) []sensors.Reading {
 	return readings
 }
 
-// amdDegrees converts the register the way the k10temp driver in Linux does. The first Ryzens with an X in the name
-// deliberately gave the fans a higher temperature, so it has to be subtracted.
 func amdDegrees(value uint32, name string) float64 {
 	degrees := float64(value>>21) / 8
 	if value&(1<<19) != 0 || value&(3<<16) == 3<<16 {

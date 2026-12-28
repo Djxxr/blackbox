@@ -8,17 +8,15 @@ import (
 	"time"
 )
 
-// Onset says since when an issue has been coming back and what changed just before it.
 type Onset struct {
-	At       int64     `json:"at"`       // the first time after a quiet period
-	Quiet    int       `json:"quiet"`    // how many days before were quiet
-	After    int       `json:"after"`    // how many times since then
-	Days     int       `json:"days"`     // over how many days
-	Suspects []Suspect `json:"suspects"` // changes from before the beginning, from the strongest
+	At       int64     `json:"at"`
+	Quiet    int       `json:"quiet"`
+	After    int       `json:"after"`
+	Days     int       `json:"days"`
+	Suspects []Suspect `json:"suspects"`
 	Note     string    `json:"note"`
 }
 
-// Suspect is a change with arguments both ways.
 type Suspect struct {
 	Time     int64    `json:"time"`
 	Title    string   `json:"title"`
@@ -26,7 +24,7 @@ type Suspect struct {
 	For      []string `json:"for"`
 	Against  []string `json:"against"`
 	points   int
-	fits     bool // its name fits the issue
+	fits     bool
 }
 
 const (
@@ -38,7 +36,6 @@ const (
 	oneDay       = 24 * time.Hour
 )
 
-// Words that show a change concerns the same part as the issue.
 var related = map[Part][]string{
 	GPU:    {"nvidia", "geforce", "radeon", "amd software", "graphics", "display", "directx"},
 	Disk:   {"disk", "disk", "nvme", "storage", "ahci", "intel rst", "ssd"},
@@ -49,14 +46,13 @@ var related = map[Part][]string{
 	System: {"driver", "driver", "build", "windows", "kernel", "linux", "kb5"},
 }
 
-// onset works out the beginning from all known occurrences, from the oldest. `known` is the moment since when anything is known at all.
 func onset(times []time.Time, known time.Time, changes []Change, part Part, program string, now time.Time) *Onset {
 	if len(times) == 0 || known.IsZero() {
 		return nil
 	}
 	start, quiet := -1, time.Duration(0)
 	previous := known
-	for i, at := range times { // the last beginning after a long enough quiet time
+	for i, at := range times {
 		gap := at.Sub(previous)
 		if gap >= quietDays*oneDay && (len(times)-i >= 2 || gap >= quietSingle*oneDay) {
 			start, quiet = i, gap
@@ -69,7 +65,6 @@ func onset(times []time.Time, known time.Time, changes []Change, part Part, prog
 	return since(times, start, quiet, changes, part, program, now)
 }
 
-// since describes a known beginning: the occurrence number `start` came after a quiet time of this length.
 func since(times []time.Time, start int, quiet time.Duration, changes []Change, part Part, program string, now time.Time) *Onset {
 	first := times[start]
 	result := &Onset{At: first.UnixMilli(), Quiet: int(quiet / oneDay), After: len(times) - start, Days: max(1, int(now.Sub(first)/oneDay)), Suspects: []Suspect{}}
@@ -118,7 +113,7 @@ func since(times []time.Time, start int, quiet time.Duration, changes []Change, 
 			suspect.Against = append(suspect.Against, fmt.Sprintf("These also changed in the same days: %d. The date alone can't separate them.", others))
 		}
 		earlier, later := 0, 0
-		for _, other := range changes { // the same thing changed at other times too
+		for _, other := range changes {
 			if other == change || other.Title != change.Title || family(other.Detail) != family(change.Detail) {
 				continue
 			}
@@ -149,7 +144,7 @@ func since(times []time.Time, start int, quiet time.Duration, changes []Change, 
 		return cmp.Or(cmp.Compare(order[a.Strength], order[b.Strength]), cmp.Compare(b.points, a.points), cmp.Compare(b.Time, a.Time))
 	})
 	all := len(result.Suspects)
-	if all > fewChanges { // with many changes at once, unrelated ones only hide the rest
+	if all > fewChanges {
 		result.Suspects = slices.DeleteFunc(result.Suspects, func(suspect Suspect) bool { return !suspect.fits })
 	}
 	result.Suspects = result.Suspects[:min(len(result.Suspects), mostSuspects)]
@@ -165,7 +160,6 @@ func since(times []time.Time, start int, quiet time.Duration, changes []Change, 
 	return result
 }
 
-// family shortens a description to a name, so that two versions of the same driver are the same thing.
 func family(detail string) string {
 	fields := strings.FieldsFunc(strings.ToLower(detail), func(r rune) bool { return r == ' ' || r == ',' || r == '(' })
 	words := []string{}

@@ -39,7 +39,7 @@ func TestGameIsKeptWithCauses(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := *session
-	other.Game = "beside.exe" // it was drawing, but nobody was looking at it
+	other.Game = "beside.exe"
 	box.KeepGame(&other)
 	box.KeepGame(session)
 	kept := box.GamesPlayed()

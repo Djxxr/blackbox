@@ -1,7 +1,4 @@
 // Package phone reads an Android phone connected with a cable: crashes of apps, the battery and free space.
-//
-// It uses adb, the tool from Google that every Android phone knows. Nothing is installed on the phone and nothing is changed there:
-// the list of questions below is closed and all of them only read. What the phone answers stays in memory and is never saved.
 package phone
 
 import (
@@ -25,7 +22,6 @@ const (
 	serverPort = "127.0.0.1:5037"
 )
 
-// questions is everything that is ever sent to a phone.
 var questions = map[string][]string{
 	"properties": {"getprop"},
 	"battery":    {"dumpsys", "battery"},
@@ -40,16 +36,14 @@ var questions = map[string][]string{
 	"system":     {"dumpsys", "dropbox", "--print", "system_server_crash"},
 }
 
-// Phone is a device adb can see.
 type Phone struct {
 	Serial string `json:"serial"`
-	State  string `json:"state"` // "ready", "ask", "blocked" or "offline"
+	State  string `json:"state"`
 	Model  string `json:"model"`
 }
 
 var serialShape = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`)
 
-// Find returns the path to adb, or empty text when it isn't here.
 func Find() string {
 	if path, err := exec.LookPath("adb"); err == nil {
 		return path
@@ -62,10 +56,9 @@ func Find() string {
 	return ""
 }
 
-// Reader asks phones one at a time.
 type Reader struct {
 	mutex   sync.Mutex
-	started bool // adb wasn't running, so Blackbox ends it afterwards
+	started bool
 }
 
 func (r *Reader) begin(adb string) {
@@ -77,7 +70,6 @@ func (r *Reader) begin(adb string) {
 	run.Within(oneLimit, adb, "start-server")
 }
 
-// Close ends the adb server, but only if Blackbox was the one that started it.
 func (r *Reader) Close() {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -87,7 +79,6 @@ func (r *Reader) Close() {
 	r.started = false
 }
 
-// Phones lists connected phones.
 func (r *Reader) Phones() ([]Phone, error) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -133,7 +124,6 @@ func parsePhones(text string) []Phone {
 	return phones
 }
 
-// Read asks one phone everything from the list.
 func (r *Reader) Read(serial string) (Report, error) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
@@ -151,7 +141,6 @@ func (r *Reader) Read(serial string) (Report, error) {
 	return understand(answers, time.Now()), nil
 }
 
-// ask cuts very long answers, because some phones keep months of crashes.
 func ask(adb, serial string, question []string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), oneLimit)
 	defer cancel()

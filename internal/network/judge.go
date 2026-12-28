@@ -10,37 +10,35 @@ import (
 	"blackbox/internal/record"
 )
 
-// Culprit is the section where something broke.
 type Culprit string
 
 const (
 	Fine     Culprit = ""
-	Home     Culprit = "home"     // between the computer and the router
-	Internet Culprit = "internet" // beyond the router
+	Home     Culprit = "home"
+	Internet Culprit = "internet"
 	DNS      Culprit = "dns"
-	Unplug   Culprit = "link"     // the computer isn't connected at all
-	Unclear  Culprit = "unclear"  // the router doesn't answer pings, so the two can't be told apart
-	Computer Culprit = "computer" // the measurement was late because of the computer itself
+	Unplug   Culprit = "link"
+	Unclear  Culprit = "unclear"
+	Computer Culprit = "computer"
 )
 
-// Base is the ordinary times of this link. Without them we don't know what is slow for it.
 type Base struct {
-	Router   int  `json:"router"` // tenths of a millisecond, zero when not known
+	Router   int  `json:"router"`
 	Internet int  `json:"internet"`
-	Talks    bool `json:"talks"` // whether the router answers pings at all
+	Talks    bool `json:"talks"`
 }
 
 const (
-	slowRouter   = 300 // 30 ms
-	slowInternet = 800 // 80 ms
+	slowRouter   = 300
+	slowInternet = 800
 	slowDNS      = 10_000
-	talksShare   = 10 // the percentage of answers from which the router's silence means something
+	talksShare   = 10
 
-	joinGap    = 30_000 // milisekundy
+	joinGap    = 30_000
 	joinDNS    = 95_000
 	leastBad   = 3
 	recentSpan = 60_000
-	leastNow   = 2 // one lost answer means nothing yet
+	leastNow   = 2
 )
 
 func Baseline(nets []record.Net) Base {
@@ -68,7 +66,6 @@ func median(values []int) int {
 	return values[len(values)/2]
 }
 
-// Judge assesses one attempt.
 func (b Base) Judge(net record.Net) Culprit {
 	late := func(value uint16, usual, least int) bool {
 		return value <= record.Slowest && int(value) > max(3*usual, usual+least/2, least)
@@ -98,22 +95,20 @@ func (b Base) Judge(net record.Net) Culprit {
 	return Fine
 }
 
-// Episode is a period in which the connection was bad.
 type Episode struct {
 	From    int64   `json:"from"`
 	To      int64   `json:"to"`
 	Culprit Culprit `json:"culprit"`
 	WiFi    bool    `json:"wifi"`
-	Lost    int     `json:"lost"`  // attempts without an answer from the internet
-	Tried   int     `json:"tried"` // all bad attempts
-	Worst   int     `json:"worst"` // the slowest answer, tenths of a millisecond
-	Own     int     `json:"own"`   // average traffic of this computer in KB/s
-	Busy    bool    `json:"busy"`  // this traffic was close to the highest ever seen here
+	Lost    int     `json:"lost"`
+	Tried   int     `json:"tried"`
+	Worst   int     `json:"worst"`
+	Own     int     `json:"own"`
+	Busy    bool    `json:"busy"`
 
 	votes map[Culprit]int
 }
 
-// Episodes joins bad attempts into periods. A single lost answer is a normal thing and means nothing.
 func (b Base) Episodes(nets []record.Net) []Episode {
 	found := []Episode{}
 	var current *Episode
@@ -159,7 +154,6 @@ func (b Base) Episodes(nets []record.Net) []Episode {
 	return found
 }
 
-// State is the connection in the last minute.
 type State struct {
 	Known    bool    `json:"known"`
 	Culprit  Culprit `json:"culprit"`
@@ -171,16 +165,14 @@ type State struct {
 	DNS      Answer  `json:"dns"`
 }
 
-// Answer sums up the answers of one party.
 type Answer struct {
 	Asked int `json:"asked"`
 	Lost  int `json:"lost"`
-	Time  int `json:"time"` // median, tenths of a millisecond
+	Time  int `json:"time"`
 }
 
 var links = map[record.Link]string{record.NoLink: "none", record.Cable: "cable", record.WiFi: "wifi", record.Tunnel: "tunnel"}
 
-// Now sums up the last attempts. There is a culprit only when at least one in four was bad.
 func (b Base) Now(recent []record.Net, route Route) State {
 	state := State{Known: len(recent) > 0, Link: links[route.Link], Speed: route.Speed, Signal: route.Signal}
 	votes := map[Culprit]int{}
@@ -221,7 +213,6 @@ func (b Base) Now(recent []record.Net, route Route) State {
 	return state
 }
 
-// Verdict is an answer in plain language: facts separately, causes separately.
 type Verdict struct {
 	Title   string           `json:"title"`
 	Text    string           `json:"text"`
@@ -230,12 +221,11 @@ type Verdict struct {
 	Unknown string           `json:"unknown"`
 }
 
-// Context is what the rest of Blackbox knows about the same moment.
 type Context struct {
-	Struggles bool // the computer itself can't keep up
-	Busy      bool // this computer fills the link
-	Own       int  // KB/s
-	Ports     int  // percent of outgoing ports in use
+	Struggles bool
+	Busy      bool
+	Own       int // KB/s
+	Ports     int // percent of outgoing ports in use
 	Hog       string
 }
 
@@ -249,7 +239,7 @@ func (s State) Verdict(context Context) Verdict {
 	switch s.Culprit {
 	case Fine:
 		verdict.Title, verdict.Text = "The internet works well", "The router, the internet and DNS respond normally. If something is lagging now, it's probably not the connection."
-		if s.Router.Asked == s.Router.Lost { // a silent router can't "answer normally"
+		if s.Router.Asked == s.Router.Lost {
 			verdict.Text = "The internet and DNS respond normally. If something is lagging now, it's probably not the connection."
 		}
 		if context.Struggles {
@@ -312,7 +302,6 @@ func (s State) Verdict(context Context) Verdict {
 	return verdict
 }
 
-// Recent keeps the attempts from the last minute.
 func Recent(nets []record.Net, now time.Time) []record.Net {
 	return slices.DeleteFunc(slices.Clone(nets), func(net record.Net) bool { return now.UnixMilli()-net.Time > recentSpan })
 }

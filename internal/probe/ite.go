@@ -4,10 +4,9 @@ type iteModel struct {
 	name string
 	gain float64 // V per unit of the converter
 	fans int
-	echo bool // the chip confirms the chosen register, so it shows when someone changed it in the meantime
+	echo bool
 }
 
-// Chips with banks that have to be switched are skipped on purpose.
 var ites = map[uint16]iteModel{
 	0x8613: {"ITE IT8613E", 0.012, 5, true},
 	0x8620: {"ITE IT8620E", 0.012, 5, true},

@@ -7,7 +7,6 @@ import (
 	"blackbox/internal/deep"
 )
 
-// The real log of this computer: every Windows has at least one start in it.
 func TestRealStarts(t *testing.T) {
 	starts, err := Starts(time.Now().AddDate(-2, 0, 0))
 	if err != nil {

@@ -14,13 +14,12 @@ const (
 	sensorsEvery = 10 * time.Second
 	sensorsEco   = 30 * time.Second
 	sensorsHurry = 2 * time.Second
-	stale        = 90 * time.Second // an older reading no longer describes the present
-	hotInRow     = 6                // this many hot readings in a row are worth reporting
+	stale        = 90 * time.Second
+	hotInRow     = 6
 	heatSilence  = 3 * time.Hour
 	lineBuckets  = 120
 )
 
-// sense records the sensors. It does so less often than samples, because temperature and voltage change more slowly.
 func (b *Box) sense(stop <-chan struct{}) {
 	reader := sensors.New()
 	failed := ""
@@ -72,14 +71,13 @@ func (b *Box) sense(stop <-chan struct{}) {
 		select {
 		case <-stop:
 			return
-		case <-b.wake: // the user changed settings or wants to check again
+		case <-b.wake:
 			reader.Wake()
 		case <-time.After(every):
 		}
 	}
 }
 
-// Wake makes the sensors be read right away.
 func (b *Box) Wake() {
 	select {
 	case b.wake <- struct{}{}:
@@ -87,7 +85,6 @@ func (b *Box) Wake() {
 	}
 }
 
-// Sensors returns the last readings if they are fresh.
 func (b *Box) Sensors() ([]sensors.Reading, sensors.Source, time.Time) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -97,26 +94,24 @@ func (b *Box) Sensors() ([]sensors.Reading, sensors.Source, time.Time) {
 	return b.sensors, b.sensorSource, b.sensedAt
 }
 
-// Track is the history of one sensor.
 type Track struct {
 	sensors.Reading
 	ID    string     `json:"id"`
 	Min   float64    `json:"min"`
 	Max   float64    `json:"max"`
-	Line  []*float64 `json:"line"` // averages of equal pieces, null where there was no reading
+	Line  []*float64 `json:"line"`
 	Last  int64      `json:"last"`
-	Limit float64    `json:"limit"` // limit temperature, zero when there is no threshold
-	Rail  []float64  `json:"rail"`  // allowed voltage range or null
+	Limit float64    `json:"limit"`
+	Rail  []float64  `json:"rail"`
 }
 
-// Tracks gathers the history of all sensors from the given period.
 func (b *Box) Tracks(from, to int64) ([]Track, error) {
 	type sums struct {
 		sum   [lineBuckets]float64
 		count [lineBuckets]int
 		track Track
 	}
-	found, recorded := map[string]*sums{}, map[string]*sums{} // recorded also knows older names of the same sensor
+	found, recorded := map[string]*sums{}, map[string]*sums{}
 	err := b.samples.ReadAll(from, to, nil, func(at int64, values []record.Value) bool {
 		i := min(int((at-from)*lineBuckets/max(to-from, 1)), lineBuckets-1)
 		for _, value := range values {

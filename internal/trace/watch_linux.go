@@ -11,8 +11,6 @@ const (
 	watchEvery = time.Second
 )
 
-// Watch listens until `stop` is closed. On Linux the kernel itself measures waiting (PSI), so a standard account is enough.
-// The list of processes is read only when something is already waiting for a disk, because reading it all the time would cost too much.
 func Watch(stop <-chan struct{}, keep func(Caught)) error {
 	if _, err := os.Stat("/proc/pressure/io"); err != nil {
 		return errNoPressure
@@ -37,7 +35,7 @@ func Watch(stop <-chan struct{}, keep func(Caught)) error {
 		case <-ticker.C:
 		}
 		now := time.Now()
-		if gap := now.Sub(last); milliseconds(gap-watchBeat) >= watchStall && gap < asleep { // this clock stands still during sleep
+		if gap := now.Sub(last); milliseconds(gap-watchBeat) >= watchStall && gap < asleep {
 			w.stall(Caught{At: last, Took: milliseconds(gap), Kind: Freeze})
 		}
 		last = now
@@ -46,7 +44,7 @@ func Watch(stop <-chan struct{}, keep func(Caught)) error {
 			busy := false
 			for name, what := range names {
 				spent := total(name)
-				if spent-before[name] > gap/2 { // something stood still for more than half of this moment
+				if spent-before[name] > gap/2 {
 					w.add(event{now.Add(-gap), now, what})
 					busy = busy || name == "io"
 				}
@@ -55,7 +53,7 @@ func Watch(stop <-chan struct{}, keep func(Caught)) error {
 			if busy || len(waiting) > 0 {
 				waits.long = nil
 				waits.blocked(waiting, now, gap)
-				for _, one := range waits.long { // a program that has just stopped waiting
+				for _, one := range waits.long {
 					w.add(one)
 					if took := one.to.Sub(one.from); milliseconds(took) >= watchDisk && took < asleep {
 						w.stall(Caught{At: one.from, Took: milliseconds(took), Kind: Wait})

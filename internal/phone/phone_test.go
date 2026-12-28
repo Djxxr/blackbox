@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// The answers below follow the code of Android that prints them (ApplicationExitInfo, DropBoxManagerService, BatteryService, BatteryStats).
 var answers = map[string]string{
 	"properties": "[persist.sys.timezone]: [Europe/Warsaw]\n[ro.build.version.release]: [15]\n[ro.build.version.security_patch]: [2025-08-05]\n[ro.product.manufacturer]: [samsung]\n[ro.product.model]: [SM-S911B]\n[sys.boot.reason]: [kernel_panic,null]\n",
 	"battery": `Current Battery Service state:
@@ -89,7 +88,7 @@ func TestPhoneReport(t *testing.T) {
 		t.Fatalf("%+v", report.Troubles)
 	}
 	crash, stuck := report.Troubles[0], report.Troubles[1]
-	if crash.Count != 2 || crash.Version != "12.1.0" || crash.Reason != "java.lang.IllegalStateException: Map is closed" || len(crash.Lines) != 2 { // one crash is in two places, but it's one crash
+	if crash.Count != 2 || crash.Version != "12.1.0" || crash.Reason != "java.lang.IllegalStateException: Map is closed" || len(crash.Lines) != 2 {
 		t.Errorf("%+v", crash)
 	}
 	if stuck.Kind != "stuck" || stuck.App != "com.example.maps" || !strings.Contains(stuck.Reason, "timed out") || stuck.Step == "" {
@@ -99,7 +98,7 @@ func TestPhoneReport(t *testing.T) {
 	for _, finding := range report.Findings {
 		tones[finding.Tone]++
 	}
-	if tones["warn"] != 3 || tones["bad"] != 1 { // battery at 76%, 6% free, an old patch; a kernel panic
+	if tones["warn"] != 3 || tones["bad"] != 1 {
 		t.Errorf("%+v", report.Findings)
 	}
 }
@@ -122,7 +121,6 @@ func TestPhonesOnTheList(t *testing.T) {
 	}
 }
 
-// Every question only reads. A new one has to be added here on purpose.
 func TestQuestionsOnlyRead(t *testing.T) {
 	for name, question := range questions {
 		text := strings.Join(question, " ")

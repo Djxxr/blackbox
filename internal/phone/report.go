@@ -10,52 +10,48 @@ import (
 	"time"
 )
 
-// Report is what was read from one phone.
 type Report struct {
 	At       time.Time `json:"at"`
 	Name     string    `json:"name"`
 	Android  string    `json:"android"`
-	Patch    string    `json:"patch"`  // date of the security update
+	Patch    string    `json:"patch"`
 	Uptime   int64     `json:"uptime"` // seconds
 	Started  string    `json:"started"`
 	Battery  Battery   `json:"battery"`
 	Free     int64     `json:"free"` // bytes
 	Total    int64     `json:"total"`
-	Hot      int       `json:"hot"` // the phone's own scale: 0 is fine, 3 and more means slowing down
+	Hot      int       `json:"hot"`
 	Troubles []Trouble `json:"troubles"`
-	Killed   int       `json:"killed"` // how many times the system closed something to free RAM
+	Killed   int       `json:"killed"`
 	Findings []Finding `json:"findings"`
-	Silent   []string  `json:"silent"` // what this phone didn't want to tell
+	Silent   []string  `json:"silent"`
 }
 
-// Battery uses -1 for what the phone doesn't say.
 type Battery struct {
 	Level       int     `json:"level"`
 	Temperature float64 `json:"temperature"`
 	Voltage     float64 `json:"voltage"`
 	Health      string  `json:"health"`
-	Designed    int     `json:"designed"` // mAh
-	Learned     int     `json:"learned"`  // mAh the phone has recently measured
+	Designed    int     `json:"designed"`
+	Learned     int     `json:"learned"`
 }
 
-// Trouble is one app and one kind of trouble with it.
 type Trouble struct {
 	App     string   `json:"app"`
 	Version string   `json:"version"`
-	Kind    string   `json:"kind"` // "crash", "native", "stuck" or "system"
+	Kind    string   `json:"kind"`
 	Title   string   `json:"title"`
 	Meaning string   `json:"meaning"`
 	Count   int      `json:"count"`
 	Last    int64    `json:"last"`
 	First   int64    `json:"first"`
-	Reason  string   `json:"reason"` // in the phone's own words
+	Reason  string   `json:"reason"`
 	Step    string   `json:"step"`
 	Lines   []string `json:"lines"`
 }
 
-// Finding is one sentence about the phone as a whole.
 type Finding struct {
-	Tone string `json:"tone"` // "bad", "warn" or "good"
+	Tone string `json:"tone"`
 	Text string `json:"text"`
 }
 
@@ -63,7 +59,7 @@ const (
 	stampLayout  = "2006-01-02 15:04:05"
 	mostTroubles = 40
 	mostLines    = 12
-	wornBattery  = 80 // percent of the designed capacity from which makers advise replacing
+	wornBattery  = 80
 	littleSpace  = 10 // percent
 	oldPatch     = 365 * 24 * time.Hour
 	hotFrom      = 3
@@ -94,7 +90,6 @@ func integer(text string) int {
 	return value
 }
 
-// understand turns the answers of a phone into a report. The clock of the phone is compared with the computer's, because the times come from the phone.
 func understand(answers map[string]string, now time.Time) Report {
 	properties := map[string]string{}
 	for _, match := range propertyLine.FindAllStringSubmatch(answers["properties"], -1) {
@@ -148,7 +143,7 @@ func understand(answers map[string]string, now time.Time) Report {
 			known.Last, known.Reason, known.Lines, known.Version = one.Last, cmp.Or(one.Reason, known.Reason), one.Lines, cmp.Or(one.Version, known.Version)
 		}
 	}
-	seen := map[string]bool{} // the same crash is written down in two places
+	seen := map[string]bool{}
 	for _, name := range []string{"crashes", "natives", "stuck", "system"} {
 		for _, one := range dropped(answers[name], zone) {
 			seen[fmt.Sprint(one.Kind, one.App, one.Last/60_000)] = true
@@ -200,7 +195,7 @@ func battery(state, capacity string) Battery {
 	result.Health = map[int]string{2: "good", 3: "overheated", 4: "dead", 5: "over voltage", 6: "failing", 7: "cold"}[get("health")]
 	for _, match := range capacityLine.FindAllStringSubmatch(capacity, -1) {
 		value, _ := strconv.ParseFloat(match[2], 64)
-		if value < 500 || value > 30_000 { // some phones write nonsense here
+		if value < 500 || value > 30_000 {
 			continue
 		}
 		if match[1] == "Estimated" {
@@ -212,7 +207,6 @@ func battery(state, capacity string) Battery {
 	return result
 }
 
-// dropped reads crash records from the system's DropBox.
 func dropped(text string, zone *time.Location) []Trouble {
 	var found []Trouble
 	places := entryLine.FindAllStringSubmatchIndex(text, -1)
@@ -260,7 +254,6 @@ func dropped(text string, zone *time.Location) []Trouble {
 	return found
 }
 
-// left reads why apps ended, and counts those closed for lack of RAM.
 func left(text string, zone *time.Location) (found []Trouble, killed int) {
 	const lowMemory, crash, native, stuck = 3, 4, 5, 6
 	for _, part := range exitHead.Split(text, -1) {

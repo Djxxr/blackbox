@@ -1,5 +1,3 @@
-// Stability: whether the computer can take a full load without making mistakes.
-
 import { enter } from "./motion.js";
 import { amount, label, warmest } from "./sensors.js";
 import { ask, button, confirm, count, duration, group, make, plural, segments, send, toggle, when } from "./words.js";
@@ -19,14 +17,13 @@ const chosen = new Set(["cpu", "ram", "gpu"]);
 let minutes = 30;
 let polling = 0;
 let shown = null;
-let card = null; // the thread that loads the GPU lives independently of the view
+let card = null;
 
 export function hideStability() {
   clearTimeout(polling);
   shown = null;
 }
 
-/** The window loads the GPU, so it looks after this also when someone is on another tab. */
 function drive(current) {
   const wanted = Boolean(current?.phases[current.phase]?.window);
   if (wanted && !card) {
@@ -41,7 +38,6 @@ function drive(current) {
   }
 }
 
-/** Called when the window opens and after a test starts. It ends by itself together with the test. */
 export async function watchStability() {
   const { current } = await ask("stability");
   drive(current);

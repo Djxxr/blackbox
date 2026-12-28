@@ -25,12 +25,12 @@ const (
 	file        = "stability.json"
 	mostResults = 12
 
-	pulseEvery  = 5 * time.Second // the state goes to the disk this often, so this is how precisely we know when the computer went down
+	pulseEvery  = 5 * time.Second
 	quitWait    = 5 * time.Second
 	hotInRow    = 3
 	cpuLimit    = 98 // °C; Ryzen 7000 reaches 95 by design, and above that only emergency slowing down is left
 	gpuLimit    = 92
-	windowFirst = 25 * time.Second // the window has this long to start the GPU
+	windowFirst = 25 * time.Second
 	windowGap   = 20 * time.Second
 
 	leaveFree   = 1536 // MB for the system and open programs
@@ -43,66 +43,62 @@ type Outcome string
 const (
 	Passed      Outcome = "passed"
 	Failed      Outcome = "failed"
-	Stopped     Outcome = "stopped"     // a person stopped it
-	Hot         Outcome = "hot"         // the temperature stopped it
-	Crashed     Outcome = "crashed"     // the computer restarted
-	Interrupted Outcome = "interrupted" // Blackbox itself closed
-	Empty       Outcome = "empty"       // all stages were skipped
+	Stopped     Outcome = "stopped"
+	Hot         Outcome = "hot"
+	Crashed     Outcome = "crashed"
+	Interrupted Outcome = "interrupted"
+	Empty       Outcome = "empty"
 )
 
-// Fault is an error detected during the test.
 type Fault struct {
 	Phase string    `json:"phase"`
-	Core  int       `json:"core"` // number of the CPU thread or -1
+	Core  int       `json:"core"`
 	Text  string    `json:"text"`
 	Count int       `json:"count"`
 	At    time.Time `json:"at"`
 }
 
-// Result is the whole test. The same record serves during it and afterwards.
 type Result struct {
 	Started  time.Time `json:"started"`
-	Pulse    time.Time `json:"pulse"` // the last sign of life, and after the test its end
+	Pulse    time.Time `json:"pulse"`
 	Parts    []Part    `json:"parts"`
 	Minutes  int       `json:"minutes"`
 	Phases   []Phase   `json:"phases"`
-	Phase    int       `json:"phase"`   // which stage is running, or at which one it ended
-	PhaseAt  time.Time `json:"phaseAt"` // when it began
+	Phase    int       `json:"phase"`
+	PhaseAt  time.Time `json:"phaseAt"`
 	Outcome  Outcome   `json:"outcome"` // empty while running
 	Faults   []Fault   `json:"faults"`
 	MaxCPU   float64   `json:"maxCpu"` // °C, zero when not known
 	MaxGPU   float64   `json:"maxGpu"`
-	Low12    float64   `json:"low12"`   // the lowest +12 V during the test
-	Idle12   float64   `json:"idle12"`  // before the test
+	Low12    float64   `json:"low12"`
+	Idle12   float64   `json:"idle12"`
 	Memory   int       `json:"memory"`  // MB checked in the RAM stage
 	Total    int       `json:"total"`   // MB of all RAM
 	Checked  int64     `json:"checked"` // MB checked in total, counting repeats
-	Checks   int64     `json:"checks"`  // matching CPU calculations
+	Checks   int64     `json:"checks"`
 	Card     string    `json:"card"`
 	Frames   int64     `json:"frames"`
 	Notes    []string  `json:"notes"`
-	Hardware int       `json:"hardware"` // WHEA entries from the time of the test
+	Hardware int       `json:"hardware"`
 }
 
-// Screen is a message from the window that loads the GPU.
 type Screen struct {
 	Card     string `json:"card"`
-	Software bool   `json:"software"` // the browser draws on the CPU, so the GPU isn't working
+	Software bool   `json:"software"`
 	Frames   int64  `json:"frames"`
 	Wrong    int    `json:"wrong"`
-	Lost     bool   `json:"lost"` // the driver took the card away, which usually means it restarted
+	Lost     bool   `json:"lost"`
 	Problem  string `json:"problem"`
 }
 
-// System is what the test needs from the rest of the program.
 type System struct {
 	Launch   func(work string, megabytes, seconds int) *exec.Cmd
 	Memory   func() (total, free int)
 	Booted   func() time.Time
 	Sensors  func() ([]sensors.Reading, time.Time)
-	Hurry    func(bool)                                // more frequent sensor readings during the test
-	Hardware func(from, to time.Time) (bad, fixed int) // hardware errors the system recorded then
-	Finished func(result Result, now bool)             // now is false when the result came to light only after startup
+	Hurry    func(bool)
+	Hardware func(from, to time.Time) (bad, fixed int)
+	Finished func(result Result, now bool)
 }
 
 type Manager struct {
@@ -113,7 +109,7 @@ type Manager struct {
 	current *Result
 	results []Result
 	core    int
-	seen    time.Time // the last message from the window
+	seen    time.Time
 	screen  Screen
 	cancel  chan struct{}
 	done    chan struct{}
@@ -124,7 +120,6 @@ type saved struct {
 	Results []Result `json:"results"`
 }
 
-// Open reads the results. A test that didn't finish gets its result now: after the computer starts it is clear whether it was the one that went down.
 func Open(directory string, system System) (*Manager, error) {
 	manager := &Manager{system: system, path: filepath.Join(directory, file), core: -1}
 	content, err := os.ReadFile(manager.path)
@@ -142,7 +137,7 @@ func Open(directory string, system System) (*Manager, error) {
 	if broken := state.Current; broken != nil {
 		silent := broken.Outcome != ""
 		switch {
-		case silent: // the test ended, only Blackbox closed a moment later
+		case silent:
 		case system.Booted().After(broken.Pulse):
 			broken.Outcome = Crashed
 		default:
@@ -162,7 +157,6 @@ func (m *Manager) keep(result Result) {
 	m.results = m.results[:min(len(m.results), mostResults)]
 }
 
-// Status is what the window sees.
 type Status struct {
 	Current *Result  `json:"current"`
 	Core    int      `json:"core"`
@@ -203,7 +197,6 @@ func (m *Manager) Start(parts []Part, minutes int) error {
 	return nil
 }
 
-// Stop stops the test and waits until the load is really gone.
 func (m *Manager) Stop() {
 	m.mutex.Lock()
 	cancel, done := m.cancel, m.done
@@ -217,7 +210,6 @@ func (m *Manager) Stop() {
 	}
 }
 
-// Report takes a message from the window about the work of the GPU.
 func (m *Manager) Report(screen Screen) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -283,7 +275,7 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 		} else if result.Phases[i].Outcome == "" && end == "" {
 			result.Phases[i].Outcome = "done"
 			if result.Phases[i].Window && m.screen.Frames == 0 {
-				m.windowGone(&result.Phases[i], time.Time{}) // will record the reason
+				m.windowGone(&result.Phases[i], time.Time{})
 				if result.Phases[i].work == workAwake {
 					result.Phases[i].Outcome = "skipped"
 				}
@@ -298,12 +290,12 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 		}
 	}
 	if outcome == Passed && !slices.ContainsFunc(result.Phases, func(phase Phase) bool { return phase.Outcome == "done" }) {
-		outcome = Empty // nothing was checked, so we can't say that all is well
+		outcome = Empty
 	}
 	m.system.Hurry(false)
 	m.mutex.Lock()
 	result.Outcome, result.Pulse = outcome, time.Now()
-	m.save() // the result is safe already, even if the computer is shutting down right now
+	m.save()
 	m.mutex.Unlock()
 	hardware, corrected := 0, 0
 	if outcome != Stopped && outcome != Empty {
@@ -330,7 +322,6 @@ func (m *Manager) run(result *Result, cancel, done chan struct{}) {
 	}
 }
 
-// phase runs one stage. It returns a reason if the whole test ends.
 func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outcome {
 	megabytes := 0
 	if phase.work == workMemory || phase.work == workMixed {
@@ -433,7 +424,6 @@ func (m *Manager) phase(result *Result, phase *Phase, cancel chan struct{}) Outc
 	return ""
 }
 
-// windowGone says whether the GPU stage has no reason to go on. In the joint stage the CPU and RAM keep working.
 func (m *Manager) windowGone(phase *Phase, started time.Time) bool {
 	alone := phase.work == workAwake
 	switch {
@@ -460,7 +450,6 @@ func (m *Manager) windowGone(phase *Phase, started time.Time) bool {
 	return alone
 }
 
-// warm records extreme readings and says whether it is too hot already.
 func (m *Manager) warm(result *Result, readings []sensors.Reading) bool {
 	cpu, _ := sensors.Hottest(readings, sensors.CPU)
 	gpu, _ := sensors.Hottest(readings, sensors.GPU)
@@ -482,7 +471,7 @@ func rail12(readings []sensors.Reading) float64 {
 
 func (m *Manager) listen(result *Result, output io.Reader) {
 	lines := bufio.NewScanner(output)
-	checks, megabytes := int64(0), int64(0) // the process counts from zero, and the result gathers all stages
+	checks, megabytes := int64(0), int64(0)
 	for lines.Scan() {
 		var line report
 		if json.Unmarshal(lines.Bytes(), &line) != nil {
@@ -501,7 +490,6 @@ func (m *Manager) listen(result *Result, output io.Reader) {
 	}
 }
 
-// limited makes sure that a long error dump doesn't fill the memory.
 type limited struct{ text *strings.Builder }
 
 func (l *limited) Write(data []byte) (int, error) {

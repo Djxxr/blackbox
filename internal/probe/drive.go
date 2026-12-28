@@ -18,17 +18,14 @@ const (
 var (
 	iteControl = [iteOutputs]byte{0x15, 0x16, 0x17, 0x7f, 0xa7}
 	iteDuty    = [iteOutputs]byte{0x63, 0x6b, 0x73, 0x7b, 0xa3}
-	// Only these chips: their control registers are the same and well described.
-	iteDriven = map[string]bool{"ITE IT8686E": true, "ITE IT8688E": true, "ITE IT8689E": true}
+	iteDriven  = map[string]bool{"ITE IT8686E": true, "ITE IT8688E": true, "ITE IT8689E": true}
 )
 
-// Output is an output that can be controlled.
 type Output struct {
 	Index int
 	Name  string
 }
 
-// Origin is the state of the registers from before the first change. It is enough to hand control back to the BIOS.
 type Origin struct {
 	Chip    string           `json:"chip"`
 	Base    uint16           `json:"base"`
@@ -37,16 +34,14 @@ type Origin struct {
 	Duty    [iteOutputs]byte `json:"duty"`
 }
 
-// driven is a chip whose fan control registers are known.
 type driven interface {
 	count() int
-	remember() ([]byte, error) // the state before the first change
+	remember() ([]byte, error)
 	set(index int, percent float64, origin []byte) error
 	duty(index int) (percent float64, ours bool, err error)
 	giveBack(origin []byte) error
 }
 
-// Drive controls the fans of one board that was recognized for sure.
 type Drive struct {
 	hardware Hardware
 	chip     driven
@@ -55,7 +50,6 @@ type Drive struct {
 	untested bool
 }
 
-// Untested says that the registers are well known, but nobody has confirmed control on a board like this with Blackbox yet.
 func (d *Drive) Untested() bool { return d.untested }
 
 var (
@@ -64,7 +58,6 @@ var (
 	errChip         = errors.New("the sensor chip isn't responding")
 )
 
-// controlled returns the chip if Blackbox knows how to control fans on it.
 func (p *Probe) controlled() (chip driven, untested bool) {
 	switch found := p.chip.(type) {
 	case *ite:
@@ -77,7 +70,6 @@ func (p *Probe) controlled() (chip driven, untested bool) {
 	return nil, false
 }
 
-// Drive prepares control and remembers the initial state. It writes nothing yet.
 func (p *Probe) Drive() (*Drive, error) {
 	layout, known := boards()[strings.ToUpper(p.identity.Board)]
 	if !known {
@@ -103,7 +95,7 @@ func (p *Probe) Drive() (*Drive, error) {
 				drive.outputs = append(drive.outputs, Output{turns.index, turns.name})
 			}
 		}
-		if len(drive.outputs) == 0 { // the table knows this board, but not what is plugged in where
+		if len(drive.outputs) == 0 {
 			err = ErrUnknownBoard
 		}
 	})
@@ -143,7 +135,6 @@ func (i *ite) origin() (Origin, error) {
 	return origin, nil
 }
 
-// put writes a register and checks right away that the write went in.
 func (i *ite) put(register, value byte) error {
 	if err := i.hardware.Out(i.base+indexPort, register); err != nil {
 		return err
@@ -169,7 +160,6 @@ func (d *Drive) exclusive(do func() error) error {
 	return err
 }
 
-// Set sets the speed of one output, 0-100%.
 func (d *Drive) Set(index int, percent float64) error {
 	if index < 0 || index >= d.chip.count() || !(percent >= 0 && percent <= 100) {
 		return errors.New("invalid speed")
@@ -218,7 +208,6 @@ func (i *ite) duty(index int) (float64, bool, error) {
 	return float64(value) * 100 / 255, control&iteByItself == 0, nil
 }
 
-// Duty reads the speeds of outputs under software control.
 func (d *Drive) Duty() (map[int]float64, error) {
 	duty := map[int]float64{}
 	err := d.exclusive(func() error {
@@ -236,7 +225,6 @@ func (d *Drive) Duty() (map[int]float64, error) {
 	return duty, err
 }
 
-// Release restores the state from before the first change.
 func (d *Drive) Release() error {
 	return d.exclusive(func() error { return d.chip.giveBack(d.origin) })
 }
@@ -262,7 +250,6 @@ func (i *ite) giveBack(before []byte) error {
 	return errors.Join(append(errs, i.put(iteMain, main&^7|origin.Main&7))...)
 }
 
-// Restore runs in the guard: it has only the record of the state and its own connection to the driver.
 func (p *Probe) Restore(origin []byte) error {
 	err := errBusy
 	p.hardware.Exclusive(ISA, func() {

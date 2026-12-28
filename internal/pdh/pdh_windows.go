@@ -17,13 +17,12 @@ var (
 )
 
 const (
-	formatDouble = 0x200 | 0x8000 // a floating point number, not cut to 100
+	formatDouble = 0x200 | 0x8000
 	moreData     = 0x800007d2
-	renewEvery   = time.Minute // new instances, e.g. programs, show up only after the list is renewed
+	renewEvery   = time.Minute
 	settleTime   = 12 * time.Second
 )
 
-// Counter is one counter, usually with many instances.
 type Counter struct {
 	path           string
 	query, counter uintptr
@@ -39,7 +38,7 @@ func (c *Counter) open() bool {
 		return true
 	}
 	if time.Since(c.opened) < renewEvery || openQuery.Find() != nil {
-		return false // it failed recently, so there is no point in trying every two seconds
+		return false
 	}
 	if c.query != 0 {
 		closeQuery.Call(c.query)
@@ -64,7 +63,6 @@ type item struct {
 	value  float64
 }
 
-// Read returns the values of all instances. The counter compares two readings, so the first one usually gives nothing.
 func (c *Counter) Read() (map[string]float64, bool) {
 	if !c.open() {
 		return nil, false
@@ -84,12 +82,11 @@ func (c *Counter) Read() (map[string]float64, bool) {
 			continue
 		}
 		if code != 0 || len(c.buffer) == 0 {
-			// Right after renewing there is nothing to compare with yet, so the previous result holds.
 			return c.last, c.last != nil && time.Since(c.opened) < settleTime
 		}
 		values := make(map[string]float64, count)
 		for _, item := range unsafe.Slice((*item)(unsafe.Pointer(&c.buffer[0])), count) {
-			if item.name != nil && item.status <= 1 { // 0 and 1 are valid data
+			if item.name != nil && item.status <= 1 {
 				values[wide(item.name)] += item.value
 			}
 		}

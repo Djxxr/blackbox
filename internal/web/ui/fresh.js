@@ -1,5 +1,3 @@
-// Fresh install: saving the computer to one file before a format and putting it back.
-
 import { bar, pickRow } from "./apps.js";
 import { asIs, ask, button, bytes, confirm, count, element, group, make, plural, send, toggle, when } from "./words.js";
 
@@ -9,7 +7,7 @@ const NOW = { waiting: "waiting", working: "running", done: "done", failed: "fai
 
 let polling = 0;
 const wanted = { apps: true, tuning: true, startup: true, own: true };
-let folders = null; // path → whether ticked
+let folders = null;
 
 export const hideFresh = () => clearTimeout(polling);
 
@@ -22,8 +20,6 @@ export async function fresh(show, alive) {
   else start(show, answer, again);
   if (answer.state.running || answer.save.running) polling = setTimeout(() => again()?.catch?.(() => {}), POLL_MS);
 }
-
-/* Without a plan: save, load or a set */
 
 function start(show, { sets, folders: suggested, targets, found, save }, again) {
   folders ??= new Map(suggested.map((path) => [path, true]));
@@ -103,7 +99,6 @@ function saving(targets, save, again) {
   return box;
 }
 
-/** After the programs there is what no package manager will take care of. */
 function rest() {
   const row = make("div", "", "toggle");
   const text = make("span");
@@ -156,8 +151,6 @@ function starter(sets, again) {
   });
   return group("Without a file: starter sets", "Suggestions you can change as you like.", ...parts, action);
 }
-
-/* Plan */
 
 function plan(show, { state, autostart }, again) {
   const { steps, running, ended, computer, made, resumed } = state;

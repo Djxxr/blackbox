@@ -1,5 +1,3 @@
-// A large chart of one measurement: it unrolls from the left, has a time axis and reads out what the pointer is over.
-
 import { animate } from "./motion.js";
 import { clock, exactClock, make, shortDay } from "./words.js";
 
@@ -9,7 +7,6 @@ const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440].map((minutes) 
 const MOST_TICKS = 6;
 const SPACE = "http://www.w3.org/2000/svg";
 
-/** The path of a line in a picture `wide` × `high`. Where nothing was recorded there is a gap. */
 export function path(line, bottom, top, wide, high, edge = 3) {
   let result = "";
   let open = false;
@@ -20,16 +17,15 @@ export function path(line, bottom, top, wide, high, edge = 3) {
     }
     const [x, y] = [(i / (line.length - 1)) * wide, high - edge - ((value - bottom) / (top - bottom)) * (high - 2 * edge)];
     result += `${open ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    if (!open && line[i + 1] == null) result += "h2"; // a lone point has to be visible too
+    if (!open && line[i + 1] == null) result += "h2";
     open = true;
   }
   return result;
 }
 
-/** `say` turns a value into text. `still` leaves out the unrolling when only new data has come. */
 export function chart({ line, from, to, bottom = 0, top, say, still = false }) {
   const box = make("div", "", "chart");
-  box.translate = false; // numbers and hours only
+  box.translate = false;
   const picture = document.createElementNS(SPACE, "svg");
   picture.setAttribute("viewBox", `0 0 ${WIDE} ${HIGH}`);
   picture.setAttribute("preserveAspectRatio", "none");
@@ -50,7 +46,7 @@ export function chart({ line, from, to, bottom = 0, top, say, still = false }) {
   const shift = new Date(from).getTimezoneOffset() * 60_000;
   for (let time = Math.ceil((from - shift) / step) * step + shift; time < to; time += step) {
     const part = (time - from) / (to - from);
-    if (part < 0.03 || part > 0.97) continue; // it would stick out
+    if (part < 0.03 || part > 0.97) continue;
     const tick = make("small", step >= DAY ? shortDay(time) : clock(time));
     tick.style.left = `${part * 100}%`;
     axis.append(tick);

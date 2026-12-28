@@ -1,6 +1,3 @@
-// Cooling: fans and the pump. The service controls and looks after safety, the window shows and gathers decisions.
-// Changes in curves wait for "Apply", so that just dragging a point doesn't change anything.
-
 import { Airflow } from "./airflow.js";
 import { bar } from "./apps.js";
 import { Curve, leastOf, readCurve, weekChart } from "./curve.js";
@@ -18,8 +15,8 @@ const PHASES = { finding: "Searching", calibrating: "Measuring" };
 
 let polling = 0;
 let waiting = 0;
-let page = null; // everything that belongs to the open view
-let memory = { fan: "", profile: "", simple: true, other: "" }; // choices that survive changing the tab
+let page = null;
+let memory = { fan: "", profile: "", simple: true, other: "" };
 
 export function hideCooling() {
   clearTimeout(polling);
@@ -32,7 +29,6 @@ export function hideCooling() {
 const copy = (value) => structuredClone(value);
 const sameConfig = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** A curve from one slider. Usual in the service computes the same numbers. */
 export function usual(role, calm) {
   if (role === "pump") return [{ t: 30, p: 70 + Math.round(15 * calm) }, { t: 60, p: 80 + Math.round(15 * calm) }, { t: 75, p: 100 }];
   const least = role === "gpu" ? 30 + 15 * calm : 25 + 20 * calm;
@@ -40,7 +36,6 @@ export function usual(role, calm) {
   return [[from, least], [from + 16, least + 15 + 5 * calm], [from + 28, least + 32 + 8 * calm], [88 - 8 * calm, 100]].map(([t, p]) => ({ t: Math.round(t), p: Math.round(p) }));
 }
 
-/** Looks for a slider position that would give this curve. Null when someone changed it by hand. */
 function calmOf(role, curve) {
   for (let i = 0; i <= 20; i++) if (sameConfig(usual(role, i / 20), curve)) return i;
   return null;
@@ -53,8 +48,6 @@ export async function cooling(show, alive) {
   if (!view.state) return absent(show, alive, view);
   build(show, alive, view);
 }
-
-/* Before the service exists */
 
 async function absent(show, alive, view) {
   const again = () => alive() && cooling(show, alive);
@@ -95,8 +88,6 @@ async function absent(show, alive, view) {
   show("The BIOS controls the fans", ...parts);
 }
 
-/* The whole screen */
-
 function build(show, alive, view) {
   const { state } = view;
   page = {
@@ -118,7 +109,6 @@ function build(show, alive, view) {
   const whole = make("div", "", "cooling");
   whole.append(page.note, page.map.node, page.fan, editor, page.result, page.save, page.more);
   page.whole = whole;
-  // Loading the trail may take a while, and the screen doesn't have to wait for it.
   ask("cooling/trail").then((trail) => {
     if (!page) return;
     page.trail = trail;
@@ -150,7 +140,6 @@ async function poll() {
   polling = setTimeout(poll, POLL_MS);
 }
 
-/** A new state from the service. It doesn't overwrite a person's draft unless nothing was changed in it. */
 function accept(view) {
   const before = page.state;
   page.view = view;
@@ -166,11 +155,11 @@ function accept(view) {
     page.saved = copy(view.state.config);
     if (clean) {
       page.draft = copy(view.state.config);
-      page.previews = null; // after measuring, RPM can be given too, not only percent
+      page.previews = null;
       preview();
       return render();
     }
-    for (const fan of page.draft.fans) fan.calibration = fanOf(page.saved, fan.id)?.calibration ?? null; // the measurement comes from the service
+    for (const fan of page.draft.fans) fan.calibration = fanOf(page.saved, fan.id)?.calibration ?? null;
     page.draft.on = page.saved.on;
   }
   const changed = before.phase !== view.state.phase || before.problem !== view.state.problem || before.profile !== view.state.profile || !sameConfig(before.job, view.state.job) || view.step !== page.step;
@@ -190,8 +179,6 @@ function choose(id) {
   render();
   preview();
 }
-
-/* Drawing */
 
 function render() {
   const { state, draft } = page;
@@ -216,7 +203,6 @@ function render() {
   else page.show(title, page.whole);
 }
 
-/** What changes every second. */
 function lively() {
   const { state, draft, map, curve } = page;
   map.update(draft.fans.map((fan) => {
@@ -228,7 +214,6 @@ function lively() {
   const live = liveOf(fan.id);
   const degrees = degreesOf(fan, state.temperatures);
   const speed = live?.duty >= 0 ? live.duty : null;
-  // When the BIOS is in control, its speed can't be seen. The dot then stands on the curve and says what would happen after enabling.
   curve.live(degrees === null ? null : [degrees, speed ?? Math.max(leastOf(fan), readCurve(fan.curves[memory.profile], degrees))],
     page.trail.map(({ temperatures, duty }) => [degreesOf(fan, temperatures), duty[fan.id]]).filter(([t, p]) => t !== null && p !== undefined));
   const line = page.fan.querySelector(".cooling-live");
@@ -250,7 +235,7 @@ function header() {
     page.undo.length = page.redo.length = 0;
     page.previews = null;
     if (sameConfig(page.draft, page.saved) && draft.on) {
-      page.draft.profile = value; // choosing a profile works right away, because its curves have already been approved
+      page.draft.profile = value;
       act("cooling/config", page.draft).catch(problem);
     } else page.draft.profile = value;
     render();
@@ -303,8 +288,6 @@ function notes() {
   }
   page.note.replaceChildren(...list);
 }
-
-/* The chosen fan */
 
 const change = (what) => {
   const fan = fanOf(page.draft);
@@ -405,7 +388,6 @@ function tools() {
   curves();
 }
 
-/** A second curve for comparison: another profile, or the one in use now. */
 function rival() {
   const id = PROFILES.some(([one]) => one === memory.other && one !== memory.profile) ? memory.other : "";
   const fan = id ? fanOf(page.draft) : fanOf(page.saved);
@@ -419,7 +401,6 @@ function curves() {
   lively();
 }
 
-/** A quick refresh while dragging. */
 function paint() {
   curves();
   numbers();
@@ -462,7 +443,6 @@ addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 
-/** Exact numbers for the chosen point. */
 function numbers() {
   const fan = fanOf(page.draft);
   if (!fan || memory.simple) return page.side.replaceChildren();
@@ -501,8 +481,6 @@ function estimate({ steps }, percent) {
   const [a, b] = [steps[i - 1], steps[i]];
   return a.rpm + ((b.rpm - a.rpm) * (percent - a.p)) / (b.p - a.p);
 }
-
-/* Preview on recordings */
 
 function preview() {
   clearTimeout(waiting);
@@ -558,8 +536,6 @@ function results() {
   page.result.replaceChildren(words, table, chart);
 }
 
-/* Saving */
-
 function saving() {
   const { draft, saved, save } = page;
   const dirty = !sameConfig(draft, saved);
@@ -578,8 +554,6 @@ function saving() {
     preview();
   }, "main"));
 }
-
-/* Needed less often */
 
 function extras() {
   const { draft, state, more } = page;

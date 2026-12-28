@@ -1,5 +1,4 @@
-// Package events takes from the system log what explains issues: crashes, power losses,
-// hardware errors, updates. The log reaches back, so the time before installing is visible too.
+// Package events takes from the system log what explains issues: crashes, power losses, hardware errors, updates.
 package events
 
 import (
@@ -11,20 +10,19 @@ import (
 type Kind string
 
 const (
-	Crash    Kind = "crash"    // a program closed or hung
-	Hardware Kind = "hardware" // disk, memory, graphics card
-	Power    Kind = "power"    // sudden power-off, Blue Screen
-	Update   Kind = "update"   // installation or update
-	Boot     Kind = "boot"     // an ordinary boot
+	Crash    Kind = "crash"
+	Hardware Kind = "hardware"
+	Power    Kind = "power"
+	Update   Kind = "update"
+	Boot     Kind = "boot"
 )
 
-// Type says exactly what the system recorded. The explanations in package diagnose are based on it.
 type Type string
 
 const (
 	PowerLoss     Type = "power-loss"
 	BlueScreen    Type = "blue-screen"
-	Suspect       Type = "suspect" // a driver that Windows itself linked with a Blue Screen
+	Suspect       Type = "suspect"
 	AppCrash      Type = "app-crash"
 	AppHang       Type = "app-hang"
 	ServiceCrash  Type = "service-crash"
@@ -34,7 +32,7 @@ const (
 	DiskErrors    Type = "disk-errors"
 	FilesDamaged  Type = "files-damaged"
 	HardwareError Type = "hardware-error"
-	HardwareFixed Type = "hardware-fixed" // an error the hardware corrected by itself
+	HardwareFixed Type = "hardware-fixed"
 	UpdateFailed  Type = "update-failed"
 	Updated       Type = "updated"
 	ServiceAdded  Type = "service-added"
@@ -49,10 +47,10 @@ type Event struct {
 	Detail string    `json:"detail,omitempty"`
 
 	Program string  `json:"program,omitempty"`
-	Module  string  `json:"module,omitempty"` // the file in which the program crashed
-	Code    string  `json:"code,omitempty"`   // error code, hexadecimal
-	Source  string  `json:"source,omitempty"` // where the entry comes from
-	Raw     []Field `json:"raw,omitempty"`    // the entry as the system wrote it
+	Module  string  `json:"module,omitempty"`
+	Code    string  `json:"code,omitempty"`
+	Source  string  `json:"source,omitempty"`
+	Raw     []Field `json:"raw,omitempty"`
 }
 
 type Field struct {
@@ -60,7 +58,6 @@ type Field struct {
 	Value string `json:"value"`
 }
 
-// Field returns a raw value from the entry or empty text.
 func (e Event) Field(name string) string {
 	for _, field := range e.Raw {
 		if field.Name == name {
@@ -70,8 +67,6 @@ func (e Event) Field(name string) string {
 	return ""
 }
 
-// Since returns events from the given moment, from the oldest. An error means that the system log
-// couldn't be read, so no events don't prove that all was quiet.
 func Since(from time.Time) ([]Event, error) {
 	found, err := collect(from)
 	found = slices.DeleteFunc(found, func(event Event) bool { return event.Time.Before(from) })
@@ -82,8 +77,6 @@ func compare(a, b Event) int {
 	return cmp.Or(a.Time.Compare(b.Time), cmp.Compare(a.Title, b.Title), cmp.Compare(a.Detail, b.Detail))
 }
 
-// Merge adds new events to the known ones. A moment read again replaces what was known about it,
-// because a newer version of the program may get more out of an entry and call it differently.
 func Merge(known, fresh []Event) []Event {
 	type occasion struct {
 		time int64

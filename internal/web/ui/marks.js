@@ -1,12 +1,9 @@
-// Event marks, shared by the tape and the lists. Only issues are orange.
-
 import { clock, day, exactClock, make } from "./words.js";
 
 export const SIGNS = { crash: "×", power: "●", hardware: "▲", update: "↓", boot: "○", change: "◆" };
 const TROUBLE = new Set(["crash", "power", "hardware"]);
 export const isTrouble = ({ kind, type }) => TROUBLE.has(kind) && type !== "hardware-fixed";
 
-/** A series of identical entries, e.g. a hundred packages from one update, folds into one. */
 export function gather(marks, apart = 10 * 60_000, atLeast = 5) {
   const groups = [];
   for (const mark of marks) {

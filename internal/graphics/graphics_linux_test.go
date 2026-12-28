@@ -37,7 +37,7 @@ func TestNVIDIAWinsWithTheCardInsideRyzen(t *testing.T) {
 	defer func() { listed = before }()
 	listed = func() []Card { return cards }
 	state, ok := NewReader().Read(true)
-	if ok || state.Load != 0 { // without nvidia-smi there has to be no reading, not 4% from the integrated card
+	if ok || state.Load != 0 {
 		t.Fatalf("%+v %v", state, ok)
 	}
 	os.MkdirAll(cards[0].id+"/power", 0o755)

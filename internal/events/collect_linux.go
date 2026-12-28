@@ -16,7 +16,6 @@ import (
 
 const coredump = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"
 
-// Kernel entries that explain something. The rest is hundreds of lines that mean nothing to the user.
 var kernelPatterns = []struct {
 	pattern *regexp.Regexp
 	kind    Kind
@@ -114,7 +113,6 @@ func parseKernel(output []byte) []Event {
 	return found
 }
 
-// packages reads the package log together with the previous, already rotated file.
 func packages(path string, parse func(line string) (Event, bool)) []Event {
 	paths, _ := filepath.Glob(path + ".1")
 	var found []Event

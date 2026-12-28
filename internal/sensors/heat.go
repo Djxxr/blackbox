@@ -1,23 +1,20 @@
 package sensors
 
-// Hot is a period in which a part of the computer was at its temperature limit.
 type Hot struct {
 	From, To  int64
 	Part      Part
 	Device    string
 	Peak      float64 // °C, zero when only throttling is known
-	Throttled bool    // the GPU itself reported that it slows down because of temperature
+	Throttled bool
 }
 
-// From these temperatures components usually slow themselves down. The hot spot of the GPU and memory may be higher, and that is normal.
 var limits = map[Part]float64{CPU: 95, GPU: 87, Disk: 70}
 
 const (
-	heatGap      = 60_000 // milliseconds, a shorter gap doesn't end the period
-	heatShortest = 60_000 // a momentary spike isn't overheating
+	heatGap      = 60_000
+	heatShortest = 60_000
 )
 
-// Limit gives the temperature threshold for a sensor, or zero when none makes sense.
 func (r Reading) Limit() float64 {
 	if r.Kind != Temperature || hotSpot.MatchString(r.Name) {
 		return 0
@@ -30,7 +27,6 @@ func (r Reading) hot() bool {
 	return limit > 0 && r.Value >= limit || r.Kind == Flag && r.Name == Throttling && r.Value > 0
 }
 
-// HeatFinder looks at readings one by one, the way slow.Finder looks at samples.
 type HeatFinder struct {
 	found   []Hot
 	current map[Part]*Hot
@@ -70,7 +66,6 @@ func (f *HeatFinder) close(part Part) {
 	delete(f.current, part)
 }
 
-// Periods ends the search.
 func (f *HeatFinder) Periods() []Hot {
 	for _, part := range []Part{CPU, GPU, Disk} {
 		f.close(part)
@@ -78,7 +73,6 @@ func (f *HeatFinder) Periods() []Hot {
 	return f.found
 }
 
-// Hottest returns the highest temperature of the given part, without hot spots.
 func Hottest(readings []Reading, part Part) (Reading, bool) {
 	var best Reading
 	for _, reading := range readings {

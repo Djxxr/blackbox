@@ -79,7 +79,6 @@ func TestAStrangeAnswerIsNotASensor(t *testing.T) {
 	}
 }
 
-// hwinfoSample puts together HWiNFO's memory from two devices and three readings.
 func hwinfoSample(at time.Time) []byte {
 	order := binary.LittleEndian
 	const device, reading = 264, 316
@@ -147,7 +146,7 @@ func TestOnlyLongHeatCounts(t *testing.T) {
 	at := func(second int64, degrees float64) {
 		finder.Add(second*1000, []Reading{{Temperature, CPU, "Ryzen", "Tctl", degrees}, {Temperature, GPU, "GeForce", "GPU Hot Spot", 99}})
 	}
-	at(0, 96) // a single spike
+	at(0, 96)
 	for second := int64(10); second < 300; second += 10 {
 		at(second, 60)
 	}
@@ -164,7 +163,7 @@ func TestSharedMemoryIsReadOnlyWhenWhole(t *testing.T) {
 	now := time.Now()
 	memory := make([]byte, SharedSize)
 	want := Shared{Readings: []Reading{{Temperature, CPU, "Ryzen", "Tctl/Tdie", 61.5}}, Chip: "ITE IT8688E", Board: "B550"}
-	for range 3 { // the change counter grows with every write
+	for range 3 {
 		if err := want.Encode(memory, now); err != nil {
 			t.Fatal(err)
 		}

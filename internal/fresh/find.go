@@ -8,11 +8,10 @@ import (
 	"time"
 )
 
-// Target is a place for the profile file.
 type Target struct {
 	Path     string `json:"path"`
 	Name     string `json:"name"`
-	Survives bool   `json:"survives"` // whether the file survives formatting the system disk
+	Survives bool   `json:"survives"`
 }
 
 const folderName = "Blackbox"
@@ -31,7 +30,6 @@ func FileName() string {
 	return host + "-" + time.Now().Format("2006-01-02") + Extension
 }
 
-// Targets says where a profile can be saved. Other disks come first, because the system disk disappears with the format.
 func Targets() []Target {
 	targets := []Target{}
 	for _, drive := range otherDrives() {
@@ -46,7 +44,6 @@ type Found struct {
 	Size int64     `json:"size"`
 }
 
-// Find looks for profiles where Blackbox saves them and where downloaded files usually land.
 func Find() []Found {
 	home, _ := os.UserHomeDir()
 	places := []string{filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop"), documents()}

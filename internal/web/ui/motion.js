@@ -1,6 +1,3 @@
-// Motion in the window. Every animation shows something: where it came from, what changed or what is happening now.
-// A setting in the system or in Settings turns it off, and then the final state shows right away.
-
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
@@ -16,12 +13,10 @@ export function animate(node, frames, options = {}) {
   node.animate(frames, { duration: 240, easing: EASE, fill: "backwards", ...options });
 }
 
-/** New content slides in from the side it came from. */
 export function enter(node, { x = 0, y = 0, ...options } = {}) {
   animate(node, [{ opacity: 0, transform: `translate(${x}px, ${y}px)` }, { opacity: 1, transform: "none" }], options);
 }
 
-/** Moves the selection from its previous place to the new one. */
 export function glide(node, before, after) {
   if (!before || (before.top === after.top && before.height === after.height)) return;
   animate(node, [
@@ -30,7 +25,6 @@ export function glide(node, before, after) {
   ], { duration: 280 });
 }
 
-/** Calls `step` from 0 to 1. Returns a function that stops the motion. */
 export function tween(duration, step) {
   if (calm()) {
     step(1);

@@ -1,16 +1,14 @@
-// One part of the computer on the whole field of the diagram: how hard it works, now and over time, and what its sensors say.
-
 import { chart } from "./chart.js";
 import { enter } from "./motion.js";
 import { amount, label, scaleOf, spark, warmest } from "./sensors.js";
 import { ask, count, element, icon, make, memory, program, segments, share, speed } from "./words.js";
 
 const HOUR = 3_600_000;
-const LIVE = 10 / 60; // the sensors under the live line show ten minutes
+const LIVE = 10 / 60;
 const DETAIL = 240;
 const REFRESH_MS = 15_000;
-const MOST = 4;       // under a large chart
-const MOST_ALONE = 9; // for a part whose load isn't measured
+const MOST = 4;
+const MOST_ALONE = 9;
 const BUSY = 9;
 const PERIODS = [["0", "Live"], ["1", "Hour"], ["24", "Day"], ["168", "Week"]];
 const FIRST = ["temperature", "power", "clock", "fan", "voltage", "level", "speed"];
@@ -25,7 +23,6 @@ let requested = 0;
 
 export const partOpen = () => part;
 
-/** `parts` describes every part, `known` are the ones with anything to show, and `pen` draws the live line. */
 export function openPart(name, parts, known, pen) {
   const before = part;
   part = name;
@@ -61,7 +58,6 @@ export function closePart() {
   element("machine").hidden = false;
 }
 
-/** Numbers that change every two seconds. */
 export function renderPart(name, [large, small], now, key) {
   if (name !== part) return;
   page.querySelector(".large").hidden = !large;
@@ -100,7 +96,6 @@ async function draw(key, still = false) {
 }
 
 function renderTracks({ tracks: all, live }, below, still) {
-  // Power is what the processor and the graphics card draw, because the power supply doesn't say anything about itself.
   const own = all.filter((track) => (part === "power" ? track.part === "power" || track.kind === "power" : track.part === part) && track.kind !== "flag");
   const first = FIRST.flatMap((kind) => own.filter((track) => track.kind === kind).slice(0, 1));
   const rest = FIRST.flatMap((kind) => own.filter((track) => track.kind === kind).slice(1));
@@ -128,7 +123,6 @@ function renderTracks({ tracks: all, live }, below, still) {
   if (fresh) enter(place, { y: 10 });
 }
 
-/** The system isn't one number, so its place is taken by the programs that use it the most. */
 function busiest(procs) {
   const main = element("part-main");
   main.hidden = false;

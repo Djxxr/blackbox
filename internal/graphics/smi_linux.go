@@ -13,17 +13,12 @@ import (
 	"time"
 )
 
-// NVIDIA gives nothing through the kernel. The only way without its library is nvidia-smi, a part of the driver.
-//
-// On a desktop one process gives a result every 2 seconds. In a laptop such asking wouldn't let the card fall asleep, so Blackbox
-// asks rarely, only when the card isn't asleep, and leaves it alone after a moment of idling.
-
 const (
 	smiEvery   = 2 * time.Second
 	smiStale   = 15 * time.Second
-	smiFirst   = 3 * time.Second // this long may be waited for the first result
+	smiFirst   = 3 * time.Second
 	smiRetry   = 5 * time.Minute
-	smiUnused  = time.Minute // nobody asks, so the process ends
+	smiUnused  = time.Minute
 	laptopAsk  = 10 * time.Second
 	laptopRest = time.Minute
 	idleAsks   = 3
@@ -34,9 +29,9 @@ type smiReader struct {
 	mutex   sync.Mutex
 	state   State
 	known   bool
-	at      time.Time // when the result came
-	asked   time.Time // when someone asked for it
-	next    time.Time // don't try earlier
+	at      time.Time
+	asked   time.Time
+	next    time.Time
 	idle    int
 	running bool
 	first   chan struct{}
@@ -44,7 +39,6 @@ type smiReader struct {
 
 var smi smiReader
 
-// smiPath looks only in folders the administrator writes to, because the service runs with its rights.
 func smiPath() string {
 	for _, path := range []string{"/usr/bin/nvidia-smi", "/usr/local/bin/nvidia-smi", "/opt/bin/nvidia-smi", "/run/current-system/sw/bin/nvidia-smi"} {
 		if _, err := os.Stat(path); err == nil {
@@ -93,7 +87,7 @@ func (s *smiReader) stream(path, bus string, first chan struct{}) {
 		s.mutex.Lock()
 		s.running, s.known, s.next = false, false, time.Now().Add(smiRetry)
 		if time.Since(s.asked) > smiUnused {
-			s.next = time.Time{} // it ended because nobody asked, not because of an error
+			s.next = time.Time{}
 		}
 		s.mutex.Unlock()
 		once()
@@ -150,7 +144,6 @@ func (s *smiReader) readLaptop(bus string) (State, bool) {
 	return s.state, true
 }
 
-// parseSMI reads a row from nvidia-smi. What the card doesn't give stands in square brackets, e.g. "[N/A]".
 func parseSMI(line string) (State, bool) {
 	fields := strings.Split(strings.TrimSpace(line), ",")
 	if len(fields) < 6 {

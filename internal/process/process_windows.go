@@ -50,7 +50,6 @@ func names(list ...string) map[string]bool {
 	return set
 }
 
-// open opens a process and checks that it is really the same one, not a new one with the same number.
 func open(id meter.ID, access uint32) (syscall.Handle, error) {
 	if id.PID <= 4 {
 		return 0, ErrProtected
@@ -74,14 +73,14 @@ func open(id meter.ID, access uint32) (syscall.Handle, error) {
 func alive(id meter.ID) bool {
 	handle, err := open(id, 0)
 	if err != nil {
-		return err == syscall.ERROR_ACCESS_DENIED // someone else's process exists, we just may not look at it
+		return err == syscall.ERROR_ACCESS_DENIED
 	}
 	defer syscall.CloseHandle(handle)
 	var code uint32
 	return syscall.GetExitCodeProcess(handle, &code) == nil && code == stillActive
 }
 
-var wanted []uint32 // onWindow reads them, and End makes sure that there is one closing at a time
+var wanted []uint32
 
 var onWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	var pid uint32
@@ -92,7 +91,6 @@ var onWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	return 1
 })
 
-// ask sends the program's windows the same thing as the cross on the title bar.
 func ask(ids []meter.ID) {
 	wanted = nil
 	for _, id := range ids {
@@ -113,7 +111,7 @@ func kill(id meter.ID) error {
 	if isCritical.Find() == nil {
 		isCritical.Call(uintptr(handle), uintptr(unsafe.Pointer(&critical)))
 	}
-	if critical != 0 { // ending such a process causes a Blue Screen
+	if critical != 0 {
 		return ErrProtected
 	}
 	return syscall.TerminateProcess(handle, 1)
@@ -140,8 +138,6 @@ func throttled(handle syscall.Handle) bool {
 	return power.state&executionSpeed != 0
 }
 
-// Quiet turns on the same thing as Efficiency mode in Task Manager: the lowest priority and efficient cores.
-// It returns the previous priority, so that it can be restored.
 func Quiet(id meter.ID) (uint32, error) {
 	handle, err := open(id, change)
 	if err != nil {
@@ -156,7 +152,6 @@ func Quiet(id meter.ID) (uint32, error) {
 	return uint32(was), nil
 }
 
-// Normal restores the priority. Zero means normal.
 func Normal(id meter.ID, priority uint32) error {
 	handle, err := open(id, change)
 	if err != nil {
@@ -173,7 +168,6 @@ func Normal(id meter.ID, priority uint32) error {
 	return nil
 }
 
-// power doesn't report an error, because Windows 10 from before 2017 doesn't know this setting, and the priority works anyway.
 func power(handle syscall.Handle, control, state uint32) {
 	if setInformation.Find() == nil {
 		settings := throttling{1, control, state}

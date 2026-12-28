@@ -1,5 +1,3 @@
-// Slowdown: why the computer is slow now and when it was slow recently.
-
 import { STRENGTHS } from "./issues.js";
 import { LOCALE, asIs, ask, button, count, duration, make, plural, program, segments, send, toggle, when } from "./words.js";
 
@@ -38,7 +36,7 @@ export async function showSlowdown(show, alive) {
         if (!alive()) return;
         document.getElementById("advice").textContent = fresh.title;
         render(box, fresh);
-      } catch { /* the header already says that Blackbox is closed */ }
+      } catch { }
     }
     polling = setTimeout(again, POLL_MS);
   };
@@ -50,7 +48,6 @@ function render(box, { meaning, checks, culprits, causes, steps, unknown }) {
   const parts = [make("p", meaning, "meaning")];
   if (checks.length) {
     const table = make("div", "", "checks");
-    // The bars stay the same between refreshes, so a change is a motion, not a flicker.
     const old = box.querySelector(".checks");
     table.append(...checks.map((check, i) => row(check, old?.children[i])));
     parts.push(table);
@@ -134,8 +131,6 @@ function history(box, times) {
   }
 }
 
-/* Catch a freeze */
-
 const small = (value) => value.toLocaleString(LOCALE, { maximumFractionDigits: value < 10 ? 1 : 0 });
 
 async function freeze(box, alive) {
@@ -166,7 +161,6 @@ async function freeze(box, alive) {
   if (watch?.state.step) following = setTimeout(() => again()?.catch?.(() => {}), FOLLOW_MS);
 }
 
-/** Catching freezes by itself, like a flight recorder: the last seconds stay in memory and only a real freeze is written down. */
 function always({ state, caught: size }, again) {
   const { on, running, admin, outdated, problem, step, failure } = state;
   const parts = [];

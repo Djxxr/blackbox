@@ -9,7 +9,6 @@ type nuvotonModel struct {
 	paged bool // the NCT668x family has completely different registers
 }
 
-// The identifier is two bytes: chip and version.
 var nuvotons = map[uint16]nuvotonModel{
 	0xc732: {name: "Nuvoton NCT6683D", paged: true},
 	0xd440: {name: "Nuvoton NCT6686D", paged: true},
@@ -34,7 +33,6 @@ const (
 	fanClock  = 1.35e6 // the counter counts pulses of this clock between rotations
 )
 
-// nuvoton is the NCT677x and NCT679x family: registers divided into banks.
 type nuvoton struct {
 	hardware Hardware
 	base     uint16
@@ -57,7 +55,7 @@ func (n *nuvoton) read() (raw, bool) {
 	result := newRaw()
 	high, _ := n.get(0x804f)
 	low, _ := n.get(0x004f)
-	if high != 0x5c || low != 0xa3 { // the manufacturer's mark
+	if high != 0x5c || low != 0xa3 {
 		return result, false
 	}
 	for i := range 16 {
@@ -66,7 +64,7 @@ func (n *nuvoton) read() (raw, bool) {
 		}
 	}
 	if control, _ := n.get(0x5d); control&1 == 0 {
-		delete(result.volts, 8) // measuring the CMOS battery is turned off
+		delete(result.volts, 8)
 	}
 	// Numbers as in the board table: 1 is CPUTIN, 2 is SYSTIN, and then AUXTIN.
 	for index, address := range map[int]uint16{1: 0x491, 2: 0x490, 3: 0x492, 4: 0x493, 5: 0x494, 6: 0x495} {
@@ -92,7 +90,6 @@ func (n *nuvoton) usual() layout {
 	}
 }
 
-// pagedNuvoton is the NCT668x family, common on MSI boards.
 type pagedNuvoton struct {
 	hardware Hardware
 	base     uint16

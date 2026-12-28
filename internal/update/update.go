@@ -1,6 +1,4 @@
-// Package update checks whether there is a newer version, downloads it and checks the signature. Nothing happens without a click.
-//
-// The address and public key are put in when a release is built (see tools/release). A build without them connects nowhere.
+// Package update checks whether there is a newer version, downloads it and checks the signature.
 package update
 
 import (
@@ -25,10 +23,10 @@ import (
 )
 
 var (
-	Address string // https, the file with the signed description of the release
-	Key     string // ed25519 public key, base64
-	Home    string // the project page, for reading the code
-	Commit  string // the commit this program was built from
+	Address string
+	Key     string
+	Home    string
+	Commit  string
 )
 
 const (
@@ -38,11 +36,10 @@ const (
 	loadLimit       = 15 * time.Minute
 )
 
-// Release describes one release.
 type Release struct {
 	Version string              `json:"version"`
-	News    map[string][]string `json:"news"`  // language → what changed
-	Files   map[string]File     `json:"files"` // the key is the system, e.g. windows
+	News    map[string][]string `json:"news"`
+	Files   map[string]File     `json:"files"`
 	Commit  string              `json:"commit,omitempty"`
 }
 
@@ -52,7 +49,6 @@ type File struct {
 	SHA256 string `json:"sha256"`
 }
 
-// Signed is the description together with its signature. The content is text, so that the signature covers exactly these bytes.
 type Signed struct {
 	Release   string `json:"release"`
 	Signature string `json:"signature"`
@@ -62,7 +58,6 @@ func Available() bool { return Address != "" && Key != "" }
 
 var commitShape = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
-// Code is the page with everything that changed in the code between this program and the release. Without commits it's the whole project.
 func Code(release Release) string {
 	switch {
 	case !strings.HasPrefix(Home, "https://"):
@@ -75,7 +70,6 @@ func Code(release Release) string {
 	return Home
 }
 
-// Sign signs the description of a release.
 func Sign(release Release, key ed25519.PrivateKey) ([]byte, error) {
 	content, err := json.Marshal(release)
 	if err != nil {
@@ -84,7 +78,6 @@ func Sign(release Release, key ed25519.PrivateKey) ([]byte, error) {
 	return json.MarshalIndent(Signed{string(content), base64.StdEncoding.EncodeToString(ed25519.Sign(key, content))}, "", "  ")
 }
 
-// Verify checks the signature and only then reads the content.
 func Verify(content []byte) (Release, error) {
 	var signed Signed
 	var release Release
@@ -111,7 +104,7 @@ func get(ctx context.Context, address string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("User-Agent", "Blackbox") // without the version and system
+	request.Header.Set("User-Agent", "Blackbox")
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
@@ -130,7 +123,6 @@ var client = &http.Client{CheckRedirect: func(request *http.Request, via []*http
 	return nil
 }}
 
-// Check asks about the newest release. It also returns the raw description, because the signature is checked once more when installing.
 func Check(ctx context.Context) (Release, []byte, error) {
 	if !Available() {
 		return Release{}, nil, errors.New("this build has no update address")
@@ -150,7 +142,6 @@ func Check(ctx context.Context) (Release, []byte, error) {
 	return release, content, err
 }
 
-// Newer compares versions as numbers, so 0.10 is newer than 0.9.
 func Newer(candidate, current string) bool {
 	a, b := strings.Split(candidate, "."), strings.Split(current, ".")
 	for i := range max(len(a), len(b)) {
@@ -170,7 +161,6 @@ func part(version []string, i int) int {
 	return number
 }
 
-// Download downloads the file for this system into a folder and checks its sum.
 func Download(ctx context.Context, release Release, directory string, progress func(percent int)) (string, error) {
 	file, known := release.Files[runtime.GOOS]
 	if !known || file.Size <= 0 || file.Size > mostProgram {
@@ -208,7 +198,6 @@ type counter func(int)
 
 func (c counter) Write(data []byte) (int, error) { c(len(data)); return len(data), nil }
 
-// Copy copies a file and reports an error if the size or sum doesn't match.
 func Copy(target io.Writer, source io.Reader, file File) error {
 	digest := sha256.New()
 	size, err := io.Copy(io.MultiWriter(target, digest), source)

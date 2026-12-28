@@ -1,5 +1,3 @@
-// Phone: crashes, battery and space of an Android phone on a cable. Everything here only reads.
-
 import { asIs, ask, button, bytes, count, duration, group, make, plural, send, when } from "./words.js";
 
 const POLL_MS = 1500;

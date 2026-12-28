@@ -1,5 +1,3 @@
-// Disks: the state of disks with history, and measuring speed.
-
 import { asIs, ask, button, bytes, confirm, count, duration, group, make, segments, send, when } from "./words.js";
 
 const POLL_MS = 500;
@@ -23,7 +21,6 @@ export async function disks(show, alive) {
   parts.push(speed(state, again));
   if (Date.parse(state.at) > 0) {
     const last = make("p", `Last reading: ${when(Date.parse(state.at))}. Blackbox checks a few times a day and warns you when something starts to fail. `, "dim");
-    // A disk with an older date than the rest was read by the administrator, so only the administrator will refresh it.
     const old = state.disks.some(({ at }) => Date.parse(state.at) - Date.parse(at) > 60_000);
     if (known.length === state.disks.length) parts.push(last, button("Read now", async () => { await send(old ? "disks/all" : "disks/refresh", true); again(); }));
     else parts.push(last);
@@ -70,7 +67,6 @@ function card(disk) {
   return box;
 }
 
-/** A line of wear or of the number of defects, depending on what the disk gives and what has been changing. */
 function history({ history: records }) {
   const span = records.length > 1 ? Date.parse(records.at(-1).at) - Date.parse(records[0].at) : 0;
   if (span < 3 * 86_400_000) return null;

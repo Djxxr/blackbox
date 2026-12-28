@@ -9,7 +9,6 @@ import (
 	"strings"
 )
 
-// Variant is a value that carries its own type. Arrays, structures and dictionary entries are all []any, and the type says which is which.
 type Variant struct {
 	Type  string
 	Value any
@@ -22,7 +21,6 @@ const (
 
 var errShort = errors.New("a cut D-Bus message")
 
-// next splits the first complete type off a signature.
 func next(types string) (first, rest string, err error) {
 	if types == "" {
 		return "", "", errors.New("an empty D-Bus type")
@@ -76,7 +74,6 @@ func (w *writer) number(value uint32) {
 	w.data = binary.LittleEndian.AppendUint32(w.data, value)
 }
 
-// write adds values of the given types one after another.
 func (w *writer) write(types string, values []any) error {
 	for _, value := range values {
 		kind, rest, err := next(types)

@@ -1,9 +1,5 @@
-// A map of the window: what is in which tab. The address is #tab/place.
-
 import { asIs, icon, make, send } from "./words.js";
 
-/** The second element is the view that draws the place: `system` has a filter and tools, `optimize` is an ordinary column. */
-// The fifth element: a place for those who want more. In simple mode it isn't in the menu, but the address and search still lead to it.
 const DEEP = true;
 let simple = false;
 export const setSimple = (on) => (simple = on);
@@ -48,7 +44,6 @@ export const TABS = {
   },
 };
 
-// Addresses from before the move. They may sit in a notification, in settings or in the history of the window.
 const MOVED = {
   "system/sensors": "hardware/sensors", "system/stability": "hardware/stability",
   "optimize/startup": "apps/startup", "optimize/processes": "apps/processes",
@@ -57,7 +52,6 @@ const PLAIN = ["overview", "issues", "timeline", "system", "settings"];
 
 const inside = (tab, page) => TABS[tab].pages.find(([id]) => id === page);
 
-/** Turns an address into a tab in the header, the view that draws it and a place in that view. */
 export function resolve(hash) {
   let [tab, ...rest] = hash.replace(/^#/, "").split("/");
   const moved = MOVED[`${tab}/${rest[0]}`];
@@ -71,14 +65,12 @@ export function resolve(hash) {
   return { tab: tab === "timeline" ? "issues" : tab, view: tab, target };
 }
 
-/** Which tab a place belongs to. */
 export const tabOf = (page) => Object.keys(TABS).find((tab) => inside(tab, page));
 
-/** The menu on the left. */
 export function sideMenu(node, tab, chosen) {
   node.ariaLabel = TABS[tab].title;
   const entries = TABS[tab].pages.filter((entry) => !simple || !Array.isArray(entry) || !entry[4] || entry[0] === chosen)
-    .filter((entry, i, all) => Array.isArray(entry) || Array.isArray(all[i + 1])); // a heading with nothing under it disappears
+    .filter((entry, i, all) => Array.isArray(entry) || Array.isArray(all[i + 1]));
   node.replaceChildren(...entries.map((entry) => {
     if (!Array.isArray(entry)) return make("p", entry);
     const [id, , title, note] = entry;
@@ -90,7 +82,6 @@ export function sideMenu(node, tab, chosen) {
   }), ...(simple && TABS[tab].pages.some((entry) => Array.isArray(entry) && entry[4]) ? [allPlaces()] : []));
 }
 
-/** Leaving simple mode with one click. */
 export function allPlaces() {
   const more = make("button", "Show everything", "all-places");
   more.type = "button";

@@ -20,14 +20,11 @@ import (
 	"blackbox/internal/tune"
 )
 
-// probe is one check. Each one only reads, so the command can be run always and everywhere.
 type probe struct {
 	name string
 	run  func() (string, error)
 }
 
-// selfTest runs on this computer everything Blackbox reads and says what works.
-// The report holds no names of files or programs of the user, only numbers and settings.
 func selfTest(directory string, opened *box.Box, arguments []string) error {
 	output := io.Writer(os.Stdout)
 	if len(arguments) > 0 {

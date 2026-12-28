@@ -2,7 +2,6 @@ package inventory
 
 import "strings"
 
-// Words Blackbox wrote in snapshots before version 1.4, when its sources were in Polish.
 var (
 	oldKeys = strings.NewReplacer("komputer, 32 bity", "computer, 32-bit", "komputer", "computer", "użytkownika", "user's", "użytkownik", "user", "systemowa", "system",
 		"sklep", "store", "usluga", "service", "urzadzenie", "device", "tymczasowy", "temporary")

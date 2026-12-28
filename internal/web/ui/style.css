@@ -1,8 +1,7 @@
-/* Black, the white of a printout and one color: the orange of real flight recorders, reserved for issues. */
 @font-face { font-family: Archivo; src: url(fonts/latin-ext.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0100-02FF, U+1E00-1EFF, U+2020-2023, U+20A0-20CF; }
 @font-face { font-family: Archivo; src: url(fonts/latin.woff2) format("woff2"); font-weight: 100 900; }
 
-html[lang="en"]:not(.ready) body { visibility: hidden; } /* the dictionary takes a moment to load */
+html[lang="en"]:not(.ready) body { visibility: hidden; }
 
 :root {
   color-scheme: dark;
@@ -14,7 +13,7 @@ html[lang="en"]:not(.ready) body { visibility: hidden; } /* the dictionary takes
   --dim: #b8b2a8;
   --ink: #f3f0ea;
   --alarm: #ff5b1f;
-  --accent: #f3f0ea; /* the only color a person can change; text stays white, and orange always means an issue */
+  --accent: #f3f0ea;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -79,7 +78,6 @@ header > a, header nav a, #search { position: relative; display: inline-flex; al
 .menu-names header:not(.tight) .icon { display: none; }
 #open-issues { margin-left: -2px; }
 #search kbd { margin-left: 1px; }
-/* Icons alone: the name waits under the icon, and the number of issues sits on its corner. */
 :is(.menu-icons header, header.tight) nav { gap: 10px; }
 :is(.menu-icons header, header.tight) a { padding: 9px; }
 :is(.menu-icons header, header.tight) .icon { width: 23px; height: 23px; }
@@ -90,7 +88,7 @@ header > a, header nav a, #search { position: relative; display: inline-flex; al
 :is(.menu-icons header, header.tight) #gear .name { right: 0; left: auto; transform: translateY(-4px); }
 :is(.menu-icons header, header.tight) #gear:is(:hover, :focus-visible) .name { transform: none; }
 :is(.menu-icons header, header.tight) #open-issues:not(:empty) { position: absolute; top: 0; right: -3px; min-width: 18px; margin: 0; padding: 0 5px; font-size: 13px; line-height: 18px; }
-#tab { position: absolute; bottom: 0; left: 0; width: 100px; /* scaled, and with 1 px rounding spoiled the length */ height: 2px; background: var(--accent); transform-origin: left; transition: transform 0.32s var(--ease), opacity 0.2s; }
+#tab { position: absolute; bottom: 0; left: 0; width: 100px; height: 2px; background: var(--accent); transform-origin: left; transition: transform 0.32s var(--ease), opacity 0.2s; }
 #open-issues:not(:empty) { display: inline-block; min-width: 23px; margin-left: 3px; padding: 0 6px; border-radius: 12px; background: var(--alarm); color: #000; font-size: 15px; font-weight: 600; text-align: center; }
 #back { margin-left: -10px; padding: 6px; border-color: transparent; line-height: 0; }
 #back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -156,7 +154,6 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 
 .part { position: absolute; display: flex; flex-direction: column; overflow: hidden; padding: 13px 15px; border: 2px solid var(--edge); border-radius: 7px; background: var(--black); color: var(--ink); line-height: 1.3; text-decoration: none; transition: background-color 0.25s, color 0.25s, border-color 0.25s; }
 .part:hover { border-color: var(--accent); }
-/* Heat comes from below. It ends in the same orange as issues, because at the limit it is one. */
 @property --heat { syntax: "<number>"; inherits: true; initial-value: 0; }
 .part { isolation: isolate; --heat: 0; }
 .part::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(130% 95% at 50% 118%, var(--alarm), rgb(255 91 31 / 0.35) 45%, transparent 78%); opacity: calc(var(--heat) * var(--heat) * 0.9); content: ""; transition: opacity 1.6s; }
@@ -168,7 +165,7 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 #case-fans.tight { gap: 7px; }
 #case-fans.tight small { display: none; }
 #case-fans .off { opacity: 0.4; }
-.part > span { align-self: start; font-size: 18px; } /* as wide as the text, so it keeps its shape while it grows */
+.part > span { align-self: start; font-size: 18px; }
 .part b { align-self: start; margin-top: auto; font-size: 46px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; }
 .part em { font-size: 15px; font-style: normal; }
 .part.serious, .part.notable { border-color: var(--alarm); }
@@ -198,14 +195,13 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 .fill i { position: absolute; inset: 0; background: currentColor; transform-origin: bottom; transition: transform 1s var(--ease); }
 .part.serious[data-part="ram"]::after, .part.notable[data-part="ram"]::after { right: 60px; }
 
-/* A recording that broke off: the power went out, and only the last numbers are left. */
 #machine > *, #wires > * { transition: opacity 0.12s; }
 .dead > *, .dead #wires > * { opacity: 0.32; }
 .dead > #wires { opacity: 1; }
 .dead > :is(.serious, .notable) { opacity: 1; }
 
 /* The film bar */
-.rewound #health { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a second line would push the diagram while it plays */
+.rewound #health { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #film { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding-top: 12px; }
 #film canvas { display: block; width: 100%; height: 76px; border-radius: 4px; cursor: ew-resize; touch-action: none; }
 #film-play { padding: 11px; border-radius: 50%; border-color: var(--accent); line-height: 0; }
@@ -268,8 +264,7 @@ html.opening #intro, #intro.leaving { position: fixed; z-index: 5; inset: 0; dis
 .axis { position: relative; }
 .axis small { position: absolute; top: 5px; font-size: 14px; transform: translateX(-50%); }
 
-/* What is clicked grows into what it opens. The clicks go through, so a fast hand never waits for the motion. */
-.part.moving { border-color: var(--edge); background: var(--black); color: var(--ink); transition: none; } /* the filled one would flash across the whole window */
+.part.moving { border-color: var(--edge); background: var(--black); color: var(--ink); transition: none; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
@@ -384,7 +379,6 @@ td.most { font-weight: 600; }
 .trouble .sign { color: var(--alarm); }
 .log .dim { display: block; }
 
-/* System, Optimize, Settings: the same layout, menu on the left, content on the right */
 #system, #optimize, #settings { grid-template-rows: auto minmax(0, 1fr); }
 .shelf { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); min-height: 0; }
 .side { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
@@ -540,7 +534,6 @@ pre { width: 100%; max-height: 260px; padding: 14px 16px; overflow: auto; border
 .disks span { color: var(--dim); text-align: right; }
 .gauge.tight i { background: var(--alarm); }
 
-/* Check, Tuning, Game boost, Processes, Maintenance */
 .finding { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding-block: 14px; border-top: 1px solid var(--rule); }
 .finding b { font-size: 18px; font-weight: 600; }
 .finding p { max-width: 62ch; color: var(--dim); }
@@ -645,7 +638,7 @@ figcaption { padding-top: 6px; color: var(--dim); }
 .gauges { padding-block: 22px 6px; }
 .found p { padding-block: 5px; }
 
-/* Konfigurator */
+/* Setup */
 #setup { width: min(880px, 94vw); height: min(680px, 92dvh); max-height: none; padding: 0; overflow: hidden; }
 #setup[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 #setup .track { height: 3px; background: var(--rule); }
@@ -698,7 +691,6 @@ dialog form { display: flex; gap: 10px; padding-top: 20px; }
 .palette :is(input:checked ~ span, .chosen span) { color: var(--ink); }
 .palette .own:not(.chosen) i { background: conic-gradient(#8fd0ff, #c3b1ff, #ffa9d4, #f3f0ea, #a8ec8a, #7fe5d2, #8fd0ff); }
 
-/* A new version: the question, and the black screen with the line from the logo */
 #release { width: min(620px, 92vw); outline: none; }
 #release ul { margin: 18px 0 20px; padding: 0; overflow: auto; list-style: none; }
 #release li { padding-block: 11px; border-top: 1px solid var(--rule); }
@@ -777,7 +769,7 @@ textarea { width: 100%; height: 46dvh; margin-top: 14px; padding: 14px; border: 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::backdrop, ::details-content { transition: none !important; animation: none !important; } }
 .still *, .still ::before, .still ::backdrop, .still ::details-content { transition: none !important; animation: none !important; }
 
-/* Apps i Fresh install */
+/* Apps and Fresh install */
 .twins { display: flex; gap: 4px; margin-right: 12px; padding: 3px; border: 1px solid var(--edge); border-radius: 7px; }
 .twins a { padding: 5px 14px; border-radius: 5px; color: var(--dim); text-decoration: none; }
 .twins a:hover { color: var(--ink); }
@@ -900,7 +892,7 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 .cooling-more td:not(:first-child) { width: 18em; }
 .cooling-fan .segments span { padding-inline: 11px; }
 
-/* Storage i Disks */
+/* Storage and Disks */
 #bench > .scanner, #bench > .doubles { max-width: none; }
 .scanner > .dim, .doubles > .dim { max-width: 72ch; }
 .treemap { position: relative; height: clamp(320px, 52vh, 560px); margin-block: 6px 0; }
@@ -931,7 +923,6 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 #bench .actions { padding-top: 14px; }
 #bench article > .row:first-child { padding-top: 0; }
 
-/* Freeze, beginning of an issue, minidumps */
 .hunt .gauge { margin-block: 6px 16px; }
 .caught { padding-top: 26px; }
 .caught .known, .caught .unknown { margin-top: 12px; }
@@ -973,7 +964,6 @@ input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-to
 .fps .marks { stroke: var(--dim); stroke-width: 1.5; }
 .all-places { align-self: start; margin: 14px 0 0 14px; padding: 6px 12px; border-color: var(--rule); color: var(--dim); }
 
-/* Storage: the mark says whose this is */
 .mark { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #bench > .storage { max-width: none; }
 .storage > .parts { position: sticky; top: 0; z-index: 2; padding-bottom: 12px; background: var(--black); }

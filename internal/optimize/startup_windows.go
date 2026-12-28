@@ -60,7 +60,6 @@ func startup() []StartupItem {
 	return items
 }
 
-// approved reads the same marker that Task Manager uses. An odd first byte means "turned off".
 func approved(root syscall.Handle, list, name string) bool {
 	key, err := winreg.Open(root, approvedPath+list, winreg.View64)
 	if err != nil {
@@ -79,7 +78,6 @@ func setStartup(item StartupItem, on bool) error {
 	return winreg.SetUserBytes(approvedPath+list, name, approvedState(on, time.Now()))
 }
 
-// approvedState: 2 is on, 3 is off together with the moment of turning off. Task Manager writes it this way.
 func approvedState(on bool, now time.Time) []byte {
 	state := make([]byte, 12)
 	state[0] = 2

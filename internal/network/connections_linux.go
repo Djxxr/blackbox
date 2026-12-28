@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// sockets reads the kernel's tables and looks for owners by open files. Without an administrator only your own programs are visible.
 func sockets() (list []socket, first, last uint16, err error) {
 	first, last = 32768, 60999
 	if text, err := os.ReadFile("/proc/sys/net/ipv4/ip_local_port_range"); err == nil {

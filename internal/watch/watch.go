@@ -1,8 +1,4 @@
 // Package watch catches freezes by itself, in the background, and keeps the ones that really happened.
-//
-// On Windows a separate service does it, because a standard account can't hear kernel events. It takes no commands and has
-// no port: it only writes one file next to itself, which everyone can read and only the administrator can change.
-// On Linux Blackbox does it itself, because there the kernel shows waiting to every account.
 package watch
 
 import (
@@ -18,7 +14,6 @@ import (
 	"blackbox/internal/trace"
 )
 
-// Commands with which Blackbox starts itself.
 const (
 	CommandInstall = "watch-install"
 	CommandRemove  = "watch-remove"
@@ -33,26 +28,23 @@ const (
 	mostFile  = 1 << 20
 )
 
-// State describes watching for the window.
 type State struct {
-	On       bool   `json:"on"`       // it is set up
-	Running  bool   `json:"running"`  // and it is really listening
-	Admin    bool   `json:"admin"`    // turning it on needs the administrator
-	Outdated bool   `json:"outdated"` // the service comes from another version of Blackbox
+	On       bool   `json:"on"`
+	Running  bool   `json:"running"`
+	Admin    bool   `json:"admin"`
+	Outdated bool   `json:"outdated"`
 	Problem  string `json:"problem"`
-	Step     string `json:"step"` // what is happening now, empty text when nothing
+	Step     string `json:"step"`
 	Failure  string `json:"failure"`
 }
 
-// Record is what a watcher leaves for Blackbox to read.
 type Record struct {
 	Version string         `json:"version"`
 	Problem string         `json:"problem"`
-	Caught  []trace.Caught `json:"caught"` // from the oldest
-	Boots   []deep.BootRun `json:"boots"`  // what Windows wrote about its starts, from the newest
+	Caught  []trace.Caught `json:"caught"`
+	Boots   []deep.BootRun `json:"boots"`
 }
 
-// add keeps the list short: two months and at most a couple of hundred.
 func (r *Record) add(one trace.Caught) {
 	r.Caught = slices.DeleteFunc(append(r.Caught, one), func(old trace.Caught) bool { return one.At.Sub(old.At) > keepFor })
 	if extra := len(r.Caught) - mostKept; extra > 0 {
@@ -89,7 +81,6 @@ func (r Record) save(path string) error {
 	return os.Rename(fresh, path)
 }
 
-// follow watches until `stop` is closed and saves every freeze to the file.
 func follow(version, path string, stop <-chan struct{}, now func(running bool)) error {
 	record, _ := load(path)
 	record.Version, record.Problem = version, ""
@@ -122,12 +113,11 @@ func follow(version, path string, stop <-chan struct{}, now func(running bool)) 
 	return err
 }
 
-// Manager turns watching on and off when the window asks.
 type Manager struct {
 	Version   string
 	Directory string
 	Elevate   func(arguments ...string) error
-	Declined  error // the error with which Elevate reports a refusal
+	Declined  error
 
 	mutex   sync.Mutex
 	step    string
@@ -143,7 +133,6 @@ func (m *Manager) State() State {
 	return state
 }
 
-// Caught returns freezes newer than the given moment, from the oldest.
 func (m *Manager) Caught(since time.Time) []trace.Caught {
 	record, err := load(m.path())
 	if err != nil {
@@ -152,7 +141,6 @@ func (m *Manager) Caught(since time.Time) []trace.Caught {
 	return slices.DeleteFunc(record.Caught, func(one trace.Caught) bool { return !one.At.After(since) })
 }
 
-// Boots returns what the service read from the boot log of Windows.
 func (m *Manager) Boots() []deep.BootRun {
 	record, err := load(m.path())
 	if err != nil {

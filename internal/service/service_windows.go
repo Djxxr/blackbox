@@ -1,4 +1,4 @@
-// Package service sets up, starts and removes Blackbox's services on Windows. Each one is in Program Files, where only the administrator can write.
+// Package service sets up, starts and removes Blackbox's services on Windows.
 package service
 
 import (
@@ -16,14 +16,13 @@ import (
 	"blackbox/internal/winreg"
 )
 
-// Definition describes one service.
 type Definition struct {
 	Name, Title, Note string
-	Program           string   // file name in Program Files\\Blackbox
-	Command           string   // what the service starts the program with
-	Key               string   // a place in HKLM for the state of the service, disappears together with it
-	Privileges        []string // needed beyond walking through folders and shared memory
-	Delayed           bool     // starts a moment after Windows, so as not to make booting longer
+	Program           string
+	Command           string
+	Key               string
+	Privileges        []string
+	Delayed           bool
 }
 
 type Status string
@@ -47,7 +46,7 @@ const (
 	controlStop    = 1
 	noService      = 1060
 	alreadyRunning = 1056
-	invalidLevel   = 124 // only Wine answers this way
+	invalidLevel   = 124
 
 	infoDescription = 1
 	infoDelayed     = 3
@@ -57,7 +56,7 @@ const (
 	stateRunning = 4
 	stopLimit    = 15 * time.Second
 
-	programFiles = 0x26 // CSIDL_PROGRAM_FILES
+	programFiles = 0x26
 
 	stateStarting  = 2
 	stateStopping  = 3
@@ -99,12 +98,10 @@ func wide(text string) *uint16 {
 	return pointer
 }
 
-// serviceState is SERVICE_STATUS.
 type serviceState struct {
 	kind, state, accepts, exitCode, ownCode, checkpoint, hint uint32
 }
 
-// Status says whether the service exists and whether it is running.
 func (d Definition) Status() Status {
 	manager, _, _ := openManager.Call(0, 0, managerConnect)
 	if manager == 0 {
@@ -128,8 +125,6 @@ func stateOf(service uintptr) uint32 {
 	return status.state
 }
 
-// Folder is in Program Files, where only the administrator can write. The service can't run
-// from the user's folder, because then any program could swap it and get its rights.
 func Folder() (string, error) {
 	var path [syscall.MAX_PATH]uint16
 	if code, _, _ := folderPath.Call(0, programFiles, 0, 0, uintptr(unsafe.Pointer(&path[0]))); code != 0 {
@@ -138,7 +133,6 @@ func Folder() (string, error) {
 	return filepath.Join(syscall.UTF16ToString(path[:]), folderName), nil
 }
 
-// Install sets up the service, or replaces its program and starts it. The other arguments go to its command line.
 func (d Definition) Install() error {
 	if err := d.Stop(); err != nil {
 		return err
@@ -185,7 +179,7 @@ func (d Definition) Install() error {
 	privileges = append(privileges, 0)
 	list := &privileges[0]
 	if ok, _, err := configService.Call(service, infoPrivileges, uintptr(unsafe.Pointer(&list))); ok == 0 && !errors.Is(err, syscall.Errno(invalidLevel)) {
-		deleteService.Call(service) // it has no right to work with full privileges
+		deleteService.Call(service)
 		return fmt.Errorf("the service's permissions couldn't be limited: %w", err)
 	}
 	return start(service)
@@ -216,7 +210,6 @@ func start(service uintptr) error {
 	return nil
 }
 
-// with opens an existing service. When there isn't one, there is nothing to do either.
 func (d Definition) with(do func(service uintptr) error) error {
 	manager, _, err := openManager.Call(0, 0, managerConnect)
 	if manager == 0 {
@@ -252,7 +245,6 @@ func (d Definition) Stop() error {
 	})
 }
 
-// Remove removes the service, its file and saved state.
 func (d Definition) Remove() error {
 	if err := d.Stop(); err != nil {
 		return err
@@ -267,7 +259,6 @@ func (d Definition) Remove() error {
 	if err = errors.Join(err, failure); err != nil {
 		return err
 	}
-	// A stopped process needs a moment to let go of its file.
 	program := filepath.Join(directory, d.Program)
 	for range 20 {
 		if err = os.Remove(program); err == nil || errors.Is(err, os.ErrNotExist) {
@@ -276,7 +267,7 @@ func (d Definition) Remove() error {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	os.Remove(directory) // only an empty one will disappear
+	os.Remove(directory)
 	deleteKey.Call(uintptr(winreg.Machine), uintptr(unsafe.Pointer(wide(d.Key))), uintptr(winreg.View64), 0)
 	return err
 }
@@ -291,12 +282,11 @@ func (d Definition) openState(change func(key syscall.Handle)) {
 	}
 }
 
-// Remember writes a word to the registry that will survive a sudden power-off.
 func (d Definition) Remember(name, text string) {
 	d.openState(func(key syscall.Handle) {
 		data := syscall.StringToUTF16(text)
 		setValue.Call(uintptr(key), uintptr(unsafe.Pointer(wide(name))), 0, syscall.REG_SZ, uintptr(unsafe.Pointer(&data[0])), uintptr(2*len(data)))
-		flushKey.Call(uintptr(key)) // the entry has to survive a sudden power-off
+		flushKey.Call(uintptr(key))
 	})
 }
 
@@ -316,13 +306,11 @@ func (d Definition) Remembered(name string) string {
 	return key.Text(name)
 }
 
-// Events is what Windows tells the service about.
 type Events struct {
 	Sleep func() // before sleep; Windows waits until it returns
 	Wake  func()
 }
 
-// Serve runs the service. `work` works until the channel is closed, and the service ends only after it returns.
 func Serve(d Definition, events Events, work func(stop <-chan struct{}) error, failed func(error)) error {
 	stopping := make(chan struct{})
 	stopOnce := sync.OnceFunc(func() { close(stopping) })

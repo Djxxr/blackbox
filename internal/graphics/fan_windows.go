@@ -6,12 +6,10 @@ import (
 	"unsafe"
 )
 
-// ErrFixed means that the card or driver doesn't allow changing the speed.
 var ErrFixed = errors.New("the card's driver doesn't allow fan speed changes")
 
 const mostGPUFans = 4
 
-// Fans says how many fans the NVIDIA card has. Zero means no card or no control.
 func (r *Reader) Fans() int {
 	count := nvml.NewProc("nvmlDeviceGetNumFans")
 	if r.device == 0 || count.Find() != nil || nvml.NewProc("nvmlDeviceSetFanSpeed_v2").Find() != nil || nvml.NewProc("nvmlDeviceSetDefaultFanSpeed_v2").Find() != nil {
@@ -24,7 +22,6 @@ func (r *Reader) Fans() int {
 	return min(int(number), mostGPUFans)
 }
 
-// FanLimits gives the range the card accepts, in percent.
 func (r *Reader) FanLimits() (least, most int) {
 	var low, high uint32
 	limits := nvml.NewProc("nvmlDeviceGetMinMaxFanSpeed")
@@ -37,7 +34,6 @@ func (r *Reader) FanLimits() (least, most int) {
 	return int(low), int(high)
 }
 
-// SetFan sets the speed of all the card's fans. The card's own thermal protection keeps working.
 func (r *Reader) SetFan(percent int) error {
 	set := nvml.NewProc("nvmlDeviceSetFanSpeed_v2")
 	for fan := range r.Fans() {
@@ -50,7 +46,6 @@ func (r *Reader) SetFan(percent int) error {
 	return nil
 }
 
-// ReleaseFan brings back the curve of the card's driver.
 func (r *Reader) ReleaseFan() error {
 	reset := nvml.NewProc("nvmlDeviceSetDefaultFanSpeed_v2")
 	for fan := range r.Fans() {

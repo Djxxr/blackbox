@@ -11,7 +11,6 @@ import (
 	"blackbox/internal/dbus"
 )
 
-// A real bus with a pretended panel: the icon has to register itself, give its menu and react to clicks.
 func TestIconTalksToThePanel(t *testing.T) {
 	daemon := exec.Command("dbus-daemon", "--session", "--nofork", "--print-address=1")
 	output, _ := daemon.StdoutPipe()
@@ -26,7 +25,7 @@ func TestIconTalksToThePanel(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
 	go showIcon(Tray{Open: func() { opened <- true }, Quit: func() { quit <- true }, Autostart: func() bool { return on }, SetAutostart: func(now bool) error { on = now; return nil }}, stop)
-	time.Sleep(300 * time.Millisecond) // the icon is first and the panel comes later
+	time.Sleep(300 * time.Millisecond)
 
 	names := make(chan string, 4)
 	panel, err := dbus.Open(func(call dbus.Message) (string, []any, string) {
@@ -78,7 +77,7 @@ func TestIconTalksToThePanel(t *testing.T) {
 	if _, err := panel.Call(item, menuPath, menuFace, "Nonsense", ""); err == nil {
 		t.Error("an unknown call worked")
 	}
-	if path := os.Getenv("BLACKBOX_ICON"); path != "" { // to look at it: BLACKBOX_ICON=/tmp/icon.raw
+	if path := os.Getenv("BLACKBOX_ICON"); path != "" {
 		os.WriteFile(path, draw(64), 0o600)
 	}
 }

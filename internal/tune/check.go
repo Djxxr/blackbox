@@ -6,30 +6,26 @@ import (
 	"time"
 )
 
-// Display is one monitor. Best is the fastest refresh rate it can do at the current resolution.
 type Display struct {
 	Name          string
 	Width, Height int
 	Now, Best     int // Hz
 }
 
-// Stick is one RAM stick.
 type Stick struct {
 	Slot  string
 	Size  int // MB
-	Speed int // MT/s at which it really runs
-	Rated int // MT/s it allows by its own description
-	Basic int // MT/s from which an XMP or EXPO profile usually begins; 0 for older types
+	Speed int
+	Rated int
+	Basic int
 }
 
-// Device is a device that according to Windows doesn't work as it should.
 type Device struct {
 	Name     string
 	NoDriver bool
-	Code     int // the same number as in Device Manager
+	Code     int
 }
 
-// Facts is everything Check is based on. Zero or nil means that it couldn't be checked.
 type Facts struct {
 	Displays        []Display
 	Sticks          []Stick
@@ -42,13 +38,12 @@ type Facts struct {
 	MemoryIntegrity *bool
 	GameDriverAge   time.Duration
 	Broken          []Device
-	Updated         time.Time // the last Windows update
+	Updated         time.Time
 
-	// Blackbox adds this from its own recordings.
-	Free         float64 // the share of free space on the system disk
-	Hardware     int     // serious hardware issues from the last 2 weeks
+	Free         float64
+	Hardware     int
 	Hot          []string
-	FreezeDays   int // on how many of the last 7 days there was a freeze
+	FreezeDays   int
 	IdleStartup  []string
 	IdleMemory   int // MB taken by the programs from IdleStartup
 	UsualMemory  int // per mille of RAM, usually
@@ -58,19 +53,18 @@ type Facts struct {
 type Tone string
 
 const (
-	First  Tone = "first"  // deal with this first
-	Advice Tone = "advice" // worth improving
-	Info   Tone = "info"   // good to know
+	First  Tone = "first"
+	Advice Tone = "advice"
+	Info   Tone = "info"
 	Good   Tone = "good"
 )
 
-// Finding is one checked point.
 type Finding struct {
 	ID    string `json:"id"`
 	Tone  Tone   `json:"tone"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Link  string `json:"link"` // a place in the window or the name of a system Settings screen
+	Link  string `json:"link"`
 	Label string `json:"label"`
 }
 
@@ -85,7 +79,6 @@ const (
 	longNoUpdate = 45 * 24 * time.Hour
 )
 
-// Check turns facts into a list: what to improve and what is fine.
 func (f Facts) Check() []Finding {
 	var findings []Finding
 	add := func(id string, tone Tone, title, text, link, label string) {
@@ -202,10 +195,8 @@ func (f Facts) memory(add func(id string, tone Tone, title, text, link, label st
 	}
 }
 
-// basicSpeed is the highest speed without an XMP or EXPO profile at which sticks of a given type usually start (SMBIOS codes).
 var basicSpeed = map[byte]int{0x1a: 2666, 0x22: 4800}
 
-// parseSticks reads the description of sticks from SMBIOS tables (structures of type 17).
 func parseSticks(data []byte) (sticks []Stick, slots int) {
 	for len(data) >= 4 {
 		kind, length := data[0], int(data[1])
@@ -213,7 +204,6 @@ func parseSticks(data []byte) (sticks []Stick, slots int) {
 			return sticks, slots
 		}
 		body, rest := data[:length], data[length:]
-		// After the structure stand texts ended with zero, and a second zero at the end.
 		var texts []string
 		for {
 			end := strings.IndexByte(string(rest), 0)

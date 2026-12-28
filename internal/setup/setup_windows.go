@@ -24,7 +24,7 @@ import (
 const (
 	programName  = "blackbox.exe"
 	uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Blackbox`
-	commonMenu   = 0x17 // CSIDL_COMMON_PROGRAMS
+	commonMenu   = 0x17
 	untilRestart = 4
 	yesNoCancel  = 0x3
 	question     = 0x20
@@ -49,7 +49,6 @@ func wide(text string) *uint16 {
 	return pointer
 }
 
-// Program gives the path of the installed program.
 func Program() (string, error) {
 	folder, err := service.Folder()
 	return filepath.Join(folder, programName), err
@@ -69,7 +68,6 @@ func Now() State {
 
 func Admin() bool { r, _, _ := shell32.NewProc("IsUserAnAdmin").Call(); return r != 0 }
 
-// Install copies the given file into place and adds the program to the list in Settings. It runs as administrator.
 func Install(source io.Reader, version string) error {
 	program, err := Program()
 	if err != nil {
@@ -92,7 +90,6 @@ func Install(source io.Reader, version string) error {
 	return finish(program, fresh, version, size)
 }
 
-// finish replaces the program. A running file can't be overwritten, but it can be moved aside.
 func finish(program, fresh, version string, size int64) error {
 	old := program + ".old"
 	os.Remove(old)
@@ -147,7 +144,6 @@ func register(program, version string, size int64) error {
 	return nil
 }
 
-// Remove removes the services, the shortcut, the entry and the folder. `user` is the account that may have been allowed to measure FPS.
 func Remove(user string) error {
 	errs := []error{cooling.Command(cooling.CommandRemove, nil), helper.Command(helper.CommandRemove), watch.Command(watch.CommandRemove)}
 	if user != "" {
@@ -166,7 +162,7 @@ func Remove(user string) error {
 	for _, name := range []string{program + ".old", program + ".new"} {
 		os.Remove(name)
 	}
-	if os.Remove(program) != nil { // this is probably the program itself, so it will disappear a moment after it ends
+	if os.Remove(program) != nil {
 		if err := removeAfterExit(program); err != nil {
 			moveLater(program)
 		}
@@ -175,7 +171,6 @@ func Remove(user string) error {
 	return errors.Join(errs...)
 }
 
-// removeAfterExit leaves a short Windows command that waits until this process ends. The path is fixed, from Program Files.
 func removeAfterExit(program string) error {
 	system := filepath.Join(os.Getenv("SystemRoot"), "System32")
 	command := exec.Command(filepath.Join(system, "cmd.exe"))
@@ -194,13 +189,12 @@ func (u *unknown) call(method int, arguments ...uintptr) error {
 	return nil
 }
 
-// shortcut makes a .lnk file through IShellLink.
 func shortcut(path, target, note string) error {
 	link := syscall.GUID{Data1: 0x00021401, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
 	shellLink := syscall.GUID{Data1: 0x000214f9, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
 	persist := syscall.GUID{Data1: 0x0000010b, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
 	const apartment, inProcess = 2, 1
-	runtime.LockOSThread() // COM remembers on which thread it was turned on
+	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	ole32.NewProc("CoInitializeEx").Call(0, apartment)
 	defer ole32.NewProc("CoUninitialize").Call()
@@ -222,7 +216,6 @@ func shortcut(path, target, note string) error {
 	return file.call(save, uintptr(unsafe.Pointer(wide(path))), 1)
 }
 
-// AskRemove asks before uninstalling. `data` says whether to delete recordings and settings too.
 func AskRemove() (goOn, data bool) {
 	text := "Uninstall Blackbox?\n\nIts services and fan control will be removed too, and the fans go back to the BIOS. Settings changed in Tuning stay, unless you undo them first.\n\nYes: also delete Blackbox recordings and settings.\nNo: keep them for later."
 	answer, _, _ := user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(wide(language.T(text)))), uintptr(unsafe.Pointer(wide("Blackbox"))), yesNoCancel|question|foreground)
