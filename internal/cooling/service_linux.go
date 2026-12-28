@@ -150,7 +150,7 @@ func Serve(version string) error {
 			os.WriteFile(filepath.Join(directory, failFile), []byte(text), 0o644)
 		},
 	}
-	go func() { // systemd doesn't tell the service about sleep, so it shows as a hole in time
+	go func() { // sleep shows only as a gap in time
 		controller := <-h.controller
 		h.controller <- controller
 		wall, steady := time.Now().Round(0), time.Now()
@@ -168,7 +168,7 @@ func Serve(version string) error {
 
 func Guard() error {
 	parent := os.Getppid()
-	signal.Ignore(syscall.SIGTERM, syscall.SIGINT) // systemd closes the whole group at once, and the guard has to leave last
+	signal.Ignore(syscall.SIGTERM, syscall.SIGINT) // systemd stops the whole group, but the guard has to exit last
 	return Watch(os.Stdin, os.Stdout, prepareRestore, func() {
 		if os.Getppid() == parent {
 			syscall.Kill(parent, syscall.SIGKILL)

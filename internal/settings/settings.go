@@ -1,4 +1,4 @@
-// Package settings keeps the user's choices: how often to measure, how much to remember and what may be read.
+// Package settings stores user settings.
 package settings
 
 import (

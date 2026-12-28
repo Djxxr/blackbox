@@ -1,4 +1,4 @@
-// Package box is the recorder: it records in the background and answers questions about the past.
+// Package box is the background recorder.
 package box
 
 import (

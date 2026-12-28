@@ -1,4 +1,4 @@
-// Package fresh carries the computer through a format: it saves programs and settings to one file, and on a fresh system puts them back.
+// Package fresh saves and restores programs and settings around a reinstall.
 package fresh
 
 import (

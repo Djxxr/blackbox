@@ -1,4 +1,4 @@
-// Package phone reads an Android phone connected with a cable: crashes of apps, the battery and free space.
+// Package phone reads Android phones over ADB.
 package phone
 
 import (

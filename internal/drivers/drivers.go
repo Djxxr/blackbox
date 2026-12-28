@@ -1,4 +1,4 @@
-// Package drivers goes back to the previous driver of a device, the same way as “Roll Back Driver” in Device Manager.
+// Package drivers rolls back device drivers.
 package drivers
 
 import (

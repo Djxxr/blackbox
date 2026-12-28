@@ -1,4 +1,4 @@
-// Package setup installs Blackbox in the system and removes it without a trace.
+// Package setup installs and removes Blackbox.
 package setup
 
 const (

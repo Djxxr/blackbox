@@ -1,4 +1,4 @@
-// Package boots measures how long the computer takes to start and notices when it begins to take longer.
+// Package boots measures startup time.
 package boots
 
 import (
@@ -197,7 +197,7 @@ const (
 func Slower(boots []Boot, now time.Time) *Trend {
 	var found *Trend
 	for _, metric := range []Metric{Whole, After} {
-		for _, kind := range []Kind{Full, Fast, Other} { // Fast Startup is faster by nature, so each kind is compared with itself
+		for _, kind := range []Kind{Full, Fast, Other} { // Fast Startup isn't comparable with a full start
 			if metric == Whole && kind == Other {
 				continue
 			}

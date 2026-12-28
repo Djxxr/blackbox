@@ -1,4 +1,4 @@
-// Package deep reads what a standard account can't see: the state of disks, minidumps and how the system booted.
+// Package deep reads what needs administrator rights.
 package deep
 
 import (

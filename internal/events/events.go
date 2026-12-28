@@ -1,4 +1,4 @@
-// Package events takes from the system log what explains issues: crashes, power losses, hardware errors, updates.
+// Package events reads crashes, power losses, hardware errors and updates from the system log.
 package events
 
 import (

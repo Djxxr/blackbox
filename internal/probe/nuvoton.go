@@ -66,7 +66,7 @@ func (n *nuvoton) read() (raw, bool) {
 	if control, _ := n.get(0x5d); control&1 == 0 {
 		delete(result.volts, 8)
 	}
-	// Numbers as in the board table: 1 is CPUTIN, 2 is SYSTIN, and then AUXTIN.
+	// 1 is CPUTIN, 2 is SYSTIN, then AUXTIN.
 	for index, address := range map[int]uint16{1: 0x491, 2: 0x490, 3: 0x492, 4: 0x493, 5: 0x494, 6: 0x495} {
 		if value, ok := n.get(address); ok && int8(value) > 0 && int8(value) < 125 {
 			result.degrees[index] = float64(int8(value))
@@ -106,7 +106,7 @@ const (
 func (n *pagedNuvoton) name() string { return n.model.name }
 
 func (n *pagedNuvoton) get(address uint16) (byte, bool) {
-	// The board's internal controller uses the same ports, so we have to wait until it frees them.
+	// The embedded controller shares these ports.
 	free := false
 	for range pageTries {
 		if page, err := n.hardware.In(n.base + pagePort); err != nil {

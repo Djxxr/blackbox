@@ -173,7 +173,7 @@ func describe(item entry) (Event, bool) {
 	return Event{}, false
 }
 
-// hexadecimal brings a code to one form, because the system gives the same error once as 307 and once as 0x00000133.
+// The system logs the same code as 307 or 0x00000133.
 func hexadecimal(text string) string {
 	number, err := strconv.ParseUint(text, 0, 64)
 	if err != nil {

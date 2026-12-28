@@ -1,4 +1,4 @@
-// Package graphics recognizes graphics cards and measures them without drivers or administrator rights.
+// Package graphics detects graphics cards and reads their load.
 package graphics
 
 import (
@@ -14,7 +14,7 @@ type Card struct {
 	Name   string
 	Memory uint64
 	Inside bool
-	id     string // Windows: the LUID in the form in which the counter gives it; Linux: the PCI device folder
+	id     string // LUID on Windows, PCI device folder on Linux
 	handle uint32
 }
 
@@ -45,8 +45,8 @@ func strongest(cards []Card) []Card {
 var (
 	marks    = regexp.MustCompile(`\((r|tm)\)`)
 	separate = regexp.MustCompile(`nvidia|geforce|xe max|arc (pro )?[ab]\d{2,3}\b`)
-	// An integrated Radeon is just "Radeon Graphics", Vega with a small number of units, a number with the letter M without RX, or Strix Halo (8060S).
-	// An integrated Arc is just "Arc Graphics" or a number with T or V, e.g. 140V.
+	// Integrated: "Radeon Graphics", "Vega 8", "780M", "8060S".
+	// Integrated: "Arc Graphics", "140V", "140T".
 	within = regexp.MustCompile(`radeon graphics|radeon (rx )?vega (3|6|7|8|9|10|11)\b|radeon [4-9]\d0m\b|radeon 80\d0s\b|radeon r[2-7] graphics|radeon hd \d+[dg]\b|intel (u?hd |iris |graphics)|arc (pro )?(graphics|\d+[tv]\b)`)
 )
 
@@ -82,7 +82,7 @@ func nvidia(name string) bool {
 	return strings.Contains(lower, "nvidia") || strings.Contains(lower, "geforce")
 }
 
-// The name looks like this: pid_4120_luid_0x00000000_0x0000C3F1_phys_0_eng_3_engtype_3D.
+// e.g. pid_4120_luid_0x00000000_0x0000C3F1_phys_0_eng_3_engtype_3D
 func loads(counters map[string]float64) map[string]float64 {
 	engines := map[string]float64{}
 	for name, value := range counters {

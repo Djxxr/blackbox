@@ -1,4 +1,4 @@
-// Package maintain runs the repair and clean-up tools of the system itself.
+// Package maintain runs the system's own repair tools.
 package maintain
 
 import (

@@ -1,4 +1,4 @@
-// Package web serves the program's window and the data for it.
+// Package web serves the window and its data.
 package web
 
 import (

@@ -1,4 +1,4 @@
-// Package stress loads the computer heavily and checks that it makes no mistakes.
+// Package stress runs stability tests.
 package stress
 
 import (

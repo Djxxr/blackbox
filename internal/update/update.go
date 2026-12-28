@@ -1,4 +1,4 @@
-// Package update checks whether there is a newer version, downloads it and checks the signature.
+// Package update checks for, downloads and verifies new versions.
 package update
 
 import (

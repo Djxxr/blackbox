@@ -1,4 +1,4 @@
-// Package trash moves files to the system's bin, from where they can be restored.
+// Package trash moves files to the recycle bin.
 package trash
 
 import (

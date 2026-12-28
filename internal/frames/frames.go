@@ -1,4 +1,4 @@
-// Package frames counts the frames of games without touching the game.
+// Package frames counts game frames.
 package frames
 
 import (

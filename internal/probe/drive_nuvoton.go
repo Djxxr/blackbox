@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-// Fan control registers of the NCT6779D and NCT679x family. The nct6775 driver from Linux and LibreHardwareMonitor give the same ones.
+// NCT6779D and NCT679x fan registers, see LibreHardwareMonitor and the Linux nct6775 driver.
 var (
 	nuvotonMode = [...]uint16{0x102, 0x202, 0x302, 0x802, 0x902, 0xa02, 0xb02}
 	nuvotonDuty = [...]uint16{0x109, 0x209, 0x309, 0x809, 0x909, 0xa09, 0xb09}
@@ -65,8 +65,8 @@ func (n *nuvoton) set(index int, percent float64, _ []byte) error {
 		return errChip
 	}
 	if mode&nuvotonByItself != 0 {
-		// The value goes in before the switch, so that the fan doesn't get a random speed for a moment. While the chip is in control
-		// it may ignore this write, so it is checked only afterwards.
+		// Value before mode, otherwise the fan briefly gets a random speed.
+		// The chip may ignore the write in automatic mode, so it is verified after the switch.
 		if err := n.write(nuvotonDuty[index], value); err != nil {
 			return err
 		}
@@ -96,7 +96,7 @@ func (n *nuvoton) giveBack(before []byte) error {
 	}
 	var errs []error
 	for index := range n.count() {
-		// First the speed, while the program still has control, then the switch back to the chip.
+		// Speed first, then back to automatic mode.
 		errs = append(errs, n.write(nuvotonDuty[index], origin.Duty[index]), n.put(nuvotonMode[index], origin.Mode[index]))
 	}
 	return errors.Join(errs...)

@@ -1,4 +1,4 @@
-// Package language translates finished sentences.
+// Package language translates the interface.
 package language
 
 import (

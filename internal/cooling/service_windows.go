@@ -161,7 +161,7 @@ func listen(serve func(readWriter)) (func(), error) {
 		}
 		return syscall.Handle(handle), nil
 	}
-	handle, err := open(pipeFirst) // first or not at all, so nobody can put up their own pipe earlier
+	handle, err := open(pipeFirst) // prevents pipe squatting
 	if err != nil {
 		free()
 		return nil, fmt.Errorf("control pipe: %w", err)

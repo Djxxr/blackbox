@@ -1,4 +1,4 @@
-// Package record writes samples to daily files, only appending at the end.
+// Package record stores samples in daily append-only files.
 package record
 
 import (

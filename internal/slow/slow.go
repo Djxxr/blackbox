@@ -1,4 +1,4 @@
-// Package slow finds the moments when the computer was choking and says what kept it busy then.
+// Package slow finds periods of high load.
 package slow
 
 import (

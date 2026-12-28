@@ -1,4 +1,4 @@
-// Package cooling steruje wentylatorami i pompami.
+// Package cooling controls fans and pumps.
 package cooling
 
 import (
@@ -34,15 +34,15 @@ const (
 var Profiles = []Profile{Silent, Normal, Gaming}
 
 const (
-	PumpFloor = 70 // percent; a slow pump cools worse and louder, so there is nothing to save
+	PumpFloor = 70 // percent
 	CPUFloor  = 20
 	HotFrom   = 80.0 // °C, from here nothing may stand still and measuring is stopped
 	HotFull   = 90.0 // °C, from here it is full speed
 	hotLeast  = 60   // percent at HotFrom
-	warmFrom  = 70.0 // °C, the minimum rises gradually, because a step would make the fan jump around it
+	warmFrom  = 70.0 // °C, start of the ramp to hotLeast
 	warmLeast = 20
 
-	hysteresis  = 3.0 // °C, the temperature has to drop by this much for the fan to slow down
+	hysteresis  = 3.0 // °C
 	riseTime    = 4.0
 	fallTime    = 12.0
 	rampUp      = 8.0 // percent per second

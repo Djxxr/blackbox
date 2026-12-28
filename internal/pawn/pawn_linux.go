@@ -1,2 +1,2 @@
-// Package pawn talks to the PawnIO driver, which exists only on Windows.
+// Package pawn talks to the PawnIO driver.
 package pawn

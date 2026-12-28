@@ -21,7 +21,7 @@ func readDisks(report *Report) error {
 		return err
 	}
 	for _, device := range found.Devices {
-		// The exit code of smartctl also tells about the state of the disk, so by itself it isn't an error.
+		// smartctl also reports disk state in its exit code.
 		output, _ := run.Output("smartctl", "-j", "-a", device.Name)
 		if disk, ok := parseSmartctl(output); ok {
 			report.Disks = append(report.Disks, disk)

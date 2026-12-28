@@ -55,7 +55,7 @@ func StartGuard(command *exec.Cmd, memory []byte) (Guarding, error) {
 		command.Wait()
 		close(g.gone)
 	}()
-	go func() { // a write to the pipe could hang together with the guard, so it has its own thread
+	go func() { // the pipe write can block
 		for text := range g.send {
 			io.WriteString(input, text+"\n")
 		}

@@ -1,4 +1,4 @@
-// Package etw listens to Windows events live.
+// Package etw reads Windows event traces.
 package etw
 
 import (
@@ -12,7 +12,7 @@ import (
 
 const (
 	realTime     = 0x100
-	systemLogger = 0x02000000 // its own session next to the "NT Kernel Logger", so it doesn't disturb other programs
+	systemLogger = 0x02000000 // separate from "NT Kernel Logger", which other tools use
 	tracedGUID   = 0x20000
 	recordMode   = 0x10000000
 	rawTime      = 0x1000

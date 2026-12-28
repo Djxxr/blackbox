@@ -1,4 +1,4 @@
-// Package inventory lists what is in the system and compares two such lists.
+// Package inventory lists what is installed and compares two lists.
 package inventory
 
 import (

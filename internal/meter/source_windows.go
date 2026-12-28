@@ -194,7 +194,7 @@ func (s *source) readDisks(result *reading) {
 		for i := range maxDisks {
 			name := fmt.Sprintf(`\\.\PhysicalDrive%d`, i)
 			path, _ := syscall.UTF16PtrFromString(name)
-			// Zero rights: asking for counters is allowed, reading the disk isn't. No administrator needed.
+			// Zero access is enough for counters and needs no administrator.
 			handle, err := syscall.CreateFile(path, 0, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
 			if err == nil {
 				s.disks[name] = handle

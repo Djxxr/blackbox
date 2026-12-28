@@ -1,4 +1,4 @@
-// Package network answers the question "network or computer?".
+// Package network tells network problems from local ones.
 package network
 
 import (

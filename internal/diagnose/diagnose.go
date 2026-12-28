@@ -1,4 +1,4 @@
-// Package diagnose turns log entries and samples into issues described in plain language.
+// Package diagnose turns log entries and samples into issues.
 package diagnose
 
 import (

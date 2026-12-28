@@ -193,7 +193,7 @@ func (r *Reader) Read(full bool) (State, bool) {
 	}
 	state := State{Load: loads(counters)[cards[0].id]}
 	if state.Load == 0 && Portable() {
-		return state, true // the card is probably asleep, and asking for the temperature could wake it up
+		return state, true // reading the temperature could wake a sleeping card
 	}
 	var perf struct {
 		index                                                  uint32

@@ -1,4 +1,4 @@
-// Package watch catches freezes by itself, in the background, and keeps the ones that really happened.
+// Package watch records freezes in the background.
 package watch
 
 import (

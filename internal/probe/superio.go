@@ -57,7 +57,7 @@ func (c *config) base(device byte) (uint16, bool) {
 
 func (p *Probe) find() chip {
 	for slot, port := range []uint16{0x2e, 0x4e} {
-		// The second ITE chip on Gigabyte boards may hang from the search itself.
+		// Probing can hang the second ITE chip on Gigabyte boards.
 		if slot == 1 && strings.HasPrefix(p.identity.Maker, "Gigabyte") {
 			break
 		}

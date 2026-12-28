@@ -1,4 +1,4 @@
-// Package sensors reads temperatures, voltages, fans, power draw and the battery.
+// Package sensors reads temperatures, voltages, fans, power and the battery.
 package sensors
 
 import (

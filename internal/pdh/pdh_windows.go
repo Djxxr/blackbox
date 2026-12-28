@@ -1,4 +1,4 @@
-// Package pdh reads the performance counters of Windows, the same ones Task Manager shows.
+// Package pdh reads Windows performance counters.
 package pdh
 
 import (

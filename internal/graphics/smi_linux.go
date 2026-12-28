@@ -76,7 +76,7 @@ func (s *smiReader) read(bus string) (State, bool) {
 }
 
 func (s *smiReader) stream(path, bus string, first chan struct{}) {
-	// Pdeathsig kills the process together with the thread that started it, so this thread has to stay until the end.
+	// Pdeathsig fires when the starting thread exits, not the process.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	command := exec.Command(path, "--query-gpu="+smiFields, "--format=csv,noheader,nounits", "-i", bus, "-l", strconv.Itoa(int(smiEvery.Seconds())))

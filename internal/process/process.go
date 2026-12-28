@@ -1,4 +1,4 @@
-// Package process closes programs and lowers their priority, always on a clear command.
+// Package process closes programs and lowers their priority.
 package process
 
 import (

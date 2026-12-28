@@ -1,6 +1,6 @@
 //go:build !windows
 
-// Package service sets up, starts and removes Blackbox's services.
+// Package service installs, starts and removes Blackbox's services.
 package service
 
 type Status string

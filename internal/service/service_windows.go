@@ -1,4 +1,4 @@
-// Package service sets up, starts and removes Blackbox's services on Windows.
+// Package service installs, starts and removes Blackbox's services.
 package service
 
 import (
@@ -171,7 +171,7 @@ func (d Definition) Install() error {
 		delayed = 1
 	}
 	configService.Call(service, infoDelayed, uintptr(unsafe.Pointer(&delayed)))
-	// Of all the privileges of the system account two are left, walking through folders and shared memory, and those the service names itself.
+	// Drops all privileges except SeChangeNotify, SeCreateGlobal and those listed by the service.
 	var privileges []uint16
 	for _, name := range append([]string{"SeChangeNotifyPrivilege", "SeCreateGlobalPrivilege"}, d.Privileges...) {
 		privileges = append(privileges, syscall.StringToUTF16(name)...)

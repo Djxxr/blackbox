@@ -1,4 +1,4 @@
-// Package shell connects Blackbox with the desktop: the window, the icon next to the clock, starting with the system.
+// Package shell handles the window, tray icon and autostart.
 package shell
 
 import (

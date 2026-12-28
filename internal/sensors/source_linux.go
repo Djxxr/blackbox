@@ -50,7 +50,7 @@ var (
 	}{
 		"temp": {Temperature, 1e3}, "in": {Voltage, 1e3}, "fan": {Fan, 1}, "power": {Power, 1e6}, "freq": {Clock, 1e6},
 	}
-	// Nuvoton chips have no descriptions in the kernel. These come from the default configuration of lm-sensors.
+	// Labels from the default lm-sensors configuration.
 	nuvoton = map[string]string{"in0": "Vcore", "in2": "AVCC", "in3": "+3.3V", "in7": "3VSB", "in8": "VBAT"}
 )
 

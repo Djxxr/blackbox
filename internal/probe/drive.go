@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// Fan control registers in ITE chips. Described after LibreHardwareMonitor and the it87 driver from Linux.
+// ITE fan registers, see LibreHardwareMonitor and the Linux it87 driver.
 const (
-	iteMain     = 0x13 // bits 0-2: whether the first three outputs control the speed or only switch on
+	iteMain     = 0x13 // bits 0-2: PWM instead of on/off for the first three outputs
 	iteSoftware = 0x7f // a cleared highest bit means software control
 	iteByItself = 0x80
 	iteOutputs  = 5
@@ -172,7 +172,7 @@ func (i *ite) set(index int, percent float64, before []byte) error {
 	if err := json.Unmarshal(before, &origin); err != nil {
 		return err
 	}
-	// First the value, then the switch. In the opposite order the fan would get a random speed for a moment.
+	// Value before mode, otherwise the fan briefly gets a random speed.
 	if err := i.put(iteDuty[index], byte(percent*255/100+0.5)); err != nil {
 		return err
 	}

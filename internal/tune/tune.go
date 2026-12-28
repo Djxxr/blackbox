@@ -1,4 +1,4 @@
-// Package tune changes system settings, but only those from a closed list and only on a clear command.
+// Package tune changes system settings from a closed list.
 package tune
 
 import (

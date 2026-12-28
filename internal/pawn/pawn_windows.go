@@ -1,4 +1,4 @@
-// Package pawn rozmawia ze sterownikiem PawnIO.
+// Package pawn talks to the PawnIO driver.
 package pawn
 
 import (

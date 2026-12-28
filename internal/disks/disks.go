@@ -1,4 +1,4 @@
-// Package disks reads the state of disks, remembers it and says what is getting worse.
+// Package disks reads disk health and keeps its history.
 package disks
 
 import (

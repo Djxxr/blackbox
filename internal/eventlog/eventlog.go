@@ -1,4 +1,4 @@
-// Package eventlog reads warnings and errors from the whole system log, on request, and explains the known ones.
+// Package eventlog reads and explains system log entries.
 package eventlog
 
 import (

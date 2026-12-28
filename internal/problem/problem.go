@@ -1,4 +1,4 @@
-// Package problem writes trouble with reading to the program's log, each one only once.
+// Package problem logs each read error once.
 package problem
 
 import (

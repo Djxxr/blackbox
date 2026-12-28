@@ -37,7 +37,7 @@ func ask(handle syscall.Handle, code uint32, question, answer []byte) (int, erro
 	return int(size), err
 }
 
-const adminAccess = syscall.GENERIC_READ | syscall.GENERIC_WRITE // Windows requires this much to ask a SATA disk about SMART
+const adminAccess = syscall.GENERIC_READ | syscall.GENERIC_WRITE // access required for SMART over SATA
 
 func Read() ([]Health, error) {
 	if elevated() {

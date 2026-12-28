@@ -28,7 +28,7 @@ const (
 	pulseEvery  = 5 * time.Second
 	quitWait    = 5 * time.Second
 	hotInRow    = 3
-	cpuLimit    = 98 // °C; Ryzen 7000 reaches 95 by design, and above that only emergency slowing down is left
+	cpuLimit    = 98 // °C, Ryzen 7000 runs at 95 by design
 	gpuLimit    = 92
 	windowFirst = 25 * time.Second
 	windowGap   = 20 * time.Second
@@ -504,7 +504,7 @@ func (m *Manager) save() error {
 	if err != nil {
 		return err
 	}
-	// The record has to survive a sudden power-off, so it goes straight to the disk, not to the system's memory.
+	// Synced, so it survives a power loss.
 	temporary := m.path + ".new"
 	target, err := os.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {

@@ -39,7 +39,7 @@ func windowsPath(parts ...string) string {
 
 func readDisks(report *Report) error {
 	report.Health, _ = disks.ReadAsAdmin()
-	// A full path, because the process has administrator rights and can't run a planted program.
+	// Full path, because this runs as administrator.
 	output, err := run.Output(windowsPath("System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
 		"-NoProfile", "-NonInteractive", "-Command", diskScript)
 	if err != nil {

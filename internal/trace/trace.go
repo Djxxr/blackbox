@@ -1,4 +1,4 @@
-// Package trace catches a freeze in the act: for a few minutes it measures what blocked the computer and gives the name.
+// Package trace records what blocked the computer during a freeze.
 package trace
 
 import (
@@ -60,7 +60,7 @@ type Verdict struct {
 
 const (
 	stallFrom  = 80.0 // ms, shorter ones can't be seen
-	lateDriver = 1.0  // ms, a DPC may take this long by Microsoft's guidelines, with a large margin
+	lateDriver = 1.0  // ms, well above Microsoft's DPC guideline
 	badDriver  = 4.0
 	lateDisk   = 100.0
 	badDisk    = 500.0

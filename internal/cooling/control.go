@@ -28,7 +28,7 @@ type Board interface {
 	Channels() []Channel
 	Read() (Now, error)
 	Set(id string, percent float64) error
-	// Release hands everything back to the BIOS. It must work also when nothing has been changed yet.
+	// Release returns control to the BIOS. Must be safe to call at any time.
 	Release() error
 	Memory() []byte
 }
@@ -110,7 +110,7 @@ const (
 
 type Controller struct {
 	Version string
-	// Guard starts guarding and returns a handle. Without the guard, control doesn't start.
+	// Guard must succeed before any write.
 	Guard func(memory []byte) (Guarding, error)
 	Keep  func(Config) error
 	Log   func(string)
@@ -297,7 +297,7 @@ func (c *Controller) release(phase Phase, problem string) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if err != nil { // the guard has its own connection, so its silence is now the last resort
+	if err != nil { // stop feeding the guard, so it resets the board
 		c.log("Handing back control failed, the watchdog is trying: " + err.Error())
 		c.guard = nil
 		c.phase, c.problem = Halted, "The driver didn't accept handing back control. Restart the computer."
@@ -547,7 +547,7 @@ func (c *Controller) jobSpeed(fan Fan, now Now, at time.Time, usual float64) flo
 		return float64(job.Duty)
 	}
 
-	// Calibration goes down from full speed, so it is known all the time that the fan still works.
+	// Goes down from full speed, so the fan is never left stopped.
 	lowest := 0
 	if fan.Role == RolePump {
 		lowest = PumpFloor

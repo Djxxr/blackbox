@@ -1,4 +1,4 @@
-// Package apps installs, updates and removes programs through the system's package manager.
+// Package apps installs, updates and removes programs through the package manager.
 package apps
 
 import (
@@ -44,7 +44,7 @@ const (
 
 var (
 	ErrNoManager = errors.New("there is no package manager here that Blackbox knows")
-	// A package name can't start with a dash, because the manager would take it for an option.
+	// A leading dash would be parsed as an option.
 	properID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+:@~-]{0,199}$`)
 	properQ  = regexp.MustCompile(`^[\pL\pN][\pL\pN .,+#_-]{0,79}$`)
 )

@@ -1,4 +1,4 @@
-// Package helper takes care of the Blackbox Sensors service: a small process with administrator rights that reads sensors through the PawnIO driver and publishes only numbers.
+// Package helper manages the Blackbox Sensors service.
 package helper
 
 import (

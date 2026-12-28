@@ -1,4 +1,4 @@
-// Package run starts system commands: without a flashing console window and with a time limit.
+// Package run starts system commands with a time limit.
 package run
 
 import (

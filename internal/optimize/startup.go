@@ -1,4 +1,4 @@
-// Package optimize shows what can be relieved, and does it only on a clear command.
+// Package optimize lists startup programs and disk usage, and cleans up.
 package optimize
 
 import (

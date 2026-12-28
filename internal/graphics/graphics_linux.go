@@ -37,7 +37,7 @@ func find(root string) []Card {
 		switch vendor {
 		case vendorNVIDIA:
 		case vendorAMD:
-			// Only chips joined with the processor measure the voltage of its northbridge.
+			// Only APUs report vddnb.
 			labels, _ := filepath.Glob(device + "/hwmon/hwmon*/in*_label")
 			for _, label := range labels {
 				card.Inside = card.Inside || text(label) == "vddnb"
@@ -135,7 +135,7 @@ func (*Reader) Read(bool) (State, bool) {
 	}
 	card := cards[0]
 	if text(card.id+"/power/runtime_status") == "suspended" {
-		return State{}, true // asleep, so it does nothing, and asking would wake it up
+		return State{}, true // asleep, reading would wake it up
 	}
 	if nvidia(card.Name) {
 		return smi.read(filepath.Base(card.id))

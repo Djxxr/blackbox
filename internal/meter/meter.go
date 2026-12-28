@@ -1,4 +1,4 @@
-// Package meter measures what keeps the computer busy.
+// Package meter measures CPU, memory, disk and network use.
 package meter
 
 import (

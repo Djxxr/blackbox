@@ -1,4 +1,4 @@
-// Package boost relieves the computer while a game runs and restores everything afterwards.
+// Package boost changes system settings while a game runs and restores them afterwards.
 package boost
 
 import (

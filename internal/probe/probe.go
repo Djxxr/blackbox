@@ -1,4 +1,4 @@
-// Package probe reads from registers the temperature of the processor and the voltages, fans and temperatures of the board.
+// Package probe reads and controls Super I/O chips and CPU registers.
 package probe
 
 import (
@@ -17,7 +17,7 @@ const (
 
 type Hardware interface {
 	Exclusive(bus Bus, do func()) bool
-	Slot(slot int) error // chooses the socket of the chip: 0 is ports 2E and 2F, 1 is 4E and 4F
+	Slot(slot int) error // 0: ports 2E/2F, 1: 4E/4F
 	Allow() error
 	In(port uint16) (byte, error)
 	Out(port uint16, value byte) error
@@ -64,7 +64,7 @@ func (p *Probe) Read(now time.Time) []sensors.Reading {
 			return
 		}
 		raw, ok := p.chip.read()
-		if !ok { // after sleep the chip may come back locked, so it has to be found anew
+		if !ok { // the chip may be locked again after sleep
 			p.chip, p.searched = nil, time.Time{}
 			return
 		}

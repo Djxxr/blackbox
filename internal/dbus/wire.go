@@ -1,4 +1,4 @@
-// Package dbus speaks as much of D-Bus as the icon next to the clock on Linux needs: calls, answers and signals on the user's own bus.
+// Package dbus is a small D-Bus client for the Linux tray icon.
 package dbus
 
 import (
