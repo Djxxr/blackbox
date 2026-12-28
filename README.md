@@ -17,7 +17,7 @@
   <a href="https://github.com/Djxxr/blackbox/actions/workflows/tests.yml"><img src="https://github.com/Djxxr/blackbox/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
 </p>
 
-<img src="docs/screenshots/overview.png" alt="Overview: a live diagram of the computer with the parts that had issues marked in orange">
+<img src="docs/screenshots/blackbox.gif" alt="A live diagram of the computer. The CPU grows into its own page with a chart, then the minute before a Blue Screen is replayed until the recording breaks off, and the explanation opens.">
 
 Blackbox records what your computer is doing, reads the system log and tells you in plain words what happened. It also replaces a pile of small tools:
 sensors, fan control, disk health, an FPS counter, a program installer and a disk cleaner.
